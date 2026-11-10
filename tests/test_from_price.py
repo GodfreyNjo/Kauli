@@ -72,5 +72,14 @@ def test_the_slider_arithmetic_matches_the_billing_rules_for_a_heavy_month():
     pro = billing.PLANS["pro"]["price_usd"] + (minutes - billing.PLANS["pro"]["included_ai_minutes"]) * rate
     premium = billing.PLANS["premium"]["price_usd"]                                # 6,000 minutes fit inside 6,500
     assert premium < pro < payg and round(premium, 2) == 49
-    page_js = (Path(__file__).parent.parent / "webapp" / "templates" / "marketing.html").read_text(encoding="utf-8")
-    assert "Math.max(0, minutes - plans.pro.min) * rate" in page_js and "Math.max(0, minutes - free) * rate" in page_js
+    js = (Path(__file__).parent.parent / "webapp" / "static" / "plan_slider.js").read_text(encoding="utf-8")
+    assert "Math.max(0, minutes - plans.pro.min) * rate" in js and "Math.max(0, minutes - free) * rate" in js
+    assert "Math.max(0, minutes - plans.prem.min) * rate" in js
+
+
+def test_the_slider_script_is_a_file_not_inline_so_the_pricing_section_reads_whole(env):
+    page = _home(env)
+    assert "/static/plan_slider.js" in page
+    section = page.split('id="pz-plans"')[1].split("</section>")[0].split("<script>")[0]
+    for text in ("Pay as you go", "2,500 Instant AI minutes", "6,500 Instant AI minutes"):
+        assert text in section

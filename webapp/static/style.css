@@ -8935,3 +8935,38 @@ html[data-theme="dark"] .ow-restored { background: rgba(8, 120, 200, 0.16); }
 :is(#new-project, #new-meeting).ow-open .src-chips { flex-wrap: nowrap; justify-content: center; gap: 5px; }
 :is(#new-project, #new-meeting).ow-open .src-chips li { padding: 3px 8px; font-size: 0.68rem; }
 :is(#new-project, #new-meeting).ow-open .file-queue:empty, :is(#new-project, #new-meeting).ow-open .file-queue-note:empty { display: none; }
+
+/* ---- locked transcript: only the readable part, "Unlock whole transcript" at the start of the blur, and the window it opens ---- */
+.teaser-hidden-wrap { min-height: 0; }
+.teaser-unlock {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 12px; padding: 11px 16px;
+  border: 1.5px solid var(--brand-blue); border-radius: 12px; background: rgba(8, 120, 200, 0.08); color: var(--brand-blue);
+  font: inherit; font-weight: 700; cursor: pointer; transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.teaser-unlock:hover, .teaser-unlock:focus-visible { background: rgba(8, 120, 200, 0.16); box-shadow: 0 6px 18px rgba(8, 120, 200, 0.18); outline: none; }
+.teaser-unlock small { margin-left: 4px; padding: 2px 8px; border-radius: 999px; background: var(--brand-blue); color: #fff; font-size: 0.7rem; font-weight: 700; }
+.teaser-unlock-alone { max-width: 360px; margin: 14px 0; }
+button.od-dl { border: 0; font: inherit; cursor: pointer; }
+
+.unlock-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 40px); padding: 0; border: 0; border-radius: 16px; background: var(--surface); color: inherit; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4); overflow: auto; }
+.unlock-dialog::backdrop { background: rgba(8, 16, 36, 0.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.unlock-panel { position: relative; padding: 26px 26px 24px; }
+.unlock-x { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.unlock-x:hover, .unlock-x:focus-visible { background: rgba(120, 140, 170, 0.2); }
+.unlock-panel h2 { margin: 0 34px 6px 0; font-size: 1.3rem; }
+.unlock-sub { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; }
+.unlock-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.unlock-opt { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1.5px solid var(--border-subtle, #dbe4f0); border-radius: 14px; }
+.unlock-opt h3 { margin: 0; font-size: 1.05rem; }
+.unlock-opt p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.unlock-price { color: var(--heading-ink, #082848) !important; font-size: 1.7rem !important; font-weight: 800; line-height: 1.1; }
+.unlock-price small { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.unlock-fine { font-size: 0.76rem !important; }
+.unlock-opt .free-plan-form { margin-top: auto; }
+.unlock-opt .free-plan-form .btn, .unlock-opt > .btn { display: block; width: 100%; margin: 0; text-align: center; }
+.unlock-plan-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.unlock-plan-list li { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 10px; background: rgba(8, 120, 200, 0.06); font-size: 0.92rem; }
+.unlock-plan-list small { color: var(--muted); font-size: 0.78rem; }
+.unlock-plans > .btn { margin-top: auto; }
+@media (max-width: 640px) { .unlock-options { grid-template-columns: 1fr; } .unlock-panel { padding: 22px 16px 18px; } }
+html[data-theme="dark"] .teaser-unlock { background: rgba(8, 120, 200, 0.18); color: #8fd0ff; border-color: #3aa3e6; }

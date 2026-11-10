@@ -61,7 +61,7 @@ docstring instead, then run the script.
 | `order_ai_assist.py` | 164 | AI summary and Q&A for a client's own delivered order - a real Claude call grounded in that order's own final, human-reviewed transcript text, not a feature "pulled from Transkriptor": Transkriptor's ... |
 | `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
-| `plan_rates.py` | 24 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
+| `plan_rates.py` | 36 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |

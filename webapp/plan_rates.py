@@ -5,6 +5,7 @@ minutes are used. The lowest of those, rounded UP to the next thousandth (so it 
 figure the home page leads with and the order form mentions next to the pay-as-you-go rate.
 
   from_rate()   "0.008", as text, ready to follow a "$"
+  cards()       Pro and Premium as {name, price, minutes, rate}, for the "choose a plan" window on a locked transcript
 """
 from __future__ import annotations
 
@@ -20,5 +21,16 @@ def from_rate() -> str:
     return f"{math.ceil(min(rates) * 1000) / 1000:.3f}"
 
 
+def cards() -> list[dict]:
+    out = []
+    for key in SELF_SERVE:
+        plan = billing.PLANS[key]
+        minutes = int(plan["included_ai_minutes"])
+        out.append({"name": plan["name"], "price": plan["price_usd"], "minutes": f"{minutes:,}",
+                    "rate": f"{math.ceil(plan['price_usd'] / minutes * 1000) / 1000:.3f}"})
+    return out
+
+
 def register(app_module) -> None:
     app_module.templates.env.globals["plan_rate_from"] = from_rate
+    app_module.templates.env.globals["plan_cards"] = cards

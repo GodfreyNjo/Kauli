@@ -237,8 +237,39 @@ def test_order_page_never_sends_the_hidden_text_before_a_plan_is_chosen(env, wav
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert "The harvest started early" in page and "transcript-teaser" in page
     assert "Quetzal" not in page and "Zebra herds" not in page and "abundant" not in page   # not in the HTML at all
-    assert "is hidden" in page and "Subscribe to the Free plan" in page
-    assert "pay as you go" in page and "$1 card" not in page
+    assert "Unlock whole transcript" in page and "Subscribe to the Free plan" in page
+    assert "pay as you go" in page.lower() and "$1 card" not in page
+
+
+def test_a_locked_order_shows_the_readable_part_and_an_unlock_bar_that_opens_a_choice(env, wav_bytes):
+    order = _ready_order(env, wav_bytes)
+    env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
+    _unchoose(env)
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert "Your results are ready to read" not in page                      # the long warning banner is gone
+    first, bar = page.index("The harvest started early"), page.index("Unlock whole transcript")
+    assert first < bar < page.index('class="teaser-hidden"')
+    assert 'data-unlock-open' in page and 'id="unlock-modal"' in page and "/static/unlock_dialog.js" in page
+    window = page.split('id="unlock-modal"')[1].split("</dialog>")[0]
+    assert "Pay as you go" in window and "Choose a plan" in window
+    assert 'action="/account/billing/choose-free"' in window         # pay as you go: the existing checkout
+    assert 'href="/account/billing?choose_plan=1"' in window          # a plan: its page; paying opens every transcript
+    for name, price in (("Pro", "$19"), ("Premium", "$49")):
+        assert name in window and price in window
+
+
+def test_the_download_button_of_a_locked_order_opens_the_same_choice(env, wav_bytes):
+    order = _ready_order(env, wav_bytes)
+    env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
+    _unchoose(env)
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert 'class="od-dl" data-unlock-open' in page and 'class="od-dl" href="#order-files"' not in page
+
+
+def test_the_unlock_window_script_opens_it_and_falls_back_to_the_files():
+    js = (Path(__file__).parent.parent / "webapp" / "static" / "unlock_dialog.js").read_text(encoding="utf-8")
+    assert "dialog.showModal()" in js and 'window.location.hash = "#order-files"' in js
+    assert "data-unlock-close" in js and "e.target === dialog" in js
 
 
 def test_the_ai_tools_wait_for_a_plan_too(env, wav_bytes):
