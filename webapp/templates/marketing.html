@@ -3,7 +3,8 @@
 {% block body_class %}m-public{% endblock %}
 {% block title %}Audio &amp; Video Transcription in 76+ Languages, Dubbing &amp; Subtitles{% endblock %}
 {% block head_extra %}
-<meta name="description" content="Transcribe audio and video to text in 76+ languages in minutes, starting at $0 with free minutes every month - plus AI translation, dubbing and subtitles, with optional human review. Pay as you go, first {{ free_minutes|int }} minutes free.">
+{% set lowest_rate = '%.3f'|format((([plans['pro']['price_usd'] / plans['pro']['included_ai_minutes'], plans['premium']['price_usd'] / plans['premium']['included_ai_minutes']]|min) * 1000)|round(0, 'ceil') / 1000) %}
+<meta name="description" content="Transcribe audio and video to text in 76+ languages in minutes, from ${{ lowest_rate }} a minute on a plan - plus AI translation, dubbing and subtitles, with optional human review. Pay as you go, first {{ free_minutes|int }} minutes free.">
 <meta property="og:title" content="Kauli - Audio &amp; video transcription in 76+ languages, with human review when it counts">
 <meta property="og:description" content="Instant AI transcription, translation and dubbing - or add a real human reviewer. Transparent per-minute pricing, pay as you go.">
 <meta property="og:type" content="website">
@@ -148,7 +149,6 @@
         <a href="/login?mode=signup" class="btn cta-olive" data-cta="hero">Try It Free <span aria-hidden="true">&rarr;</span></a>
         <a href="/demo" class="btn secondary" data-cta="hero-demo">Book a Demo</a>
       </div>
-      <p class="tk-hero-note"><span class="hx-check" aria-hidden="true">&#10003;</span> No credit card required. Pay as you go. Your first {{ free_minutes|int }} minutes of Instant AI transcription are free every month, to process and read. To download or edit a result, you pay for that order.</p>
      </div>
      <div class="hx-visual" aria-hidden="true">
       <p class="hx-hand hx-hand-a">From audio or video&hellip;</p>
@@ -391,7 +391,8 @@
     <div class="tk-stat"><b>76+</b><span>transcription languages</span></div>
     <div class="tk-stat"><b>76+</b><span>translation languages</span></div>
     <div class="tk-stat"><b>{{ human_review_count }}</b><span>human-reviewed languages</span></div>
-    <div class="tk-stat tk-stat-text"><b>Pay as you go</b><span>starting from $0 &middot; first {{ free_minutes|int }} minutes free</span></div>
+    {% set lowest_rate = '%.3f'|format((([plans['pro']['price_usd'] / plans['pro']['included_ai_minutes'], plans['premium']['price_usd'] / plans['premium']['included_ai_minutes']]|min) * 1000)|round(0, 'ceil') / 1000) %}
+    <div class="tk-stat tk-stat-text"><b>From ${{ lowest_rate }}</b><span>a minute on a plan &middot; first {{ free_minutes|int }} minutes free</span></div>
   </section>
 
   <section class="m-section" id="services">
@@ -716,6 +717,7 @@
             <h4>{{ pro['name'] }}</h4>
             <p class="pz-plan-for">For steady, smaller projects</p>
             <p class="pz-plan-price"><span class="pz-m"><b>${{ pro['price_usd'] }}</b><span>/ month</span></span></p>
+            <p class="pz-plan-for">About ${{ '%.3f'|format(pro['price_usd'] / pro['included_ai_minutes']) }} per Instant AI minute</p>
             <ul class="pz-list">
               <li><strong>All benefits in Free</strong> included</li>
               <li><strong>{{ '{:,}'.format(pro['included_ai_minutes']|int) }} Instant AI minutes</strong> included every month, for both transcription and translation</li>
@@ -732,6 +734,7 @@
             <h4>{{ prem['name'] }}</h4>
             <p class="pz-plan-for">For premium work, small or in bulk</p>
             <p class="pz-plan-price"><span class="pz-m"><b>${{ prem['price_usd'] }}</b><span>/ month</span></span></p>
+            <p class="pz-plan-for">About ${{ '%.3f'|format(prem['price_usd'] / prem['included_ai_minutes']) }} per Instant AI minute</p>
             <ul class="pz-list">
               <li><strong>All benefits in Pro</strong> included</li>
               <li><strong>{{ '{:,}'.format(prem['included_ai_minutes']|int) }} Instant AI minutes{{ hours_suffix(prem['included_ai_minutes']) }}</strong> included every month, for both transcription and translation</li>

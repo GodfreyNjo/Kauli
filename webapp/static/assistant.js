@@ -1,7 +1,7 @@
 /* The Kauli assistant: one place for questions, updates and replies from the team.
    Home / chat: ask about your orders, your account or how to use Kauli (the assistant knows your own orders and passes anything that needs a
    person to the team). Inbox: everything addressed to you in one list (order updates, replies from the team, conversations), with one unread
-   count on the button and a small pop-up when something important arrives. */
+   count on the button, a small pop-up and a short chime when something important arrives (the chime has an off switch). */
 (function () {
   "use strict";
   var kT = window.kauliT || function (s, v) { return s; };   // the words the scripts show, in the reader's language (see webapp/js_strings.py)
@@ -128,9 +128,53 @@
     });
   }
   var toastKey = "kauli_as_toast", lastCount = -1;
+  // A short two-note chime made in the browser (no sound file to load) when a reply or update arrives. Browsers only let a page make sound
+  // after the person has clicked or typed on it, so the audio is unlocked by their first touch; before that, and when they have switched
+  // the sound off here (remembered on this device), a new message is silent and still shows the pop-up, the count and the tab title.
+  var soundKey = "kauli_as_sound", audioCtx = null;
+  function soundOn() { try { return localStorage.getItem(soundKey) !== "off"; } catch (e) { return true; } }
+  function unlockAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+    } catch (e) { /* no audio here */ }
+  }
+  ["pointerdown", "keydown"].forEach(function (ev) { document.addEventListener(ev, unlockAudio, { passive: true }); });
+  function chime() {
+    if (!soundOn() || !audioCtx || audioCtx.state !== "running") return;
+    try {
+      var t = audioCtx.currentTime;
+      [[880, 0], [1318.5, 0.14]].forEach(function (note) {
+        var osc = audioCtx.createOscillator(), gain = audioCtx.createGain(), at = t + note[1];
+        osc.type = "sine"; osc.frequency.value = note[0];
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.18, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.32);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(at); osc.stop(at + 0.34);
+      });
+    } catch (e) { /* no audio here */ }
+  }
+  function drawSound() {
+    var on = soundOn(), b = $("as-sound");
+    b.textContent = on ? kT("Sound on") : kT("Sound off"); b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  $("as-sound").addEventListener("click", function () {
+    var turnOn = !soundOn();
+    try { localStorage.setItem(soundKey, turnOn ? "on" : "off"); } catch (e) { /* private window */ }
+    drawSound(); unlockAudio(); if (turnOn) setTimeout(chime, 80);          // a sample, so they hear what they switched on
+  });
+  drawSound();
+  // while the tab is in the background the count rides on its title, "(2) Kauli", like a mailbox
+  var pageTitle = document.title.replace(/^\(\d+\)\s*/, ""), unreadNow = 0;
+  function drawTitle() { document.title = (unreadNow > 0 && document.hidden ? "(" + unreadNow + ") " : "") + pageTitle; }
+  document.addEventListener("visibilitychange", function () { drawTitle(); if (!document.hidden) refresh(); });
   function badge(n) {
     var c = $("as-count"); c.hidden = n < 1; c.textContent = n > 9 ? "9+" : String(n);
     $("as-dot").hidden = n < 1;
+    unreadNow = n; drawTitle();
   }
   function hideToast() { $("as-toast").hidden = true; }
   function toast(it) {
@@ -143,11 +187,17 @@
       var d = r[0]; threadsCache = r[1].threads;
       drawFeed(d); drawThreads(); badge(d.unread);
       // a pop-up only for something important and new, once, and never while the assistant is open
-      var seen = 0; try { seen = Number(sessionStorage.getItem(toastKey) || 0); } catch (e) { /* private window */ }
+      // and a chime. Something that arrived while the person moved between pages still counts as new (the newest one seen is remembered
+      // for this visit); the unread backlog they walk in with on a fresh visit stays quiet.
+      var seenRaw = null; try { seenRaw = sessionStorage.getItem(toastKey); } catch (e) { /* private window */ }
+      var seen = Number(seenRaw || 0), firstLook = lastCount === -1;
       var fresh = d.items.filter(function (i) { return i.unread && i.important && i.at > seen; });
       if (fresh.length) {
         try { sessionStorage.setItem(toastKey, String(fresh[0].at)); } catch (e) { /* private window */ }
-        if (panel.hidden && lastCount !== -1) toast(fresh[0]);
+        if (seenRaw !== null || !firstLook) {
+          chime();
+          if (panel.hidden) toast(fresh[0]);
+        }
       }
       lastCount = d.unread;
     }).catch(function () { /* the count is a nicety */ });
@@ -177,5 +227,5 @@
   };
 
   setTimeout(refresh, 2500);
-  setInterval(function () { if (!document.hidden) refresh(); }, 45000);
+  setInterval(refresh, 20000);                       // also in a background tab: that is where the chime and the title count matter most
 })();

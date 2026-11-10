@@ -59,7 +59,7 @@ def test_order_page_and_banner_tell_the_user_what_to_do(env, wav_bytes):
     _unchoose(env)
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert "Subscribe to the Free plan" in page and "download/docx" not in page
-    assert "plan-banner" in page                                   # the global notice
+    assert "plan-banner" not in page                               # no notice across the top
     assert "plan-banner" not in env.client.get("/account/billing").text
     env.db.set_plan_chosen("u1")
     env.db.set_order_free_preview(order["id"], False)
@@ -140,7 +140,8 @@ def test_the_old_card_confirmation_page_is_gone_and_its_links_land_on_the_plans(
     assert r.status_code == 303 and r.headers["location"] == "/account/billing?choose_plan=1"
     assert env.client.post("/account/verify-trial/pay", follow_redirects=False).status_code in (404, 405)
     home = env.client.get("/account/home").text
-    assert "$1" not in home and "card check" not in home and "Subscribe to the Free plan (pay as you go) to download and edit your files" in home
+    assert "$1" not in home and "card check" not in home
+    assert "to download and edit your files" not in home            # no banner across the top
     for path in ("/terms", "/privacy"):
         page = env.client.get(path).text
         assert "Godfrey" not in page and "Njoroge" not in page and "Forge Media Services team" in page

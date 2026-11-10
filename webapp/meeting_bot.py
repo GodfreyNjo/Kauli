@@ -25,6 +25,7 @@ JOIN_MESSAGE = ("Hi, I'm Kauli Notetaker. I'm recording and transcribing this me
                 "If anyone would rather not be recorded, please tell the host, who can remove me from the meeting at any time.")
 MIN_MEETING_MINUTES = 30.0          # minutes a client must have left (plan allowance plus credits) before a bot is sent
 MAX_ACTIVE_MEETINGS = 3
+WINDOW_PATH = "/account/meetings?new=1"             # opens the meeting window (the one place to send Kauli to a call)
 MAX_SCHEDULE_DAYS = 30
 MAX_RECORDING_BYTES = 2 * 1024 * 1024 * 1024
 ACTIVE = ("scheduled", "joining", "recording", "processing")

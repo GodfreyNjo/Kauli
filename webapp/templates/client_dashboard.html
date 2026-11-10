@@ -3,7 +3,7 @@
 {% block content %}
 {% from "_pager.html" import pager %}
 {% from "_ds.html" import ico, file_ic, status_pill with context %}
-{% from "_home_art.html" import art_youtube, art_media, art_wizard %}
+{% from "_home_art.html" import art_youtube, art_media, art_wizard, art_upload, art_record, art_cloud %}
 <div class="ds-page" lang="en">
   <div class="ds-head">
     <div>
@@ -14,7 +14,26 @@
   </div>
 
 
-<div class="card ds-card wizard-card" id="new-project">
+<div class="card ds-card wizard-card" id="new-project"{% if error or request.query_params.get('prepaid') or request.query_params.get('exception_requested') %} data-ow-error="1"{% endif %}>
+  {# The order window: when a person starts an order it fills the screen so they can focus (the form on one side, a picture of what
+     they are doing on the other). This line runs before the page is drawn, so the window is there from the first frame. Without
+     scripts the form simply stays on the page as it always was. #}
+  <script>(function () {
+    var d = document.documentElement, c = document.getElementById("new-project"), q = new URLSearchParams(location.search), h = location.hash;
+    d.classList.add("ow-js");
+    if (h === "#order-form" || h === "#new-project" || q.get("source") || q.get("new") === "1" || c.hasAttribute("data-ow-error")) {
+      c.classList.add("ow-open"); d.classList.add("ow-lock");
+    }
+  })();</script>
+  <div class="ow-panel" role="dialog" aria-modal="true" aria-labelledby="ow-title">
+  <button type="button" class="ow-close" id="ow-close" aria-label="Close this window">&times;</button>
+  <div class="ow-main">
+  <div class="ow-titles" id="ow-titles">
+    <h2 class="ow-title" id="ow-title" data-for="upload">Upload &amp; Process</h2>
+    <h2 class="ow-title" data-for="youtube">Process from YouTube</h2>
+    <h2 class="ow-title" data-for="record">Record &amp; Process</h2>
+    <h2 class="ow-title" data-for="cloud">Process from Cloud</h2>
+  </div>
   <div class="mk-title">
     <span class="mk-title-ic">{{ ico('video', 30) }}</span>
     <div><h2 class="wizard-title">Start a new project</h2>
@@ -104,8 +123,21 @@
             <p class="file-queue-note" id="file-queue-note" role="status"></p>
             <div class="cloud-import" id="cloud-import" hidden></div>
             <div class="mk-rec" id="mk-rec" hidden>
+              <p class="rec-head">Personalize settings</p>
+              <div class="rec-opts" id="rec-opts">
+                <button type="button" class="rec-opt is-on" id="opt-mic" aria-pressed="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+                  <span>Microphone</span><b>ON</b></button>
+                <button type="button" class="rec-opt" id="opt-system" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+                  <span>System audio</span><b>OFF</b></button>
+              </div>
+              <label class="rec-dev" id="rec-dev-wrap">Microphone
+                <select id="rec-device" aria-label="Microphone"><option value="">Default microphone</option></select>
+              </label>
+              <p class="rec-hint" id="rec-hint" hidden>Your browser will ask you to share a tab or screen: pick the one that is playing, and tick &ldquo;Share audio&rdquo;.</p>
               <div class="mk-rec-row">
-                <button type="button" class="mk-rec-btn" id="rec-toggle" aria-pressed="false"><span class="mk-rec-dot" aria-hidden="true"></span><span id="rec-label">Record audio</span></button>
+                <button type="button" class="mk-rec-btn" id="rec-toggle" aria-pressed="false"><span class="mk-rec-dot" aria-hidden="true"></span><span id="rec-label">Start recording</span></button>
                 <button type="button" class="mk-rec-pause" id="rec-pause" hidden>Pause</button>
                 <span class="mk-rec-time" id="rec-time" aria-live="off" hidden>0:00</span>
                 <span class="mk-rec-meter" id="rec-meter" aria-hidden="true" hidden><i id="rec-level"></i></span>
@@ -488,6 +520,25 @@
       <button type="submit" class="wizard-submit" id="wizard-submit" hidden>Submit order</button>
     </div>
   </form>
+  </div>
+  <aside class="ow-side" aria-hidden="true">
+    <div class="ow-side-v" data-for="upload"><h3>Upload audio or video</h3><div class="ow-art">{{ art_upload() }}</div>
+      <p>Turn your recording into text, a translation or a dub. Instant AI is ready in minutes; a human reviewer can check it too.</p></div>
+    <div class="ow-side-v" data-for="youtube"><h3>Process a YouTube video</h3><div class="ow-art">{{ art_youtube() }}</div>
+      <p>Paste the link of a video you have the rights to and get a transcript, subtitles or a translation, without downloading anything.</p></div>
+    <div class="ow-side-v" data-for="record"><h3>Record in your browser</h3><div class="ow-art">{{ art_record() }}</div>
+      <p>Record your voice, or the sound of another tab such as a call, then process it like any other file.</p></div>
+    <div class="ow-side-v" data-for="cloud"><h3>Process from the cloud</h3><div class="ow-art">{{ art_cloud() }}</div>
+      <p>Paste a share link from Google Drive, OneDrive or Dropbox. No sign-in to those services is needed.</p></div>
+  </aside>
+  </div>
+</div>
+<div class="rec-pill" id="rec-pill" role="group" aria-label="Recording controls" hidden>
+  <button type="button" id="pill-stop" aria-label="Stop and keep this recording"><span class="rec-pill-sq" aria-hidden="true"></span></button>
+  <button type="button" id="pill-pause" aria-label="Pause"><span class="rec-pill-bars" aria-hidden="true"></span></button>
+  <span class="rec-pill-time" id="pill-time">0:00</span>
+  <span class="rec-pill-meter" aria-hidden="true"><i id="pill-level"></i></span>
+  <button type="button" id="pill-discard" aria-label="Discard this recording"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
 </div>
 
   <section class="ds-card ds-below" id="my-orders">
@@ -566,6 +617,7 @@
 <script src="/static/cloud_import.js?v={{ static_version('cloud_import.js') }}" defer></script>
 <script src="/static/client_wizard.js?v={{ static_version('client_wizard.js') }}"></script>
 <script src="/static/recorder.js?v={{ static_version('recorder.js') }}" defer></script>
+<script src="/static/order_window.js?v={{ static_version('order_window.js') }}" defer></script>
 {% if show_tour %}
 <script src="/static/tour.js?v={{ static_version('tour.js') }}"></script>
 <script>
@@ -575,6 +627,9 @@
     }
     // The real "first successful action" only - upload, tell us the
     // languages, then continue - not a tour of every field on this page.
+    // The order window (order_window.js) already puts one thing in front of the person, so the spotlight tour is only for the plain page
+    // that a browser without scripts shows.
+    if (document.documentElement.classList.contains("ow-js")) return;
     KauliTour.start([
       { target: "#dropzone", title: "Start here",
         text: "Upload the audio or video file you want transcribed, translated, or dubbed." },

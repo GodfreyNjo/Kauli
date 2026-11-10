@@ -1,47 +1,84 @@
-/* Record & Process: record audio in the browser on the upload step.
-   While recording: a timer, a live level meter (so you can see the microphone is working) and Pause / Resume.
-   When you stop: the take is added to the upload list as an ordinary file (through window.kauliAddFiles, set by client_wizard.js),
-   you can play it back, and "Process this" moves on to the next step. Everything after that (price, languages, submit) is the same
-   as for any file. Needs a microphone and MediaRecorder; where either is missing the control stays hidden. */
+/* Record & Process: record in the browser, then process the take like any other file (the Transkriptor way).
+   Settings first: the microphone and/or the sound of a tab or screen ("System audio", e.g. a call or a video that is playing), and which
+   microphone. "Start recording" then makes the order window step aside and puts a small bar in front (stop, pause, time, level, discard)
+   so the person can carry on in another tab. When they stop, the take is added to the upload list as an ordinary file (through
+   window.kauliAddFiles, set by client_wizard.js), can be played back, and "Process this" moves on to the next step. Everything after that
+   (price, languages, submit) is the same as for any file. Needs MediaRecorder and a microphone or tab-audio sharing; where the browser
+   has none of them the control stays hidden. Only sound is recorded: video of the screen is never kept. */
 (function () {
   "use strict";
+  var kT = window.kauliT || function (s, v) { return s; };
+  var media = navigator.mediaDevices;
   var box = document.getElementById("mk-rec");
   var button = document.getElementById("rec-toggle");
-  if (!box || !button || !window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  if (!box || !button || !window.MediaRecorder || !media || !media.getUserMedia) return;
 
-  var label = document.getElementById("rec-label");
-  var clock = document.getElementById("rec-time");
-  var note = document.getElementById("rec-note");
-  var pauseButton = document.getElementById("rec-pause");
-  var meter = document.getElementById("rec-meter");
-  var level = document.getElementById("rec-level");
-  var done = document.getElementById("rec-done");
-  var preview = document.getElementById("rec-preview");
+  var $ = function (id) { return document.getElementById(id); };
+  var label = $("rec-label"), clock = $("rec-time"), note = $("rec-note"), pauseButton = $("rec-pause");
+  var meter = $("rec-meter"), level = $("rec-level"), done = $("rec-done"), preview = $("rec-preview");
+  var optMic = $("opt-mic"), optSystem = $("opt-system"), deviceSelect = $("rec-device"), deviceWrap = $("rec-dev-wrap"), hint = $("rec-hint");
+  var pill = $("rec-pill"), pillTime = $("pill-time"), pillLevel = $("pill-level"), pillPause = $("pill-pause");
   var MAX_SECONDS = 2 * 60 * 60;                         // a recording stops by itself after two hours
   var TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-  var recorder = null, stream = null, chunks = [], timer = null, frame = null, audioContext = null, analyser = null;
+  var Context = window.AudioContext || window.webkitAudioContext;
+  var recorder = null, streams = [], chunks = [], timer = null, frame = null, meterContext = null, mixContext = null, analyser = null;
   var segmentStart = 0, banked = 0, previewUrl = null;   // banked: milliseconds recorded before the current stretch (after a pause)
+  var useMic = true, useSystem = false, discarding = false;
 
   box.hidden = false;
+  if (!media.getDisplayMedia) optSystem.hidden = true;   // phones and some browsers cannot share a tab's sound
 
   function say(text) { note.textContent = text || ""; }
   function pad(n) { return String(n).padStart(2, "0"); }
   function clockText(seconds) { return Math.floor(seconds / 60) + ":" + pad(Math.floor(seconds % 60)); }
   function extensionFor(mime) { return mime.indexOf("mp4") >= 0 ? "m4a" : mime.indexOf("ogg") >= 0 ? "ogg" : "webm"; }
   function elapsedSeconds() { return (banked + (recorder && recorder.state === "recording" ? Date.now() - segmentStart : 0)) / 1000; }
+  function tellWindow(state) { document.dispatchEvent(new CustomEvent("kauli-rec", { detail: { state: state } })); }
 
   function nameFor(extension) {
     var d = new Date();
     return "recording-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + "." + extension;
   }
 
+  // ---- the settings: two switches and the choice of microphone
+  function drawSwitch(el, on) {
+    el.classList.toggle("is-on", on);
+    el.setAttribute("aria-pressed", on ? "true" : "false");
+    el.querySelector("b").textContent = on ? kT("ON") : kT("OFF");
+  }
+  function drawSettings() {
+    drawSwitch(optMic, useMic); drawSwitch(optSystem, useSystem);
+    deviceWrap.hidden = !useMic;
+    hint.hidden = !useSystem;
+  }
+  function refreshDevices() {
+    if (!media.enumerateDevices) return;
+    media.enumerateDevices().then(function (list) {
+      var mics = list.filter(function (d) { return d.kind === "audioinput"; });
+      var keep = deviceSelect.value;
+      deviceSelect.innerHTML = "";
+      deviceSelect.appendChild(new Option(mics.length ? kT("Default microphone") : kT("No microphones available"), ""));
+      mics.forEach(function (d, i) { deviceSelect.appendChild(new Option(d.label || kT("Microphone {n}", { n: i + 1 }), d.deviceId)); });
+      deviceSelect.value = keep && mics.some(function (d) { return d.deviceId === keep; }) ? keep : "";
+      deviceSelect.disabled = !mics.length;
+    }).catch(function () { /* the default microphone is enough */ });
+  }
+  optMic.addEventListener("click", function () { useMic = !useMic; drawSettings(); });
+  optSystem.addEventListener("click", function () { useSystem = !useSystem; drawSettings(); });
+  if (media.addEventListener) media.addEventListener("devicechange", refreshDevices);
+  drawSettings();
+  refreshDevices();
+
+  // ---- what the person sees while idle, and while recording
   function showIdle() {
     button.setAttribute("aria-pressed", "false");
     button.classList.remove("is-recording");
-    label.textContent = done.hidden ? "Record audio" : "Record another";
+    label.textContent = done.hidden ? kT("Start recording") : kT("Record another");
     clock.hidden = true;
     meter.hidden = true;
     pauseButton.hidden = true;
+    pill.hidden = true;
+    pillPause.classList.remove("is-paused");
   }
 
   function showLevel() {                                  // the loudness of the last instant, as the width of a bar
@@ -50,31 +87,32 @@
     analyser.getByteTimeDomainData(samples);
     var peak = 0;
     for (var i = 0; i < samples.length; i++) peak = Math.max(peak, Math.abs(samples[i] - 128));
-    level.style.width = Math.min(100, Math.round((peak / 128) * 160)) + "%";
+    var width = Math.min(100, Math.round((peak / 128) * 160)) + "%";
+    level.style.width = width; pillLevel.style.width = width;
     frame = requestAnimationFrame(showLevel);
   }
 
+  function closeContext(c) { if (c) { try { c.close(); } catch (e) { /* already closed */ } } }
   function stopMeter() {
     if (frame) cancelAnimationFrame(frame);
     frame = null;
-    if (audioContext) { try { audioContext.close(); } catch (e) { /* already closed */ } }
-    audioContext = analyser = null;
-    level.style.width = "0";
+    closeContext(meterContext); closeContext(mixContext);
+    meterContext = mixContext = analyser = null;
+    level.style.width = "0"; pillLevel.style.width = "0";
   }
 
   function startMeter(s) {
-    var Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
-    audioContext = new Context();
-    analyser = audioContext.createAnalyser();
+    meterContext = new Context();
+    analyser = meterContext.createAnalyser();
     analyser.fftSize = 512;
-    audioContext.createMediaStreamSource(s).connect(analyser);
+    meterContext.createMediaStreamSource(s).connect(analyser);
     showLevel();
   }
 
   function tick() {
     var seconds = elapsedSeconds();
-    clock.textContent = clockText(seconds);
+    clock.textContent = pillTime.textContent = clockText(seconds);
     if (seconds >= MAX_SECONDS) stop();
   }
 
@@ -83,50 +121,105 @@
     previewUrl = URL.createObjectURL(file);
     preview.src = previewUrl;
     done.hidden = false;
-    say("Recorded " + clockText(seconds) + ". Play it back, or continue.");
+    say(kT("Recorded {time}. Play it back, or continue.", { time: clockText(seconds) }));
+  }
+
+  function releaseStreams() {
+    streams.forEach(function (s) { s.getTracks().forEach(function (t) { t.stop(); }); });
+    streams = [];
   }
 
   function finish() {
-    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    releaseStreams();
     clearInterval(timer);
     stopMeter();
     var seconds = banked / 1000;
     var mime = (recorder && recorder.mimeType) || "audio/webm";
-    if (!chunks.length || seconds < 1) { showIdle(); say("Nothing was recorded. Try again."); return; }
+    var wasDiscarded = discarding;
+    discarding = false;
+    showIdle();
+    tellWindow("idle");
+    if (wasDiscarded) { chunks = []; say(kT("Recording discarded.")); return; }
+    if (!chunks.length || seconds < 1) { say(kT("Nothing was recorded. Try again.")); return; }
     var file = new File(chunks, nameFor(extensionFor(mime)), { type: mime.split(";")[0], lastModified: Date.now() });
     file.kauliSeconds = seconds;                          // a browser recording has no length in its header, so the page keeps it
     chunks = [];
     if (window.kauliAddFiles) window.kauliAddFiles([file]);
     showTake(file, seconds);
-    showIdle();
+    showIdle();                                           // the label now says "Record another"
+  }
+
+  // ---- getting the sound: a tab's or screen's own audio (asked first, while the click still counts) and the microphone
+  function captureSystem() {
+    return media.getDisplayMedia({ video: true, audio: true }).then(function (s) {
+      if (!s.getAudioTracks().length) {
+        s.getTracks().forEach(function (t) { t.stop(); });
+        throw new Error("no-system-sound");
+      }
+      return s;
+    });
+  }
+
+  function captureMic() {
+    var wanted = deviceSelect.value ? { deviceId: { exact: deviceSelect.value } } : true;
+    return media.getUserMedia({ audio: wanted }).then(function (s) { refreshDevices(); return s; });
+  }
+
+  function explain(error) {
+    if (error && error.message === "no-system-sound") return kT("No sound was shared. Choose a tab and tick Share audio, or turn off System audio.");
+    if (error && error.name === "NotAllowedError" && useSystem && !useMic) return kT("Sharing was cancelled. Try again and choose a tab to share.");
+    return kT("We could not use your microphone. Allow it in your browser, then try again.");
+  }
+
+  function begin(sources) {
+    streams = sources.filter(Boolean);
+    var recordStream;
+    if (streams.length > 1 && Context) {                  // both on: one recording with the two sounds mixed
+      mixContext = new Context();
+      var mixed = mixContext.createMediaStreamDestination();
+      streams.forEach(function (s) { mixContext.createMediaStreamSource(new MediaStream(s.getAudioTracks())).connect(mixed); });
+      recordStream = mixed.stream;
+    } else {
+      recordStream = new MediaStream(streams[0].getAudioTracks());
+    }
+    var type = TYPES.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
+    recorder = type ? new MediaRecorder(recordStream, { mimeType: type }) : new MediaRecorder(recordStream);
+    chunks = [];
+    banked = 0;
+    discarding = false;
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = finish;
+    streams.forEach(function (s) {                        // "Stop sharing" in the browser ends the recording too
+      s.getTracks().forEach(function (t) { t.addEventListener("ended", function () { stop(); }); });
+    });
+    recorder.start(1000);
+    segmentStart = Date.now();
+    timer = setInterval(tick, 250);
+    startMeter(recordStream);
+    done.hidden = true;
+    button.setAttribute("aria-pressed", "true");
+    button.classList.add("is-recording");
+    label.textContent = kT("Stop");
+    pauseButton.hidden = false;
+    pauseButton.textContent = kT("Pause");
+    clock.hidden = false;
+    meter.hidden = false;
+    clock.textContent = pillTime.textContent = "0:00";
+    pill.hidden = false;
+    tellWindow("recording");
   }
 
   function start() {
+    if (!useMic && !useSystem) { say(kT("Turn on the microphone or system audio first.")); return; }
     say("");
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
-      stream = s;
-      var type = TYPES.filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
-      recorder = type ? new MediaRecorder(s, { mimeType: type }) : new MediaRecorder(s);
-      chunks = [];
-      banked = 0;
-      recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-      recorder.onstop = finish;
-      recorder.start(1000);
-      segmentStart = Date.now();
-      timer = setInterval(tick, 250);
-      startMeter(s);
-      done.hidden = true;
-      button.setAttribute("aria-pressed", "true");
-      button.classList.add("is-recording");
-      label.textContent = "Stop";
-      pauseButton.hidden = false;
-      pauseButton.textContent = "Pause";
-      clock.hidden = false;
-      meter.hidden = false;
-      clock.textContent = "0:00";
-    }).catch(function () {
-      say("We could not use your microphone. Allow it in your browser, then try again.");
-    });
+    var system = useSystem && media.getDisplayMedia ? captureSystem() : Promise.resolve(null);
+    system.then(function (sys) {
+      var mic = useMic ? captureMic() : Promise.resolve(null);
+      return mic.then(function (m) { return [sys, m]; }, function (error) {
+        if (sys) sys.getTracks().forEach(function (t) { t.stop(); });
+        throw error;
+      });
+    }).then(begin).catch(function (error) { say(explain(error)); });
   }
 
   function stop() {
@@ -135,17 +228,27 @@
     recorder.stop();
   }
 
+  function discard() {
+    if (!recorder || recorder.state === "inactive") return;
+    discarding = true;
+    stop();
+  }
+
   function togglePause() {
     if (!recorder) return;
     if (recorder.state === "recording") {
       banked += Date.now() - segmentStart;
       recorder.pause();
-      pauseButton.textContent = "Resume";
-      say("Paused.");
+      pauseButton.textContent = kT("Resume");
+      pillPause.classList.add("is-paused");
+      pillPause.setAttribute("aria-label", kT("Resume"));
+      say(kT("Paused."));
     } else if (recorder.state === "paused") {
       segmentStart = Date.now();
       recorder.resume();
-      pauseButton.textContent = "Pause";
+      pauseButton.textContent = kT("Pause");
+      pillPause.classList.remove("is-paused");
+      pillPause.setAttribute("aria-label", kT("Pause"));
       say("");
     }
   }
@@ -154,8 +257,11 @@
     if (recorder && recorder.state !== "inactive") stop(); else start();
   });
   pauseButton.addEventListener("click", togglePause);
-  document.getElementById("rec-continue").addEventListener("click", function () {
-    var next = document.getElementById("wizard-next");
+  pillPause.addEventListener("click", togglePause);
+  $("pill-stop").addEventListener("click", stop);
+  $("pill-discard").addEventListener("click", discard);
+  $("rec-continue").addEventListener("click", function () {
+    var next = $("wizard-next");
     if (next) next.click();
   });
   window.addEventListener("pagehide", function () { if (recorder && recorder.state !== "inactive") stop(); });

@@ -1,6 +1,5 @@
 /* The Kauli "studio": a quiet audio waveform that runs behind the hero areas and the sign-in page.
    - bars rise and fall like speech, in blue with olive highlights, and lean toward the cursor
-   - a playhead with a timecode sweeps across, like a timeline in an editing suite
    - it stops when it is off screen or the tab is hidden, and draws one still frame for people who prefer reduced motion
    - on the sign-in page it also lights the "what you get" points one at a time, and the wave swells with each one */
 (function () {
@@ -19,7 +18,6 @@
     return (0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]) / 255;
   }
   function hash(n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }
-  function pad(n) { return (n < 10 ? "0" : "") + n; }
 
   function mount(host) {
     var canvas = document.createElement("canvas");
@@ -70,16 +68,6 @@
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(x - bw / 2, base - bh / 2, bw, bh, bw / 2); else ctx.rect(x - bw / 2, base - bh / 2, bw, bh);
         ctx.fill();
-      }
-      if (big) {
-        // the playhead and its timecode
-        var span = 14, p = (t % span) / span, px = p * w, sec = Math.floor(t % 3600);
-        ctx.strokeStyle = "rgba(244,122,10,0.6)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.moveTo(px, base - maxH - 18); ctx.lineTo(px, base + maxH + 18); ctx.stroke();
-        ctx.fillStyle = dark ? "rgba(255,170,100,0.95)" : "rgba(176,76,0,0.9)";
-        ctx.font = "600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-        ctx.fillText("00:" + pad(Math.floor(sec / 60) % 60) + ":" + pad(sec % 60), Math.min(px + 8, w - 64), base - maxH - 22);
       }
       pulse *= 0.94;
     }

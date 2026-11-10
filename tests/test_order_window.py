@@ -1,0 +1,126 @@
+"""Starting an order fills the screen (the order window): one title and one way in at a time, a picture beside the form,
+a recorder with a microphone choice and a small bar, and a way out that never loses a running upload or recording."""
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent))
+from test_order_flow import env  # noqa: E402,F401
+from webapp import js_strings  # noqa: E402
+
+STATIC = Path(__file__).parent.parent / "webapp" / "static"
+WINDOW = (STATIC / "order_window.js").read_text(encoding="utf-8")
+RECORDER = (STATIC / "recorder.js").read_text(encoding="utf-8")
+CSS = (STATIC / "style.css").read_text(encoding="utf-8")
+EARLY = r"<script>\(function \(\) \{\s*var d = document.documentElement.*?\}\)\(\);</script>"
+
+
+def test_each_way_in_has_a_title_a_picture_and_the_window_has_a_way_out(env):
+    page = env.client.get("/account").text
+    assert 'class="ow-panel"' in page and 'id="ow-close"' in page and 'aria-modal="true"' in page
+    titles = (("upload", "Upload &amp; Process"), ("youtube", "Process from YouTube"),
+              ("record", "Record &amp; Process"), ("cloud", "Process from Cloud"))
+    for source, title in titles:
+        assert f'data-for="{source}"' in page and title in page, source
+    assert page.count('class="ow-side-v"') == 4 and "/static/order_window.js" in page
+
+
+def test_the_window_is_open_from_the_first_frame_for_a_link_a_source_or_an_error(env):
+    page = env.client.get("/account").text
+    early = re.search(EARLY, page, re.S).group(0)
+    assert '"#order-form"' in early and 'q.get("source")' in early and "data-ow-error" in early
+    card_tag = page.split('id="new-project"', 1)[1].split(">", 1)[0]
+    assert "data-ow-error" not in card_tag                                   # nothing went wrong: not forced open
+
+
+def test_the_spotlight_tour_does_not_run_on_top_of_the_window(env):
+    page = env.client.get("/account").text
+    if "KauliTour.start" in page:
+        assert 'classList.contains("ow-js")' in page
+
+
+def test_closing_goes_back_where_the_person_was_and_never_while_something_runs():
+    assert "history.back()" in WINDOW and "location.assign(cameFrom)" in WINDOW
+    assert "function busy()" in WINDOW and "recording ||" in WINDOW and "wizard-upload-progress" in WINDOW
+    assert WINDOW.index("if (!isOpen() || busy()) return;") < WINDOW.index("kauliConfirm")
+    assert '"Escape"' in WINDOW and "e.target === card" in WINDOW             # Esc and a click outside close it too
+
+
+def test_from_step_two_the_form_gets_the_whole_width_and_the_picture_goes():
+    assert 'toggle("ow-wide", wide)' in WINDOW and "MutationObserver" in WINDOW
+    assert ":is(#new-project, #new-meeting).ow-open.ow-wide .ow-side { display: none; }" in CSS
+
+
+def test_only_the_chosen_way_in_is_shown_and_without_scripts_the_page_still_works():
+    hidden_rule = "html.ow-js :is(#new-project, #new-meeting):not(.ow-open) { display: none; }"
+    assert hidden_rule in CSS                                                  # only if scripts can open it
+    for source in ("upload", "youtube", "record", "cloud"):
+        assert f'[data-source="{source}"] .ow-title[data-for="{source}"]' in CSS
+
+
+def test_the_recorder_has_two_switches_a_microphone_choice_and_a_floating_bar(env):
+    page = env.client.get("/account").text
+    ids = ("opt-mic", "opt-system", "rec-device", "rec-pill", "pill-stop", "pill-pause", "pill-discard", "pill-time")
+    for ident in ids:
+        assert f'id="{ident}"' in page, ident
+    assert "Start recording" in page and "Personalize settings" in page
+    assert "getDisplayMedia" in RECORDER and "createMediaStreamDestination" in RECORDER   # system sound + mic mixed
+    assert "enumerateDevices" in RECORDER and 'tellWindow("recording")' in RECORDER
+    assert "kauli-rec" in WINDOW and "ow-away" in WINDOW                       # the window steps aside while it runs
+
+
+def test_system_sound_is_asked_first_while_the_click_counts_and_only_sound_is_kept():
+    start = RECORDER[RECORDER.index("function start()"):]
+    assert start.index("captureSystem()") < start.index("captureMic()")
+    assert "getAudioTracks()" in RECORDER and "video: true, audio: true" in RECORDER
+    assert "video/" not in RECORDER                                            # nothing is recorded as video
+
+
+def test_the_words_the_new_scripts_show_are_translated_with_the_rest():
+    found = js_strings.english_strings()
+    words = ("Start recording", "Default microphone", "Recording discarded.",
+             "Turn on the microphone or system audio first.",
+             "Close this window? The files and choices you added here will be lost.")
+    for text in words:
+        assert text in found, text
+
+
+# ---------------------------------------------------------------- the meeting window
+def _meet_env(env):
+    env.monkeypatch.setenv("RECALL_API_KEY", "test-key")
+    return env.client.get("/account/meetings").text
+
+
+def test_the_meeting_form_lives_in_a_window_and_nowhere_else_on_the_page(env):
+    page = _meet_env(env)
+    assert 'id="new-meeting"' in page and 'data-for="meeting"' in page and "Process Meeting" in page
+    assert page.count('name="meeting_url"') == 1                           # one form to send Kauli, not two
+    assert "Let Kauli join for you" not in page and "Send Kauli to a meeting" not in page
+    assert 'id="new-meeting-btn"' in page and "/static/order_window.js" in page
+
+
+def test_the_calendar_is_offered_once_and_only_inside_the_window(env):
+    env.monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "id")
+    env.monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "secret")
+    page = _meet_env(env)
+    assert page.count("Connect my calendar") == 1
+    assert page.index("Connect my calendar") > page.index('id="new-meeting"')
+
+
+def test_a_failed_send_comes_back_with_the_window_open_and_the_reason_in_it(env):
+    page = _meet_env(env)
+    assert "data-ow-error" not in page.split('id="new-meeting"', 1)[1].split(">", 1)[0]
+    page = env.client.get("/account/meetings?error=Pick+a+language").text
+    assert 'data-ow-error="1"' in page and page.count("Pick a language") == 1
+
+
+def test_the_home_card_and_the_integrations_open_the_meeting_window(env):
+    env.monkeypatch.setenv("RECALL_API_KEY", "test-key")
+    assert 'href="/account/meetings?new=1"' in env.client.get("/account/home").text
+    assert "/account/meetings?new=1" in env.client.get("/account/integrations").text
+
+
+def test_the_window_script_serves_both_windows():
+    assert 'document.getElementById("new-meeting")' in WINDOW and '"#new-meeting"' in WINDOW
+    assert 'document.getElementById("meeting-url")' in WINDOW

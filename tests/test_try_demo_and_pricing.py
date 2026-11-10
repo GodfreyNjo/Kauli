@@ -126,6 +126,7 @@ def test_studio_wave_runs_on_public_pages_and_respects_reduced_motion(client):
     js = (ROOT / "webapp/static/studio_wave.js").read_text(encoding="utf-8")
     assert "prefers-reduced-motion" in js and "visibilitychange" in js and "IntersectionObserver" in js
     assert client.get("/static/studio_wave.js").status_code == 200
+    assert "fillText" not in js and '"00:"' not in js                  # no line with a timecode running across the page
 
 
 def test_signin_consent_is_short_and_password_rules_start_folded(client):

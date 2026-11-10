@@ -37,7 +37,7 @@
       <span class="hm-art-wrap">{{ art_youtube() }}</span>
       <span class="hm-card-foot"><strong>{{ t('act_yt_t') }}</strong><span class="go">{{ ico('arrow', 18) }}</span></span>
     </a>
-    <a class="hm-card{{ '' if meetings_enabled() else ' is-soon' }}" href="{{ '/account/meetings' if meetings_enabled() else '/account/integrations' }}">
+    <a class="hm-card{{ '' if meetings_enabled() else ' is-soon' }}" href="{{ '/account/meetings?new=1' if meetings_enabled() else '/account/integrations' }}">
       <span class="hm-art-wrap">{{ art_meeting() }}</span>
       <span class="hm-card-foot"><strong>{{ t('act_meet_t') }}</strong><span class="go">{{ ico('arrow', 18) }}</span></span>
     </a>

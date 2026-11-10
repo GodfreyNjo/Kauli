@@ -20,7 +20,7 @@ def test_home_has_the_seven_action_cards_with_the_right_destinations(env):
     page = env.client.get("/account/home").text
     hrefs = _hrefs(page)
     for expected in ("/account#order-form", "/account?source=record#order-form", "/account?source=youtube#order-form",
-                     "/account/meetings", "/try", "/account/integrations"):
+                     "/account/meetings?new=1", "/try", "/account/integrations"):
         assert expected in hrefs, expected
     for label in ("Upload &amp; Process", "Record &amp; Process", "Process from YouTube", "Process Meeting",
                   "Process from Cloud", "See sample", "Connect tools"):

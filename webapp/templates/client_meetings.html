@@ -1,60 +1,18 @@
 {% extends "base.html" %}
 {% from "_pager.html" import pager %}
+{% from "_home_art.html" import art_meeting %}
 {% block title %}Meetings{% endblock %}
 {% block content %}
 <div class="ch mt">
-  <div class="ch-top"><h1>Meetings</h1></div>
-  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="ch-top"><h1>Meetings</h1>{% if enabled %}<a href="#new-meeting" class="btn cta-olive" id="new-meeting-btn">+ New meeting</a>{% endif %}</div>
   {% if notice %}<p class="ok" role="status">{{ notice }}</p>{% endif %}
 
   {% if not enabled %}
   <section class="ch-files"><div class="ch-empty"><p>Sending Kauli to your meetings is coming soon. You will find it here.</p></div></section>
   {% else %}
-  <section class="ch-files mt-auto" id="mt-auto">
-    <h2>Let Kauli join for you</h2>
-    {% if auto_join %}
-    <p class="mt-lede">Kauli Notetaker is on your calendar ({{ auto_join|join(', ') }}). It joins your Zoom, Google Meet and Teams calls by itself, and you get the transcript and notes when each one ends. Cancel any meeting below if you do not want it recorded.</p>
-    <p><a class="btn secondary" href="/account/integrations#cal-h">Calendar settings</a></p>
-    {% elif calendar_connect %}
-    <p class="mt-lede">Connect your calendar once and Kauli Notetaker joins your Zoom, Google Meet and Teams calls by itself, then sends you the transcript and notes.</p>
-    <p><a class="btn cta-olive" href="/account/integrations#cal-h">Connect my calendar</a></p>
-    {% else %}
-    <p class="mt-lede">Paste a meeting link below to send Kauli to a call, or connect your calendar so it can join every call on its own.</p>
-    <p><a class="btn secondary" href="/account/integrations#cal-h">Connect my calendar</a></p>
-    {% endif %}
-  </section>
-
-  <section class="ch-files mt-send">
-    <h2>Send Kauli to a meeting</h2>
-    <p class="mt-lede">Kauli joins as "Kauli Notetaker", records the meeting and gives you the transcript when it ends. It works on Zoom, Google Meet and Microsoft Teams, and uses the minutes in your plan.</p>
-    {% if not can_send %}<p class="mt-why">{{ why_not }} <a href="/account/billing">See plans</a></p>{% else %}<p class="mt-left"><b>{{ minutes_left }}</b> minutes available. You need at least {{ min_minutes }} to send Kauli.</p>{% endif %}
-    <form method="post" action="/account/meetings" class="mt-form" id="mt-form"{% if not can_send %} aria-disabled="true"{% endif %}>
-      <label>Meeting link
-        <input type="url" name="meeting_url" required placeholder="https://zoom.us/j/..." {% if not can_send %}disabled{% endif %}>
-      </label>
-      <label>Name <span class="muted">(optional)</span>
-        <input type="text" name="title" maxlength="120" placeholder="Weekly planning" {% if not can_send %}disabled{% endif %}>
-      </label>
-      <label>Spoken language
-        <select name="source_lang" {% if not can_send %}disabled{% endif %}>
-          {% for code, label in languages %}<option value="{{ code }}"{% if code == 'en' %} selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-      </label>
-      <fieldset class="mt-when">
-        <legend>When</legend>
-        <label class="mt-radio"><input type="radio" name="when" value="now" checked {% if not can_send %}disabled{% endif %}> Join now</label>
-        <label class="mt-radio"><input type="radio" name="when" value="later" {% if not can_send %}disabled{% endif %}> Pick a time</label>
-        <input type="datetime-local" id="mt-at" hidden {% if not can_send %}disabled{% endif %}>
-        <input type="hidden" name="join_at" id="mt-join-at">
-      </fieldset>
-      <button type="submit" class="btn cta-olive" {% if not can_send %}disabled{% endif %}>Send Kauli</button>
-    </form>
-    <p class="mt-fine">Tell everyone in the meeting that it is being recorded. The host may need to admit Kauli from the waiting room.</p>
-  </section>
-
   <section class="ch-files">
     <h2>Your meetings</h2>
-    {% if not meetings %}<div class="ch-empty"><p>No meetings yet.</p></div>{% else %}
+    {% if not meetings %}<div class="ch-empty"><p>No meetings yet. Choose <b>New meeting</b> to send Kauli to a call.</p></div>{% else %}
     <ul class="ch-list">
       {% for m in meetings %}
       <li><div class="ch-row">
@@ -70,6 +28,58 @@
     </ul>
     <div class="ds-pager">{{ pager(page, pages, '/account/meetings') }}</div>{% endif %}
   </section>
+
+  {# The one place to send Kauli to a meeting, and the one place the calendar is offered: the meeting window (order_window.js), the same
+     full-screen window as the order form. Without scripts it stays on the page as a card. #}
+  <div class="card ow-card" id="new-meeting" data-source="meeting"{% if error %} data-ow-error="1"{% endif %}>
+    <script>(function () {
+      var d = document.documentElement, c = document.getElementById("new-meeting"), q = new URLSearchParams(location.search), h = location.hash;
+      d.classList.add("ow-js");
+      if (h === "#new-meeting" || q.get("new") === "1" || c.hasAttribute("data-ow-error")) { c.classList.add("ow-open"); d.classList.add("ow-lock"); }
+    })();</script>
+    <div class="ow-panel" role="dialog" aria-modal="true" aria-labelledby="ow-title">
+      <button type="button" class="ow-close" id="ow-close" aria-label="Close this window">&times;</button>
+      <div class="ow-main">
+        <div class="ow-titles"><h2 class="ow-title" id="ow-title" data-for="meeting">Process Meeting</h2></div>
+        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+        {% if auto_join %}
+        <p class="mw-note"><b>Kauli Notetaker is on your calendar ({{ auto_join|join(', ') }}).</b> It joins your Zoom, Google Meet and Teams calls by itself and sends you the transcript when each one ends. Cancel any meeting in the list if you do not want it recorded. <a href="/account/integrations#cal-h">Calendar settings</a></p>
+        {% elif calendar_connect %}
+        <p class="mw-note">Link your calendar to get automatic meeting notes. <a href="/account/integrations#cal-h">Connect my calendar</a></p>
+        {% endif %}
+        {% if not can_send %}<p class="mt-why">{{ why_not }} <a href="/account/billing">See plans</a></p>{% else %}<p class="mt-left"><b>{{ minutes_left }}</b> minutes available. You need at least {{ min_minutes }} to send Kauli.</p>{% endif %}
+        <form method="post" action="/account/meetings" class="mw-form" id="mt-form"{% if not can_send %} aria-disabled="true"{% endif %}>
+          <label>Meeting link
+            <input type="url" id="meeting-url" name="meeting_url" required placeholder="https://zoom.us/j/..." {% if not can_send %}disabled{% endif %}>
+          </label>
+          <label>Spoken language
+            <select name="source_lang" {% if not can_send %}disabled{% endif %}>
+              {% for code, label in languages %}<option value="{{ code }}"{% if code == 'en' %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <details class="mw-adv">
+            <summary>Advanced settings</summary>
+            <label>Name <span class="muted">(optional)</span>
+              <input type="text" name="title" maxlength="120" placeholder="Weekly planning" {% if not can_send %}disabled{% endif %}>
+            </label>
+            <fieldset class="mt-when">
+              <legend>When</legend>
+              <label class="mt-radio"><input type="radio" name="when" value="now" checked {% if not can_send %}disabled{% endif %}> Join now</label>
+              <label class="mt-radio"><input type="radio" name="when" value="later" {% if not can_send %}disabled{% endif %}> Pick a time</label>
+              <input type="datetime-local" id="mt-at" hidden {% if not can_send %}disabled{% endif %}>
+              <input type="hidden" name="join_at" id="mt-join-at">
+            </fieldset>
+          </details>
+          <button type="submit" class="btn mw-go" {% if not can_send %}disabled{% endif %}>Start recording</button>
+        </form>
+        <p class="mt-fine">Kauli joins as &ldquo;Kauli Notetaker&rdquo; on Zoom, Google Meet or Microsoft Teams and uses the minutes in your plan. Tell everyone in the meeting that it is being recorded. The host may need to admit Kauli from the waiting room.</p>
+      </div>
+      <aside class="ow-side" aria-hidden="true">
+        <div class="ow-side-v" data-for="meeting"><h3>Record a live meeting</h3><div class="ow-art">{{ art_meeting() }}</div>
+          <p>Share the link of your Zoom, Google Meet or Teams call. Kauli joins, records it and gives you the transcript as soon as the meeting ends.</p></div>
+      </aside>
+    </div>
+  </div>
   <script>
     (function () {
       var form = document.getElementById('mt-form'); if (!form) return;
@@ -82,6 +92,7 @@
       });
     })();
   </script>
+  <script src="/static/order_window.js?v={{ static_version('order_window.js') }}" defer></script>
   {% endif %}
 </div>
 {% endblock %}

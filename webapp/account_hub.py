@@ -23,7 +23,7 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import site_analytics as analytics_engine
-from . import assistant_core, billing, blog_audio, cloud_import, connections, db, ga_events, ga_reports, mailer, order_ai_assist, rate_limit, transcript_export
+from . import assistant_core, billing, blog_audio, cloud_import, connections, db, ga_events, ga_reports, mailer, meeting_bot, order_ai_assist, rate_limit, transcript_export
 
 router = APIRouter()
 A = None          # the app module, set by register()
@@ -689,9 +689,9 @@ def workspace_page(request: Request, members_page: int = 1):
     notes = conn.execute("SELECT id, title, updated_at, author_id FROM notes WHERE client_id = ? ORDER BY updated_at DESC LIMIT 5", (owner_id,)).fetchall()
     conn.close()
     sources = [
-        {"name": "Zoom", "state": "live", "note": "Send Kauli to a meeting", "href": "/account/meetings"},
-        {"name": "Microsoft Teams", "state": "live", "note": "Meetings and alerts", "href": "/account/meetings"},
-        {"name": "Google Meet", "state": "live", "note": "Send Kauli to a meeting", "href": "/account/meetings"},
+        {"name": "Zoom", "state": "live", "note": "Send Kauli to a meeting", "href": meeting_bot.WINDOW_PATH},
+        {"name": "Microsoft Teams", "state": "live", "note": "Meetings and alerts", "href": meeting_bot.WINDOW_PATH},
+        {"name": "Google Meet", "state": "live", "note": "Send Kauli to a meeting", "href": meeting_bot.WINDOW_PATH},
         {"name": "Google Drive", "state": "soon", "note": "Import from Drive", "href": "/account/integrations"},
         {"name": "OneDrive", "state": "soon", "note": "Import from OneDrive", "href": "/account/integrations"},
         {"name": "Dropbox", "state": "soon", "note": "Import from Dropbox", "href": "/account/integrations"},
@@ -711,9 +711,9 @@ INTEGRATIONS = [
      "desc": "Post finished transcripts to a Teams channel."},
     {"id": "notion", "name": "Notion", "cat": "Notes & Documentation", "kind": "built", "state": "live", "href": "/settings?tab=integrations#notion",
      "desc": "Send transcripts and notes to a Notion database."},
-    {"id": "zoom", "name": "Zoom", "cat": "Meetings", "kind": "built", "state": "live", "href": "/account/meetings",
+    {"id": "zoom", "name": "Zoom", "cat": "Meetings", "kind": "built", "state": "live", "href": meeting_bot.WINDOW_PATH,
      "desc": "Send Kauli to a Zoom meeting; it records and transcribes."},
-    {"id": "meet", "name": "Google Meet", "cat": "Meetings", "kind": "built", "state": "live", "href": "/account/meetings",
+    {"id": "meet", "name": "Google Meet", "cat": "Meetings", "kind": "built", "state": "live", "href": meeting_bot.WINDOW_PATH,
      "desc": "Send Kauli to a Meet call and get the transcript afterwards."},
     {"id": "youtube", "name": "YouTube", "cat": "Meetings", "kind": "built", "state": "live", "href": "/settings?tab=integrations",
      "desc": "Transcribe a video from its link and send captions back to your channel."},

@@ -170,6 +170,6 @@ def test_only_the_first_order_is_free_and_only_for_short_enough_instant_ai(env, 
 def test_unlocking_is_choosing_a_plan_with_no_card_step(env, wav_bytes):
     _fresh(env)
     home = env.client.get("/account/home").text
-    assert "Subscribe to the Free plan (pay as you go) to download and edit your files" in home and 'href="/account/billing?choose_plan=1"' in home
+    assert "Subscribe to the Free plan (pay as you go) to download and edit your files" not in home     # no banner across the top
     assert "/account/verify-trial" not in home and "$1" not in home
     assert "not reviewed by a person" not in env.client.get("/account").text
