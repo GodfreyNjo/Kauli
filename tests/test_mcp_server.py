@@ -32,13 +32,13 @@ def payload(result):
 
 
 @pytest.fixture
-def fake_youtube(api, wav_bytes):
+def fake_youtube(api, wav_bytes, monkeypatch):
     def fake(url, out_dir):
         out_dir.mkdir(parents=True, exist_ok=True)
         path = out_dir / "video.wav"
         path.write_bytes(wav_bytes)
         return path, "Some YouTube video", "abc123XYZ00"
-    api.app._download_youtube = fake
+    monkeypatch.setattr(api.app, "_download_youtube", fake)         # undone after the test, so no other test sees it
     return fake
 
 
