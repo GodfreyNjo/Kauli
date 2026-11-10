@@ -3,7 +3,7 @@
 {% block body_class %}m-public{% endblock %}
 {% block title %}Audio &amp; Video Transcription in 76+ Languages, Dubbing &amp; Subtitles{% endblock %}
 {% block head_extra %}
-{% set lowest_rate = '%.3f'|format((([plans['pro']['price_usd'] / plans['pro']['included_ai_minutes'], plans['premium']['price_usd'] / plans['premium']['included_ai_minutes']]|min) * 1000)|round(0, 'ceil') / 1000) %}
+{% set lowest_rate = plan_rate_from() %}
 <meta name="description" content="Transcribe audio and video to text in 76+ languages in minutes, from ${{ lowest_rate }} a minute on a plan - plus AI translation, dubbing and subtitles, with optional human review. Pay as you go, first {{ free_minutes|int }} minutes free.">
 <meta property="og:title" content="Kauli - Audio &amp; video transcription in 76+ languages, with human review when it counts">
 <meta property="og:description" content="Instant AI transcription, translation and dubbing - or add a real human reviewer. Transparent per-minute pricing, pay as you go.">
@@ -391,7 +391,7 @@
     <div class="tk-stat"><b>76+</b><span>transcription languages</span></div>
     <div class="tk-stat"><b>76+</b><span>translation languages</span></div>
     <div class="tk-stat"><b>{{ human_review_count }}</b><span>human-reviewed languages</span></div>
-    {% set lowest_rate = '%.3f'|format((([plans['pro']['price_usd'] / plans['pro']['included_ai_minutes'], plans['premium']['price_usd'] / plans['premium']['included_ai_minutes']]|min) * 1000)|round(0, 'ceil') / 1000) %}
+    {% set lowest_rate = plan_rate_from() %}
     <div class="tk-stat tk-stat-text"><b>From ${{ lowest_rate }}</b><span>a minute on a plan &middot; first {{ free_minutes|int }} minutes free</span></div>
   </section>
 
@@ -712,6 +712,51 @@
       <div class="pz-plans" id="pz-plans">
         <h3 class="pz-plans-title">Monthly plans</h3>
         <p class="pz-plans-sub">Commit once and Instant AI minutes, for both transcription and translation, are included every month. Anything beyond them is the same standard per-minute price for everyone, shown before you order.</p>
+
+        {# How much a month of audio costs in each way of paying, worked out from the real prices (the plan prices, the minutes they
+           include, and the standard per-minute price for anything beyond them). Instant AI transcription only. #}
+        <div class="pv" id="pv" data-payg="{{ '%.4f'|format(price_card['transcribe']['ai']) }}" data-free="{{ free_minutes|int }}"
+             data-pro-price="{{ pro['price_usd'] }}" data-pro-min="{{ pro['included_ai_minutes']|int }}"
+             data-prem-price="{{ prem['price_usd'] }}" data-prem-min="{{ prem['included_ai_minutes']|int }}">
+          <label class="pv-label" for="pv-hours">How much audio do you process in a month? <b id="pv-hours-out">20 hours</b></label>
+          <input type="range" id="pv-hours" min="0" max="200" step="1" value="20" aria-describedby="pv-note">
+          <div class="pv-scale" aria-hidden="true"><span>0</span><span>50 h</span><span>100 h</span><span>150 h</span><span>200 h</span></div>
+          <div class="pv-grid" role="list" aria-live="polite">
+            <div class="pv-card" role="listitem" data-k="payg"><span class="pv-name">Pay as you go</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
+            <div class="pv-card" role="listitem" data-k="pro"><span class="pv-name">{{ pro['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
+            <div class="pv-card" role="listitem" data-k="prem"><span class="pv-name">{{ prem['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
+          </div>
+          <p class="pv-note" id="pv-note">Instant AI transcription at our standard prices. Translation, dubbing and human review are priced separately and shown before you order.</p>
+        </div>
+        <script>
+          (function () {
+            var box = document.getElementById("pv"), slider = document.getElementById("pv-hours");
+            if (!box || !slider) return;
+            var d = box.dataset, rate = Number(d.payg), free = Number(d.free);
+            var plans = { pro: { price: Number(d.proPrice), min: Number(d.proMin) }, prem: { price: Number(d.premPrice), min: Number(d.premMin) } };
+            function money(n) { return "$" + (n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)); }
+            function draw() {
+              var hours = Number(slider.value), minutes = hours * 60;
+              document.getElementById("pv-hours-out").textContent = hours + (hours === 1 ? " hour" : " hours");
+              var cost = {
+                payg: Math.max(0, minutes - free) * rate,
+                pro: plans.pro.price + Math.max(0, minutes - plans.pro.min) * rate,
+                prem: plans.prem.price + Math.max(0, minutes - plans.prem.min) * rate
+              };
+              // a plan is only "best" when it really is cheaper than paying per minute; at 0 hours nothing is
+              var best = minutes > 0 ? Object.keys(cost).reduce(function (a, b) { return cost[b] < cost[a] ? b : a; }) : "";
+              [].forEach.call(box.querySelectorAll(".pv-card"), function (card) {
+                var k = card.getAttribute("data-k");
+                card.querySelector(".pv-cost").textContent = money(cost[k]) + (k === "payg" ? "" : " / mo");
+                card.querySelector(".pv-per").textContent = minutes > 0 ? "about $" + (cost[k] / minutes).toFixed(3) + " a minute" : " ";
+                card.classList.toggle("is-best", k === best);
+              });
+            }
+            slider.addEventListener("input", draw);
+            draw();
+          })();
+        </script>
+
         <div class="pz-plan-grid pz-plan-grid-3">
           <article class="pz-plan">
             <h4>{{ pro['name'] }}</h4>

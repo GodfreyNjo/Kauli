@@ -130,6 +130,23 @@
 </svg>
 {%- endmacro %}
 
+{#- The picture beside the upload window: a video card, a photo card and a cloud with an arrow, in full colour for a light background
+    (the other pictures are white shapes made for a coloured tile). -#}
+{% macro art_upload_light() -%}
+<svg viewBox="0 0 240 170" role="img" aria-hidden="true" class="ow-light-art">
+  <defs>
+    <linearGradient id="ola-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c9dff"/><stop offset="1" stop-color="#1f5fd6"/></linearGradient>
+    <linearGradient id="ola-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1ebfb"/></linearGradient>
+    <filter id="ola-s" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#1f4fa8" flood-opacity=".28"/></filter>
+  </defs>
+  <ellipse cx="124" cy="158" rx="80" ry="8" fill="#1f4fa8" opacity=".12"/>
+  <g transform="rotate(-6 72 58)" filter="url(#ola-s)"><rect x="26" y="20" width="92" height="72" rx="12" fill="url(#ola-b)"/><path d="M62 40l26 16-26 16z" fill="#fff"/></g>
+  <g transform="rotate(7 164 58)" filter="url(#ola-s)"><rect x="118" y="24" width="94" height="70" rx="12" fill="#fff"/><circle cx="190" cy="44" r="8" fill="#ffb938"/><path d="M127 86l25-28 18 18 12-10 23 20z" fill="#3cb8c9"/><path d="M127 86l25-28 14 14z" fill="#2a8fd6" opacity=".65"/></g>
+  <g filter="url(#ola-s)"><path d="M72 142a25 25 0 0 1 4-49 36 36 0 0 1 68-7 29 29 0 0 1 8 56z" fill="url(#ola-c)"/></g>
+  <path d="M112 132V104m0 0-12 12m12-12 12 12" stroke="#1f5fd6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</svg>
+{%- endmacro %}
+
 {#- The ring icon on each status tile. `kind` is processing, review, needs or ready. -#}
 {% macro stat_icon(kind) -%}
 <svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">

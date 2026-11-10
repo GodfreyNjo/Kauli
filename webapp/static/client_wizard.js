@@ -1152,15 +1152,31 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     window.kpFiles.list("order").then((files) => {
       if (!files.length || fileQueue.length) { if (cameBackFromPaying() && !fileQueue.length) prepaidBanner(kT("Payment received. Choose your file and press Submit. You will not be charged again.")); return; }
       addFiles(files, true);
-      const note = $("#file-queue-note");
-      if (note) note.textContent = files.length > 1 ? kT("Your files are still here from before. Nothing is uploaded until you press Submit.") : kT("Your file is still here from before. Nothing is uploaded until you press Submit.");
+      // "Your entered data is still here. Start over": nothing is uploaded until Submit, and Start over empties the list
+      const banner = $("#ow-restored");
+      if (banner) {
+        $("#ow-restored-text").textContent = kT("Your entered data is still here.");
+        banner.hidden = false;
+      }
       applyPendingStep();
       if (cameBackFromPaying() && files.length === 1) continueAfterPaying();
     });
   }
 
+  function bindStartOver() {
+    const button = $("#ow-start-over");
+    if (!button) return;
+    button.addEventListener("click", () => {
+      fileQueue.length = 0;                          // the files that were put back, and anything added since
+      clearStaged();
+      syncQueue();
+      $("#ow-restored").hidden = true;
+    });
+  }
+
   function init() {
     if (!$("#order-form")) return;
+    bindStartOver();
     bindWizardNav();
     bindSourceSwitch();
     bindDropzone();

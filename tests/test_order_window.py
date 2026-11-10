@@ -133,3 +133,21 @@ def test_the_windows_are_sized_like_transkriptors_not_the_whole_screen():
     assert ".lang-learned { display: none; }" in CSS                      # it would push the step off a laptop screen
     assert "main.scrollTop = 0" in WINDOW                                 # #order-form must not scroll the title away
     assert 'window.addEventListener("load", toTop)' in WINDOW
+
+
+def test_the_browser_is_allowed_to_give_our_own_pages_the_microphone_and_a_tabs_sound(env):
+    policy = env.client.get("/account").headers["permissions-policy"]
+    assert "microphone=(self)" in policy and "display-capture=(self)" in policy    # microphone=() blocks the recorder
+    assert "camera=()" in policy and "geolocation=()" in policy                     # nothing else was opened up
+    assert "microphone=()" not in policy
+
+
+def test_the_upload_window_matches_its_design(env):
+    page = env.client.get("/account").text
+    assert 'id="ow-restored"' in page and "Your entered data is still here." in page and 'id="ow-start-over"' in page
+    assert 'class="ow-checks"' in page
+    assert all(f"<li>{w}</li>" in page for w in ("Transcription", "Translation", "Dubbing"))
+    assert "ow-light-art" in page and "<li>AVI</li>" in page and "Up to <b>10</b> files" in page
+    wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert 'kT("Your entered data is still here.")' in wizard and "fileQueue.length = 0;" in wizard
+    assert "clearStaged();" in wizard[wizard.index("function bindStartOver"):]    # it also forgets the kept files

@@ -532,7 +532,8 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+    # the recorder (Record & Process) needs the microphone and the sharing of a tab's sound, on our own pages only
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()"
     response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     response.headers["Content-Security-Policy"] = _CSP
     # HSTS only means anything - and is only safe to send - once this is
