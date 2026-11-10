@@ -51,7 +51,7 @@ docstring instead, then run the script.
 | `mailer.py` | 248 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
-| `meeting_bot.py` | 173 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
+| `meeting_bot.py` | 174 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
 | `meeting_notes.py` | 86 | When a meeting Kauli attended has become a transcript, write its notes (summary, decisions, action items) without anyone asking, and, if the customer switched it on for their calendar, email those not... |
 | `model_stats.py` | 229 | How the AI providers (including our own models) and the human reviewers are actually doing, for staff |
 | `nav_icons.py` | 92 | Real inline SVG glyphs for the sidebar nav, replacing the old single- letter icon boxes ("O", "Q", "R"...) that read as unfinished/placeholder rather than a deliberate choice - see the Sept 2026 dashb... |
