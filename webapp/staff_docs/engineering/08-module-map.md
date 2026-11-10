@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12455 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12436 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1046 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -41,7 +41,7 @@ docstring instead, then run the script.
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `js_strings.py` | 67 | The words the page's scripts show, in the reader's language |
-| `late_routes.py` | 20 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
+| `late_routes.py` | 21 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
 | `lifecycle.py` | 421 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
@@ -83,6 +83,7 @@ docstring instead, then run the script.
 | `ui_text.py` | 1836 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `upload_security.py` | 493 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `usage_prompts.py` | 83 | A kind word when someone has used half, and then most, of this month's free minutes |
+| `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 281 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |

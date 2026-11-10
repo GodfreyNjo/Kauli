@@ -7,12 +7,13 @@ Order matters because FastAPI uses the first route that matches:
                          providers have it on file) are matched before them.
   3. account_security    the sign-in list and the "confirm it is you" pages
   4. blog_links          template helpers that drop links to unpublished articles
+  5. video_links         the template helper that says whether a link is one of the video sites we fetch
 """
 from __future__ import annotations
 
-from . import account_security, blog_links, diagnostics_routes, legacy_paths
+from . import account_security, blog_links, diagnostics_routes, legacy_paths, video_links
 
-IN_ORDER = (diagnostics_routes, legacy_paths, account_security, blog_links)
+IN_ORDER = (diagnostics_routes, legacy_paths, account_security, blog_links, video_links)
 
 
 def register(app_module) -> None:

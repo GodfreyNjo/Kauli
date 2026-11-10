@@ -30,7 +30,7 @@
   <div class="ow-main">
   <div class="ow-titles" id="ow-titles">
     <h2 class="ow-title" id="ow-title" data-for="upload">Upload &amp; Process</h2>
-    <h2 class="ow-title" data-for="youtube">Process from YouTube</h2>
+    <h2 class="ow-title" data-for="youtube">Process from a Video Link</h2>
     <h2 class="ow-title" data-for="record">Record &amp; Process</h2>
     <h2 class="ow-title" data-for="cloud">Process from Cloud</h2>
   </div>
@@ -42,6 +42,13 @@
   </div>
   {% if error %}
     <p class="error">{{ error }}</p>
+    {# YouTube refuses our servers (a data-centre address) but not a person's own browser: offer to record the video's sound there. #}
+    {% if 'blocking automatic downloads' in error and form_values and form_values.get('youtube_url') and video_site(form_values.get('youtube_url')) %}
+    <div class="ow-fallback" id="ow-fallback">
+      <p><b>Record it from your own browser instead.</b> Your browser is not blocked. Play the video in another tab and Kauli records its sound while it plays, so it takes as long as the video does.</p>
+      <a class="btn cta-olive" data-full-load href="/account?source=record&amp;system=1&amp;watch={{ form_values.get('youtube_url')|urlencode }}#order-form">Record it in my browser</a>
+    </div>
+    {% endif %}
     {% if exception_context %}
       {% if request.query_params.get('exception_requested') %}
         <p class="ok">✓ Sent - we'll follow up, and can lift this for your account if it makes sense.</p>
@@ -123,6 +130,14 @@
             <p class="file-queue-note" id="file-queue-note" role="status"></p>
             <div class="cloud-import" id="cloud-import" hidden></div>
             <div class="mk-rec" id="mk-rec" hidden>
+              {% set watch_url = request.query_params.get('watch') %}
+              {% if watch_url and video_site(watch_url) %}
+              <div class="rec-watch" id="rec-watch">
+                <p><b>To record this {{ video_site(watch_url) }} video:</b> open it in a new tab, come back here, press <i>Start recording</i>, choose that tab and tick <i>Share audio</i>. Play the video, and stop the recording when it ends.</p>
+                <a class="btn secondary" href="{{ watch_url }}" target="_blank" rel="noopener noreferrer">Open the video in a new tab</a>
+                <p class="muted">Only record videos you have the rights to.</p>
+              </div>
+              {% endif %}
               <p class="rec-head">Personalize settings</p>
               <div class="rec-opts" id="rec-opts">
                 <button type="button" class="rec-opt is-on" id="opt-mic" aria-pressed="true">
@@ -154,20 +169,21 @@
         </section>
 
         <span class="src-or" aria-hidden="true">OR</span>
-        <section class="src-card {{ 'is-active' if form_values.get('youtube_url') else '' }}" id="card-youtube" aria-labelledby="src-yt-title">
+        <section class="src-card {{ 'is-active' if form_values.get('youtube_url') else '' }}" id="card-youtube" aria-labelledby="src-yt-title" data-yt-mode="{{ youtube_mode() }}">
           <div class="mk-art">{{ art_youtube() }}</div>
           <h3 id="src-yt-title">YouTube link</h3>
           <div id="source-youtube">
             <label class="src-link" for="youtube-url-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
               <span class="sr-only">YouTube link</span>
-              <input type="url" name="youtube_url" id="youtube-url-input" placeholder="Paste YouTube URL"
+              <input type="url" name="youtube_url" id="youtube-url-input" placeholder="Paste a video link (YouTube, Vimeo, TikTok...)"
                      value="{{ form_values.get('youtube_url', '') }}">
               <button type="button" class="src-go" id="youtube-go" aria-label="Use this link and continue">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
             </label>
-            <p class="muted src-note">Only use videos you have the rights to. If a link fails, upload the file instead.</p>
+            <p class="muted src-note">Works with YouTube, Vimeo, TikTok, Twitch, Dailymotion, SoundCloud, Loom and Rumble. Only use videos you have the rights to. If a link fails, upload the file instead.</p>
+            {% if youtube_mode() == 'browser' %}<p class="muted src-note" id="yt-browser-note">YouTube videos are recorded from your own browser, because YouTube blocks servers. We take you there when you continue.</p>{% endif %}
           </div>
           
         </section>
@@ -524,8 +540,8 @@
   <aside class="ow-side" aria-hidden="true">
     <div class="ow-side-v" data-for="upload"><h3>Upload audio or video</h3><div class="ow-art">{{ art_upload() }}</div>
       <p>Turn your recording into text, a translation or a dub. Instant AI is ready in minutes; a human reviewer can check it too.</p></div>
-    <div class="ow-side-v" data-for="youtube"><h3>Process a YouTube video</h3><div class="ow-art">{{ art_youtube() }}</div>
-      <p>Paste the link of a video you have the rights to and get a transcript, subtitles or a translation, without downloading anything.</p></div>
+    <div class="ow-side-v" data-for="youtube"><h3>Process a video from a link</h3><div class="ow-art">{{ art_youtube() }}</div>
+      <p>Paste the link of a YouTube, Vimeo, TikTok, Twitch, Dailymotion, SoundCloud, Loom or Rumble video you have the rights to, and get a transcript, subtitles or a translation without downloading anything.</p></div>
     <div class="ow-side-v" data-for="record"><h3>Record in your browser</h3><div class="ow-art">{{ art_record() }}</div>
       <p>Record your voice, or the sound of another tab such as a call, then process it like any other file.</p></div>
     <div class="ow-side-v" data-for="cloud"><h3>Process from the cloud</h3><div class="ow-art">{{ art_cloud() }}</div>

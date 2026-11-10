@@ -193,11 +193,20 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     updateReview();
   });
 
+  const YOUTUBE_LINK = /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)(\/|\?|:|$)/i;
+
   function step1Valid() {
     const usingYoutube = $('#source-switch [data-source="youtube"]').classList.contains("active");
     if (usingYoutube) {
       const url = $("#youtube-url-input").value.trim();
-      if (!url) { alert(kT("Paste a YouTube link first.")); return false; }
+      if (!url) { alert(kT("Paste a video link first.")); return false; }
+      // YouTube refuses our servers, so its videos are captured in the person's own browser: straight to the recorder, with the
+      // sound of a tab chosen and the video's link ready to open (the server decides this: data-yt-mode on the card)
+      const card = $("#card-youtube");
+      if (card && card.dataset.ytMode === "browser" && YOUTUBE_LINK.test(url)) {
+        window.location.assign("/account?source=record&system=1&watch=" + encodeURIComponent(url) + "#order-form");
+        return false;
+      }
       return true;
     }
     const file = fileQueue[0];
@@ -1095,7 +1104,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         finalizeOrder(formData, kT("Upload complete"), true);
       } else {
         finalizeOrder(formData, "Fetching your video from YouTube", false);
-        progressLabel.textContent = kT("Fetching from YouTube. Longer videos take a few minutes, and it has not hung.");
+        progressLabel.textContent = kT("Fetching your video from the link. Longer videos take a few minutes, and it has not hung.");
       }
     });
 
@@ -1171,7 +1180,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // the home page's Record and From cloud cards land on the upload step at the right control
     if (landed === "record" || landed === "cloud") {
       const target = document.getElementById(landed === "record" ? "rec-toggle" : "cloud-import");
-      if (target) { target.scrollIntoView({ block: "center" }); if (landed === "record") target.focus(); }
+      // (in the order window nothing is scrolled: the window shows the control at the top, and order_window.js focuses it)
+      if (target && !document.documentElement.classList.contains("ow-js")) { target.scrollIntoView({ block: "center" }); if (landed === "record") target.focus(); }
     }
   }
   // Run now when the page was swapped in place (the DOMContentLoaded of a page that is already loaded never comes again).

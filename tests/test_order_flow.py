@@ -46,6 +46,7 @@ def env(tmp_path, monkeypatch):
     os.environ.update(before)
     for key in PROVIDER_ENV:
         monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("KAULI_YOUTUBE_FETCH", "server")        # order tests fetch YouTube links with a stand-in
 
     monkeypatch.setattr(db, "DB_PATH", tmp_path / "test.db")
     db.init_db()

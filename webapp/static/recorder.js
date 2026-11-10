@@ -27,6 +27,8 @@
 
   box.hidden = false;
   if (!media.getDisplayMedia) optSystem.hidden = true;   // phones and some browsers cannot share a tab's sound
+  // arriving from "record it from your browser instead" (a YouTube link our servers could not fetch): the sound of the tab, not the room
+  if (media.getDisplayMedia && new URLSearchParams(location.search).get("system") === "1") { useSystem = true; useMic = false; }
 
   function say(text) { note.textContent = text || ""; }
   function pad(n) { return String(n).padStart(2, "0"); }

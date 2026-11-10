@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from . import web_security  # noqa: E402
-from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export  # noqa: E402
+from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links  # noqa: E402
 from kauli import caption_formats, timing  # noqa: E402
 from kauli.models import Job, Segment, Word, apply_speaker_paragraphs, label_speakers, split_off_speaker_tag  # noqa: E402
 from kauli.mixer import build_timeline, write_wav_mono, extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
@@ -163,37 +163,18 @@ def _youtube_extra_opts() -> dict:
     return opts
 
 
-def explain_youtube_failure(exc: Exception) -> str:
-    """What to tell a client when a YouTube link could not be fetched: the cause in plain words and what to do next, never the
-    downloader's raw error (which is a wall of text about cookies that a client cannot act on)."""
-    text = str(exc).lower()
-    upload = "You can always download the video yourself and upload the file here instead, which is never blocked."
-    if "confirm you" in text and "bot" in text or "sign in" in text and "cookies" in text:
-        return ("YouTube is blocking automatic downloads from our servers right now, so we could not fetch this link. "
-                "Please try again in a little while, or " + upload[0].lower() + upload[1:])
-    if "private video" in text or "members-only" in text or "join this channel" in text:
-        return "That video is private or for members only, so we cannot fetch it. Make it public or unlisted, or " + upload[0].lower() + upload[1:]
-    if "not available" in text or "unavailable" in text or "removed" in text or "no longer available" in text:
-        return "That video is unavailable (removed, region-locked or blocked). Check the link, or " + upload[0].lower() + upload[1:]
-    if "age" in text and ("restrict" in text or "confirm your age" in text):
-        return "That video is age-restricted, so we cannot fetch it automatically. " + upload
-    if "live event" in text or "is live" in text or "premiere" in text:
-        return "That video is a live stream or a premiere that has not finished. Try again once it has ended."
-    if "unsupported url" in text or "is not a valid url" in text:
-        return "That does not look like a YouTube video link. Paste the address of a single video."
-    return "Couldn't fetch that YouTube link. Please check it and try again, or " + upload[0].lower() + upload[1:]
+explain_youtube_failure = video_links.explain_youtube          # the plain-words reasons live in video_links
 
 
 def _download_youtube(url: str, dest_dir: Path) -> tuple[Path, str, str | None]:
-    """Downloads AUDIO ONLY - the pipeline (ASR/MT/TTS) only ever needs
-    audio samples, and audio-only is a fraction of the size/time of the
-    full video. Ereri shows the actual YouTube video for editing context
-    via an embedded player instead (see editor.html + editor.js's
-    MediaAdapter) - no video file touches this machine at all unless a
-    burned-caption/dubbed-video deliverable is explicitly requested later
-    (see render_video_deliverable, which fetches video only at that point).
+    """Downloads AUDIO ONLY: the pipeline only needs audio samples, and Ereri shows a YouTube video through an
+    embedded player (editor.html), so no video file touches this machine unless a burned-caption or dubbed-video
+    deliverable is asked for later (render_video_deliverable). Only the sites in video_links.SITES are fetched.
     Returns (path, display_filename, youtube_video_id_or_None).
     """
+    site = video_links.site_for(url)
+    if not site:
+        raise ValueError("unsupported url")
     dest_dir.mkdir(parents=True, exist_ok=True)
     ydl_opts = {
         "format": "bestaudio/best",
@@ -207,7 +188,7 @@ def _download_youtube(url: str, dest_dir: Path) -> tuple[Path, str, str | None]:
     }
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
         info = ydl.extract_info(url, download=True)
-        video_id = info.get("id")
+        video_id = info.get("id") if site == "YouTube" else None      # only a YouTube id fits the player and re-fetch
         filename = Path(ydl.prepare_filename(info))
         # FFmpegExtractAudio changes the extension after post-processing.
         candidate = filename.with_suffix(".m4a")
@@ -6367,10 +6348,7 @@ def create_order(
     order_id = uuid.uuid4().hex[:10]
     order_upload_dir = UPLOAD_DIR / order_id
 
-    # No video file to scan for a YouTube-sourced order - _download_youtube
-    # only ever fetches audio (see its own docstring), so
-    # content_safety_flagged just stays False for that path.
-    content_safety_flagged, content_safety_detail = False, None
+    content_safety_flagged, content_safety_detail = False, None      # a link is fetched as audio: nothing to scan
     youtube_url = youtube_url.strip()
     youtube_video_id = None
     # "Do more with this file": a new order made from a file the client already sent us, with no second upload (see repurpose.py).
@@ -6396,12 +6374,15 @@ def create_order(
         content_safety_flagged = bool(reuse_src["content_safety_flagged"])       # it was scanned when it first arrived
         content_safety_detail = "carried over from an earlier order" if content_safety_flagged else None
     elif youtube_url:
+        if video_links.needs_browser(youtube_url) and getattr(request.state, "api_user", None) is None:
+            return _client_dashboard_error(request, user, video_links.BROWSER_ONLY, form_values=form_values)    # see video_links
         try:
             audio_path, original_filename, youtube_video_id = _download_youtube(youtube_url, order_upload_dir)
         except Exception as exc:
             api_log.warning("youtube_fetch_failed", extra={"trace_id": getattr(request.state, "trace_id", None),
                                                            "url": youtube_url[:200], "error": str(exc)[:500]})
-            return _client_dashboard_error(request, user, explain_youtube_failure(exc), form_values=form_values)
+            why = video_links.explain(exc, youtube_url)
+            return _client_dashboard_error(request, user, why, form_values=form_values)
     elif audio is not None and audio.filename:
         client_ip = request.client.host if request.client else None
         user_agent = request.headers.get("user-agent")

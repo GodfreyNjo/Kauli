@@ -19,7 +19,7 @@ EARLY = r"<script>\(function \(\) \{\s*var d = document.documentElement.*?\}\)\(
 def test_each_way_in_has_a_title_a_picture_and_the_window_has_a_way_out(env):
     page = env.client.get("/account").text
     assert 'class="ow-panel"' in page and 'id="ow-close"' in page and 'aria-modal="true"' in page
-    titles = (("upload", "Upload &amp; Process"), ("youtube", "Process from YouTube"),
+    titles = (("upload", "Upload &amp; Process"), ("youtube", "Process from a Video Link"),
               ("record", "Record &amp; Process"), ("cloud", "Process from Cloud"))
     for source, title in titles:
         assert f'data-for="{source}"' in page and title in page, source
@@ -124,3 +124,12 @@ def test_the_home_card_and_the_integrations_open_the_meeting_window(env):
 def test_the_window_script_serves_both_windows():
     assert 'document.getElementById("new-meeting")' in WINDOW and '"#new-meeting"' in WINDOW
     assert 'document.getElementById("meeting-url")' in WINDOW
+
+
+def test_the_windows_are_sized_like_transkriptors_not_the_whole_screen():
+    tail = CSS[CSS.rindex("the windows at Transkriptor's size"):]
+    assert "width: min(880px, 100%)" in tail and "max-height: calc(100vh - 40px)" in tail
+    assert "font-size: 0.875rem" in tail                                  # 14 px type at a browser zoom of 100%
+    assert ".lang-learned { display: none; }" in CSS                      # it would push the step off a laptop screen
+    assert "main.scrollTop = 0" in WINDOW                                 # #order-form must not scroll the title away
+    assert 'window.addEventListener("load", toTop)' in WINDOW

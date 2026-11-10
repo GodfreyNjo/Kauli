@@ -58,6 +58,7 @@
     card.classList.add("ow-open");
     root.classList.add("ow-lock");
     updateStep();
+    if (main) main.scrollTop = 0;
     setTimeout(focusFirst, 30);
   }
   function hide() {
@@ -106,7 +107,7 @@
   // links to "#order-form" on this very page (the + New project button, the cards when they point here) open the window instead of scrolling
   document.addEventListener("click", function (e) {
     var a = e.target.closest ? e.target.closest("a[href]") : null;
-    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.hasAttribute("data-full-load")) return;
     var url;
     try { url = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
     if (url.pathname !== location.pathname || WINDOW_HASHES.indexOf(url.hash) < 0) return;
@@ -131,9 +132,13 @@
     if (!recording && isOpen()) setTimeout(focusFirst, 30);
   });
 
+  // The address ends in #order-form, so the browser scrolls that part of the page into view: inside the window that would push the title
+  // out of sight. Put the window back at its top once the page has settled (and after the load, which is when the browser does it).
+  function toTop() { if (main) main.scrollTop = 0; }
   if (openedOnArrival) {
     card.setAttribute("data-source", startingSource());
     updateStep();
+    toTop(); window.addEventListener("load", toTop); setTimeout(toTop, 150);
     setTimeout(focusFirst, 120);
   } else {
     card.setAttribute("data-source", startingSource());
