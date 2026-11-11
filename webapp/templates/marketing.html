@@ -4,7 +4,7 @@
 {% block title %}Audio &amp; Video Transcription in 76+ Languages, Dubbing &amp; Subtitles{% endblock %}
 {% block head_extra %}
 {% set lowest_rate = plan_rate_from() %}
-<meta name="description" content="Transcribe audio and video to text in 76+ languages in minutes, from ${{ lowest_rate }} a minute on a plan - plus AI translation, dubbing and subtitles, with optional human review. Pay as you go, first {{ free_minutes|int }} minutes free.">
+<meta name="description" content="Transcribe audio and video to text in 76+ languages in minutes, starting at ${{ lowest_rate }} a minute - plus AI translation, dubbing and subtitles, with optional human review. Pay as you go, first {{ free_minutes|int }} minutes free.">
 <meta property="og:title" content="Kauli - Audio &amp; video transcription in 76+ languages, with human review when it counts">
 <meta property="og:description" content="Instant AI transcription, translation and dubbing - or add a real human reviewer. Transparent per-minute pricing, pay as you go.">
 <meta property="og:type" content="website">
@@ -392,7 +392,7 @@
     <div class="tk-stat"><b>76+</b><span>translation languages</span></div>
     <div class="tk-stat"><b>{{ human_review_count }}</b><span>human-reviewed languages</span></div>
     {% set lowest_rate = plan_rate_from() %}
-    <div class="tk-stat tk-stat-text"><b>From ${{ lowest_rate }}</b><span>a minute on a plan &middot; first {{ free_minutes|int }} minutes free</span></div>
+    <div class="tk-stat tk-stat-text"><b>Starting at ${{ lowest_rate }}</b><span>a minute &middot; first {{ free_minutes|int }} minutes free</span></div>
   </section>
 
   <section class="m-section" id="services">
@@ -726,7 +726,7 @@
             <div class="pv-card" role="listitem" data-k="pro"><span class="pv-name">{{ pro['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
             <div class="pv-card" role="listitem" data-k="prem"><span class="pv-name">{{ prem['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
           </div>
-          <p class="pv-note" id="pv-note">Instant AI transcription at our standard prices. Translation, dubbing and human review are priced separately and shown before you order.</p>
+          <p class="pv-note" id="pv-note">Instant AI transcription at our standard prices. Translation, dubbing and human review are priced separately and shown before you order. Our lowest price, ${{ plan_rate_from() }} a minute, is on a plan when the included minutes are used.</p>
         </div>
         <script src="/static/plan_slider.js?v={{ static_version('plan_slider.js') }}" defer></script>
 

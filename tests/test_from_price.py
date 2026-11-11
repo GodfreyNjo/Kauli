@@ -13,14 +13,15 @@ def _home(env):
     return env.client.get("/").text
 
 
-def test_the_home_page_says_from_the_lowest_plan_rate(env):
+def test_the_home_page_says_starting_at_the_lowest_rate_and_says_where_it_applies(env):
     from webapp import billing
     page = _home(env)
     rates = [billing.PLANS[p]["price_usd"] / billing.PLANS[p]["included_ai_minutes"] for p in ("pro", "premium")]
-    shown = float(re.search(r"<b>From \$(0\.\d+)</b>", page).group(1))
+    shown = float(re.search(r"<b>Starting at \$(0\.\d+)</b>", page).group(1))
     assert shown >= min(rates)                                     # never below the truth
     assert shown - min(rates) < 0.001                              # rounded up to the next thousandth only
-    assert f"from ${shown:.3f} a minute on a plan" in page         # the search-result description says the same
+    assert f"starting at ${shown:.3f} a minute" in page            # the search-result description says the same
+    assert f"Our lowest price, ${shown:.3f} a minute, is on a plan when the included minutes are used" in page
 
 
 def test_each_plan_card_shows_what_its_minutes_work_out_to(env):
