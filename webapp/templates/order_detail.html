@@ -44,6 +44,40 @@
   </div>
 </div>
 
+{% if order['status'] in ['awaiting_review', 'editor_returned'] %}
+<section class="card od-wait" aria-labelledby="odw-title">
+  <div class="odw-ring" aria-hidden="true">
+    <svg class="odw-ring-svg" viewBox="0 0 120 120"><circle class="odw-ring-bg" cx="60" cy="60" r="54"/><circle class="odw-ring-fg" cx="60" cy="60" r="54"/></svg>
+    <svg class="odw-ring-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3l5 5v3"/><path d="M14 3v5h5"/><path d="M8.5 12.5v3M11 11v6M13.5 13v2"/><circle cx="17" cy="17" r="3"/><path d="m19.2 19.2 2 2"/></svg>
+  </div>
+  <h2 id="odw-title">{{ order['status']|client_status_label }}</h2>
+  <p class="odw-sub">{% if order['status'] == 'editor_returned' %}Our team is looking into something on this order. We'll be in touch here.{% else %}We'll notify you when it's ready.{% endif %}</p>
+  <ol class="odw-steps">
+    {% for step in progress_steps %}
+    <li class="odw-step odw-{{ step['state'] }}">
+      <span class="odw-dot">{% if step['state'] == 'done' %}&check;{% elif step['state'] == 'current' %}<i></i>{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="odw-label">{{ 'In review' if step['key'] == 'staff_review' else step['label'] }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  <div class="odw-foot">
+    {% if order['deadline_at'] %}<span class="odw-ready"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Ready by {{ order['deadline_at']|int|timestamp_to_date }}</span>{% else %}<span></span>{% endif %}
+    <span class="odw-actions">
+      <button type="button" class="btn" id="odw-ask">Ask about this order</button>
+      <button type="button" class="secondary" id="odw-revise">Request a revision</button>
+    </span>
+  </div>
+</section>
+<script>
+  (function () {
+    function go(id, fallback) { var b = document.getElementById(id) || document.getElementById(fallback); if (b) b.click(); }
+    var ask = document.getElementById("odw-ask"), revise = document.getElementById("odw-revise");
+    if (ask) ask.addEventListener("click", function () { go("ask-assistant"); });
+    if (revise) revise.addEventListener("click", function () { go("request-revision-btn", "ask-assistant"); });
+  })();
+</script>
+{% endif %}
+
 {% if job and job.segments and order['status'] in ['ready_for_delivery', 'delivered'] %}
 <div class="card">
   <script type="application/json" id="order-cues">{{ (caption_cues|selectattr('s', 'lt', preview_limit_ms)|list if order_locked else caption_cues)|tojson }}</script>
@@ -84,6 +118,11 @@
       {% endif %}
       {% if dubbed_ready or has_dub or source_media_ready or order['source_youtube_id'] %}
       <div class="order-media-tools">
+        <div class="cc-style" id="cc-style-box" hidden>
+          <label for="cc-style">Caption Style</label>
+          <select id="cc-style" data-order="{{ order['id'] }}">{% for key, name, desc in caption_picker() %}<option value="{{ key }}" data-desc="{{ desc }}">{{ name }}</option>{% endfor %}</select>
+          <small class="muted" id="cc-style-desc"></small>
+        </div>
         <button type="button" class="order-cc-toggle" id="order-cc-toggle" aria-pressed="true" hidden>Captions: On</button>
         {% if can_export_transcript or order_locked %}<span class="mk-share"{% if order_locked %} inert{% endif %}>
           <button type="button" class="mk-chip"{% if not order_locked %} data-open="tx-share-dialog"{% endif %}>{{ '' }}<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg> Share</button>
@@ -501,6 +540,7 @@
     }
   })();
 </script>
+<script src="/static/caption_styles.js?v={{ static_version('caption_styles.js') }}" defer></script>
 {% endif %}
 
 <div class="card" id="order-files">

@@ -584,6 +584,9 @@ templates.env.filters["date_only"] = lambda ts: datetime.fromtimestamp(ts or 0).
 # 15:48" is fine for an activity feed, not for something someone might file
 # for their own records.
 templates.env.filters["timestamp_to_date"] = lambda ts: datetime.fromtimestamp(ts).strftime("%B %d, %Y")
+templates.env.globals["caption_picker"] = caption_formats.picker
+templates.env.globals["file_mb"] = (
+    lambda path: f"{Path(path).stat().st_size / 1_048_576:.1f} MB" if path and Path(path).is_file() else "")
 templates.env.filters["short_date"] = lambda ts: datetime.fromtimestamp(ts).strftime("%b %d, %Y")
 
 
@@ -7010,7 +7013,7 @@ def client_order_detail(request: Request, order_id: str, error: str | None = Non
         "burned_ready": (outdir / f"burned_captions_{order['target_lang']}.mp4").exists(),
         "dubbed_ready": (outdir / f"dubbed_video_{order['target_lang']}.mp4").exists(),
         "subs_ready": (outdir / f"subs_{order['target_lang']}.srt").exists(),
-        "caption_looks": [{"key": k, "label": v, "state": _captioned_state(order, k), "pct": _captioned_progress(order, k)} for k, v in CAPTION_LOOKS.items()],
+        "caption_looks": [{"key": k, "label": v, "state": _captioned_state(order, k), "pct": _captioned_progress(order, k)} for k, v in CAPTION_LOOKS.items() if k in caption_formats.PICKER or _captioned_state(order, k)],
         "summaries": [{"template_id": r["template_id"], "name": summary_templates.get(r["template_id"])["name"],
                        "html": order_ai_assist.render_summary_html(r["body"]), "when": datetime.fromtimestamp(r["created_at"]).strftime("%b %d, %H:%M")}
                       for r in db.list_order_summaries(order_id)],
@@ -9933,7 +9936,7 @@ def _render_captioned_video(order, style: str) -> None:
 
 
 @app.get("/account/orders/{order_id}/captioned-video/status")
-def client_captioned_video_status(request: Request, order_id: str, style: str = "classic"):
+def client_captioned_video_status(request: Request, order_id: str, style: str = "default"):
     """The page asks this every few seconds while a captioned video is being made: {state, pct}."""
     user = current_user(request)
     if not user or user["role"] != "client":
@@ -9946,8 +9949,34 @@ def client_captioned_video_status(request: Request, order_id: str, style: str = 
                         headers={"Cache-Control": "no-store"})
 
 
+def _start_captioned_video(order, style: str) -> tuple[str, str]:
+    """Starts the render when it can, and says what happened: (outcome, message). The outcome is "started", "ready", "rendering",
+    "error", "locked" (unlock the order first) or "upgrade" (burned-in captions are not part of this plan)."""
+    if order["status"] not in db.TERMINAL_OK_STATUSES:
+        return "error", "This order is not ready yet."
+    if _order_locked(order):
+        return "locked", ""
+    if not (billing.PLANS.get(order["tier"], {}).get("video_deliverables") or db.order_has_addon(order, "video_deliverables")):
+        return "upgrade", ""
+    if style not in CAPTION_LOOKS:
+        return "error", "Choose one of the caption looks."
+    if not (is_video_file(order["audio_path"]) or order["source_youtube_id"]):
+        return "error", "This order was submitted as audio only, so there is no video to put captions on."
+    job = _load_job(order)
+    if not job or not job.segments:
+        return "error", "The transcript is not ready yet."
+    state = _captioned_state(order, style)
+    if state in ("ready", "rendering"):
+        return state, "That captioned video is already " + ("ready." if state == "ready" else "being made.")
+    out = _captioned_path(order, style)
+    out.with_suffix(".failed").unlink(missing_ok=True)
+    out.with_suffix(".rendering").write_text(str(time.time()), encoding="utf-8")
+    threading.Thread(target=_render_captioned_video, args=(order, style), daemon=True, name=f"captioned-{order['id']}").start()
+    return "started", "Creating your captioned video. Longer videos take a few minutes: this page updates by itself."
+
+
 @app.post("/account/orders/{order_id}/captioned-video")
-def client_make_captioned_video(request: Request, order_id: str, style: str = Form("classic")):
+def client_make_captioned_video(request: Request, order_id: str, style: str = Form("default")):
     from urllib.parse import quote_plus
     user = current_user(request)
     if not user or user["role"] != "client":
@@ -9955,33 +9984,15 @@ def client_make_captioned_video(request: Request, order_id: str, style: str = Fo
     order = db.get_order(order_id)
     if not order or order["client_id"] != user["client_scope_id"]:
         return HTMLResponse("Order not found.", status_code=404)
-
-    def back(kind: str, message: str):
-        return RedirectResponse(f"/account/orders/{order_id}?{kind}={quote_plus(message)}#captioned-video", status_code=303)
-
-    if order["status"] not in db.TERMINAL_OK_STATUSES:
-        return back("error", "This order is not ready yet.")
-    if _order_locked(order):
+    outcome, message = _start_captioned_video(order, style)
+    if "application/json" in request.headers.get("accept", ""):             # the download window asks this way and follows it itself
+        return JSONResponse({"outcome": outcome, "message": message}, headers={"Cache-Control": "no-store"})
+    if outcome == "locked":
         return RedirectResponse("/account/billing?choose_plan=1" if not _plan_chosen(user["client_scope_id"]) else f"/account/orders/{order_id}", status_code=303)
-    if not (billing.PLANS.get(order["tier"], {}).get("video_deliverables") or db.order_has_addon(order, "video_deliverables")):
+    if outcome == "upgrade":
         return RedirectResponse("/account/billing?upgrade_for=video", status_code=303)
-    if style not in CAPTION_LOOKS:
-        return back("error", "Choose one of the caption looks.")
-    if not (is_video_file(order["audio_path"]) or order["source_youtube_id"]):
-        return back("error", "This order was submitted as audio only, so there is no video to put captions on.")
-    job = _load_job(order)
-    if not job or not job.segments:
-        return back("error", "The transcript is not ready yet.")
-    state = _captioned_state(order, style)
-    if state == "ready":
-        return back("notice", "That captioned video is already ready.")
-    if state == "rendering":
-        return back("notice", "That captioned video is already being made.")
-    out = _captioned_path(order, style)
-    out.with_suffix(".failed").unlink(missing_ok=True)
-    out.with_suffix(".rendering").write_text(str(time.time()), encoding="utf-8")
-    threading.Thread(target=_render_captioned_video, args=(order, style), daemon=True, name=f"captioned-{order_id}").start()
-    return back("notice", "Creating your captioned video. Longer videos take a few minutes: this page updates by itself.")
+    kind = "error" if outcome == "error" else "notice"
+    return RedirectResponse(f"/account/orders/{order_id}?{kind}={quote_plus(message)}#captioned-video", status_code=303)
 
 
 @app.post("/staff/orders/{order_id}/render/{kind}")

@@ -64,7 +64,7 @@ def test_the_recorder_has_two_switches_a_microphone_choice_and_a_floating_bar(en
     ids = ("opt-mic", "opt-system", "rec-device", "rec-pill", "pill-stop", "pill-pause", "pill-discard", "pill-time")
     for ident in ids:
         assert f'id="{ident}"' in page, ident
-    assert "Start recording" in page and "Personalize settings" in page
+    assert "Start recording" in page and "Personalize Settings" in page
     assert "getDisplayMedia" in RECORDER and "createMediaStreamDestination" in RECORDER   # system sound + mic mixed
     assert "enumerateDevices" in RECORDER and 'tellWindow("recording")' in RECORDER
     assert "kauli-rec" in WINDOW and "ow-away" in WINDOW                       # the window steps aside while it runs
@@ -228,3 +228,44 @@ def test_the_transcript_play_button_shows_pause_while_its_line_plays():
     assert '["play", "pause", "ended"].forEach' in html and "media.pause(); syncPlaying();" in html
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     assert "#order-transcript-table.is-playing tr.order-transcript-active .tx-time::before" in css
+
+
+def test_the_order_window_is_three_columns_on_one_screen_with_the_extras_in_dropdowns(env):
+    page = env.client.get("/account").text
+    pane2 = page.split('data-pane="2"', 1)[1].split('data-pane="3"', 1)[0]
+    assert pane2.index(">Options</h2>") < pane2.index('id="review-tier-fieldset"') < pane2.index('id="tier-fieldset"')
+    assert pane2.index('id="tier-fieldset"') < pane2.index("mk-lang") < pane2.index('id="extras"')
+    pane1 = page.split('data-pane="1"', 1)[1].split('data-pane="2"', 1)[0]
+    assert "mk-lang" not in pane1 and "source-lang-select" not in pane1
+    assert 'class="hr-body"' in page and "Secure payment after submission." in page
+    assert 'class="od-more ow-notes"' in page
+    for rule in ("grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr)",
+                 '#new-project.ow-open .wizard-pane[data-pane="3"] { grid-column: 3; grid-row: 1; }',
+                 "#new-project.ow-open #hr-options[open] > .hr-body", "@media (max-height: 700px)",
+                 "#new-project.ow-open.ow-wide .ow-panel { width: min(1380px, 100%);"):
+        assert rule in CSS, rule
+
+
+def test_the_recorder_opens_as_a_window_with_language_service_and_a_help_window_for_the_microphone(env):
+    page = env.client.get("/account").text
+    for text in ("Recorder", "Personalize Settings", "Recorder Preview", 'id="rec-lang"', 'id="rec-service"',
+                 "Advanced settings", 'id="adv-noise"', 'id="adv-echo"', 'id="adv-gain"', 'id="rec-x"'):
+        assert text in page, text
+    perm = page.split('id="rec-perm"')[1].split("</dialog>")[0]
+    assert "Microphone Access Restricted" in perm
+    assert "To use your microphone, please enable microphone permission." in perm
+    assert perm.count("<li>") == 3 and "data-perm-close" in perm and "Continue" in perm
+    saving = page.split('id="rec-saving"')[1].split("</dialog>")[0]
+    assert "Your recording is being saved. Please wait" in saving
+    assert '#new-project.ow-open[data-source="record"] #mk-rec { position: fixed;' in CSS
+
+
+def test_a_refused_microphone_shows_the_help_a_stopped_take_shows_saving_and_then_goes_on_to_processing():
+    assert 'error.name === "NotAllowedError"' in RECORDER and "showPermission();" in RECORDER
+    assert "error.kauliSystem = true" in RECORDER
+    assert "if (!discarding) showSaving();" in RECORDER
+    assert "Math.max(0, 800 -" in RECORDER                             # shown long enough to be read
+    assert "submitTake();" in RECORDER and "form.requestSubmit()" in RECORDER and "leaving" in RECORDER
+    assert '"kauli-rec-leave"' in RECORDER and '"kauli-rec-leave"' in WINDOW
+    assert "echoCancellation: on(" in RECORDER and "noiseSuppression: on(" in RECORDER
+    assert "autoGainControl: on(" in RECORDER

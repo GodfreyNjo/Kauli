@@ -21,7 +21,11 @@ def test_payment_page_shows_the_order_the_price_and_why_it_is_safe(env, wav_byte
     assert "Processing starts the moment this is confirmed." in page
     for promise in ("Card details go straight to Paystack", "No hidden fees", "Your files stay private"):
         assert promise in page
-    assert re.search(r'<button type="submit" id="pay-submit" class="pay-btn">.*Pay \$1\.79</button>', page, re.S)
+    assert re.search(r'<button type="submit" id="pay-submit" class="pay-btn">.*Proceed to checkout', page, re.S)
+    assert "Review and pay" in page and "Confirm your order to get started." in page
+    assert "Choose a payment method to continue." in page
+    assert "redirected to Paystack to complete your payment" in page
+    assert 'class="pay-trust-box pay-fold"' in page             # the promises sit in a fold, still on the page
     if os.environ.get("PAY_DUMP_PATH"):
         Path(os.environ["PAY_DUMP_PATH"]).write_text(page, encoding="utf-8")
 

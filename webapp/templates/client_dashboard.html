@@ -139,6 +139,10 @@
             <p class="file-queue-note" id="file-queue-note" role="status"></p>
             <div class="cloud-import" id="cloud-import" hidden></div>
             <div class="mk-rec" id="mk-rec" hidden>
+            <div class="rec-panel" role="group" aria-labelledby="rec-title">
+              <button type="button" class="rec-x" id="rec-x" aria-label="Close the recorder">&times;</button>
+              <div class="rec-left">
+              <h2 class="rec-title" id="rec-title">Recorder</h2>
               {% set watch_url = request.query_params.get('watch') %}
               {% if watch_url and video_site(watch_url) %}
               <div class="rec-watch" id="rec-watch">
@@ -147,7 +151,7 @@
                 <p class="muted">Only record videos you have the rights to.</p>
               </div>
               {% endif %}
-              <p class="rec-head">Personalize settings</p>
+              <p class="rec-head">Personalize Settings</p>
               <div class="rec-opts" id="rec-opts">
                 <button type="button" class="rec-opt is-on" id="opt-mic" aria-pressed="true">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
@@ -159,6 +163,14 @@
               <label class="rec-dev" id="rec-dev-wrap">Microphone
                 <select id="rec-device" aria-label="Microphone"><option value="">Default microphone</option></select>
               </label>
+              <div class="rec-pickers">
+                <label class="rec-dev">Language
+                  <select id="rec-lang" aria-label="Language spoken"></select>
+                </label>
+                <label class="rec-dev">Service
+                  <select id="rec-service" aria-label="Service"></select>
+                </label>
+              </div>
               <p class="rec-hint" id="rec-hint" hidden>Your browser will ask you to share a tab or screen: pick the one that is playing, and tick &ldquo;Share audio&rdquo;.</p>
               <div class="mk-rec-row">
                 <button type="button" class="mk-rec-btn" id="rec-toggle" aria-pressed="false"><span class="mk-rec-dot" aria-hidden="true"></span><span id="rec-label">Start recording</span></button>
@@ -170,7 +182,25 @@
                 <audio id="rec-preview" controls preload="metadata" aria-label="Play back your recording"></audio>
                 <button type="button" class="mk-rec-continue" id="rec-continue">Process this &rarr;</button>
               </div>
+              <details class="rec-adv" id="rec-adv">
+                <summary>Advanced settings</summary>
+                <div class="rec-adv-body">
+                  <label class="rec-check"><input type="checkbox" id="adv-noise" checked> Reduce background noise</label>
+                  <label class="rec-check"><input type="checkbox" id="adv-echo" checked> Cancel echo</label>
+                  <label class="rec-check"><input type="checkbox" id="adv-gain" checked> Even out the volume</label>
+                </div>
+              </details>
               <span class="mk-rec-note" id="rec-note" role="status" aria-live="polite"></span>
+              </div>
+              <aside class="rec-right" aria-label="Recorder preview">
+                <h3>Recorder Preview</h3>
+                <div class="rec-art" aria-hidden="true">
+                  <span class="rec-art-badge"><i></i> REC</span>
+                  <svg viewBox="0 0 120 120" width="120" height="120" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="46" y="14" width="28" height="52" rx="14"/><path d="M28 54a32 32 0 0 0 64 0M60 86v20M44 106h32"/></svg>
+                </div>
+                <p class="muted">Microphone records you. System audio records the sound of a tab or your screen, such as a call or a video that is playing. Only sound is kept, never the picture.</p>
+              </aside>
+            </div>
             </div>
           </div>
           <ul class="src-chips" aria-label="Common formats"><li>MP3</li><li>WAV</li><li>M4A</li><li>FLAC</li><li>MP4</li><li>MOV</li><li>MKV</li><li>AVI</li></ul>
@@ -201,57 +231,12 @@
         </section>
       </div>
 
-      {% if languages_learned %}<p class="lang-learned" id="lang-learned"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Your choices from last time are filled in. Change them any time, <button type="button" class="lang-reset" id="prefs-reset">reset to the defaults</button>, or clear your cookies.</p>{% endif %}
-      <h3 class="mk-sub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Languages</h3>
-      <div class="row mk-lang">
-        <label>From
-          <select name="source_lang" id="source-lang-select"
-                  data-manual-langs="{{ manual_transcription_languages|join(',') }}"
-                  data-ai-only-langs="{{ ai_only_languages.keys()|reject('in', extra_review_languages())|join(',') }}"
-                  data-extra-review-langs="{{ extra_review_languages()|join(',') }}"
-                  data-lara="{{ 1 if lara_available else 0 }}">
-            <optgroup label="Full service - translation, dubbing, human review">
-              {% for code, label in source_languages.items() %}
-              <option value="{{ code }}" {% if code == form_values.get('source_lang', 'sw') %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-              {% for code in extra_review_languages() %}
-              <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ ai_only_languages[code] }}</option>
-              {% endfor %}
-            </optgroup>
-            <optgroup label="Instant AI transcription only">
-              {% for code, label in ai_only_languages.items()|sort(attribute='1') if code not in extra_review_languages() %}
-              <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </optgroup>
-          </select>
-        </label>
-        <label id="target-lang-field">To
-          <select name="target_lang">
-            <option value="same" {% if form_values.get('target_lang', 'same') in ('same', '') or form_values.get('target_lang') == form_values.get('source_lang') %}selected{% endif %}>Same language (transcript only)</option>
-            <option value="en" {% if form_values.get('target_lang') == 'en' and form_values.get('source_lang') != 'en' %}selected{% endif %}>English</option>
-            <option value="sw" {% if form_values.get('target_lang') == 'sw' %}selected{% endif %}>Swahili</option>
-            {% if lara_available %}
-            <optgroup label="Instant AI translation only">
-              {% for code, label in ai_only_languages.items()|sort(attribute='1') %}
-              <option class="ai-target" value="{{ code }}" {% if form_values.get('target_lang') == code %}selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </optgroup>
-            {% endif %}
-          </select>
-        </label>
-      </div>
-      <p class="muted" id="translation-switch-note" role="status" hidden style="margin-top:8px; font-size:0.86rem; color:var(--brand-blue-deep);">You chose a different language to translate into, so this order is Transcription + translation.</p>
-      <p class="muted" id="manual-transcription-note" hidden style="margin-top:8px; font-size:0.82rem;">
-         We don't have a speech-recognition model for this language, so one of our team transcribes it by
-         hand before translation starts. Same pipeline from there - just a bit more turnaround time on the
-         first step, and a +${{ "%.2f"|format(addons['manual_transcription']['rate_per_min']) }}/audio-minute
-         manual transcription charge on top of the service rate below.</p>
     </div>
 
     <div class="wizard-pane" data-pane="2" hidden>
-      <h2 class="wizard-pane-title">Choose service</h2>
       <div class="wizard-grid">
         <div>
+          <h2 class="wizard-pane-title">Options</h2>
           {% set chosen_tier = form_values.get('review_tier') or default_review_tier %}
           {% set rate_tier = 'human' if chosen_tier == 'studio' else chosen_tier %}
           <fieldset class="tiers" id="review-tier-fieldset">
@@ -282,6 +267,7 @@
 
       <details class="ow-more" id="hr-options"{% if form_values.get('instr_speaker_ids') or form_values.get('instr_verbatim_level', 'clean_read') != 'clean_read' %} open{% endif %}>
       <summary>Human review options: speaker labels, clean read or verbatim</summary>
+      <div class="hr-body">
       <label class="checkbox" id="speaker-label-field">
         <input type="checkbox" name="instr_speaker_ids" value="1" {% if form_values.get('instr_speaker_ids') %}checked{% endif %}>
         Label speakers in the transcript (e.g. "NARRATOR:", "SPEAKER 1:")
@@ -354,6 +340,7 @@
           <p class="muted" style="margin-top:-8px;">If the file mixes languages, say where, so the editor expects the switch.</p>
         </div>
       </details>
+      </div>
       </details>
 
           <fieldset class="tiers" id="tier-fieldset">
@@ -369,6 +356,52 @@
             </label>
             {% endfor %}
           </fieldset>
+
+      {% if languages_learned %}<p class="lang-learned" id="lang-learned"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Your choices from last time are filled in. Change them any time, <button type="button" class="lang-reset" id="prefs-reset">reset to the defaults</button>, or clear your cookies.</p>{% endif %}
+      <h3 class="mk-sub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Languages</h3>
+      <div class="row mk-lang">
+        <label>From
+          <select name="source_lang" id="source-lang-select"
+                  data-manual-langs="{{ manual_transcription_languages|join(',') }}"
+                  data-ai-only-langs="{{ ai_only_languages.keys()|reject('in', extra_review_languages())|join(',') }}"
+                  data-extra-review-langs="{{ extra_review_languages()|join(',') }}"
+                  data-lara="{{ 1 if lara_available else 0 }}">
+            <optgroup label="Full service - translation, dubbing, human review">
+              {% for code, label in source_languages.items() %}
+              <option value="{{ code }}" {% if code == form_values.get('source_lang', 'sw') %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+              {% for code in extra_review_languages() %}
+              <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ ai_only_languages[code] }}</option>
+              {% endfor %}
+            </optgroup>
+            <optgroup label="Instant AI transcription only">
+              {% for code, label in ai_only_languages.items()|sort(attribute='1') if code not in extra_review_languages() %}
+              <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </optgroup>
+          </select>
+        </label>
+        <label id="target-lang-field">To
+          <select name="target_lang">
+            <option value="same" {% if form_values.get('target_lang', 'same') in ('same', '') or form_values.get('target_lang') == form_values.get('source_lang') %}selected{% endif %}>Same language (transcript only)</option>
+            <option value="en" {% if form_values.get('target_lang') == 'en' and form_values.get('source_lang') != 'en' %}selected{% endif %}>English</option>
+            <option value="sw" {% if form_values.get('target_lang') == 'sw' %}selected{% endif %}>Swahili</option>
+            {% if lara_available %}
+            <optgroup label="Instant AI translation only">
+              {% for code, label in ai_only_languages.items()|sort(attribute='1') %}
+              <option class="ai-target" value="{{ code }}" {% if form_values.get('target_lang') == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </optgroup>
+            {% endif %}
+          </select>
+        </label>
+      </div>
+      <p class="muted" id="translation-switch-note" role="status" hidden style="margin-top:8px; font-size:0.86rem; color:var(--brand-blue-deep);">You chose a different language to translate into, so this order is Transcription + translation.</p>
+      <p class="muted" id="manual-transcription-note" hidden style="margin-top:8px; font-size:0.82rem;">
+         We don't have a speech-recognition model for this language, so one of our team transcribes it by
+         hand before translation starts. Same pipeline from there - just a bit more turnaround time on the
+         first step, and a +${{ "%.2f"|format(addons['manual_transcription']['rate_per_min']) }}/audio-minute
+         manual transcription charge on top of the service rate below.</p>
 
           <details class="od-more extras-box" id="extras" {% if form_values.get('addon_video_deliverables') or form_values.get('addon_human_voice_over') or form_values.get('addon_audio_cleanup') or form_values.get('addon_premium_voice') or form_values.get('voice_clone_consent') or form_values.get('rush') %}open{% endif %}>
             <summary>Add extras (optional)</summary>
@@ -442,6 +475,8 @@
              the price comes back, as "Charged beyond your plan", only when something would really be charged #}
           <div class="pricing-row" id="price-plan-row" hidden><span>Included minutes left</span><span id="price-plan-left">-</span></div>
           <div class="pricing-total" id="price-total-row"><span>Estimated cost</span><span id="price-total">$0.00</span></div>
+          <details class="od-more ow-notes">
+            <summary>Plans and free minutes</summary>
           {% if plan == 'free' %}
           <p class="pricing-plan-hint">The price above is pay as you go. On a plan it works out to about <b>${{ plan_rate_from() }}/min</b> when you use the included minutes. <a href="/account/billing?choose_plan=1">See plans &rarr;</a></p>
           {% endif %}
@@ -451,6 +486,7 @@
           <details class="od-more">
             <summary>How free minutes work</summary>
             <p>Free minutes cover Instant AI transcription, and on Pro and Premium translation too. They are applied automatically, and the final cost is confirmed once we have processed the file. Results download once you have chosen a plan. Dubbing and human review are billed from the first minute.</p>
+          </details>
           </details>
         </div>
       </div>
@@ -493,6 +529,7 @@
         </datalist>
       </label>
       <p class="muted" style="margin-top:-8px;">Optional. Groups related orders and adds a filter to your list.</p>
+      <p class="ow-secure"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Secure payment after submission.</p>
 
     </div>
 
@@ -573,6 +610,40 @@
   </aside>
   </div>
 </div>
+<dialog class="rec-saving" id="rec-saving" aria-labelledby="rec-saving-title" aria-live="polite">
+  <button type="button" class="rec-x" data-saving-close aria-label="Close">&times;</button>
+  <h2 id="rec-saving-title">Kauli</h2>
+  <span class="rec-spin" aria-hidden="true"></span>
+  <p>Your recording is being saved. Please wait&hellip;</p>
+</dialog>
+<dialog class="rec-perm" id="rec-perm" aria-labelledby="rec-perm-title">
+  <button type="button" class="rec-x" data-perm-close aria-label="Close">&times;</button>
+  <h2 id="rec-perm-title">Microphone Access Restricted</h2>
+  <p class="rec-perm-lead">To use your microphone, please enable microphone permission.</p>
+  <svg class="rec-perm-art" viewBox="0 0 520 250" role="img" aria-label="Open the site settings next to the address, then switch the microphone on">
+    <rect x="1" y="1" width="518" height="248" rx="14" fill="none" stroke="currentColor" opacity=".25"/>
+    <rect x="16" y="14" width="488" height="34" rx="17" fill="currentColor" opacity=".08"/>
+    <circle cx="40" cy="31" r="12" fill="currentColor" opacity=".18"/><path d="M34 31h12M37 27h6M37 35h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <text x="64" y="36" font-size="13" fill="currentColor" opacity=".7">https://kauli-forgemedia.com</text>
+    <circle cx="40" cy="31" r="19" fill="none" stroke="#e23b3b" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle cx="26" cy="22" r="11" fill="#fff" stroke="#e23b3b" stroke-width="2"/><text x="22.5" y="26.5" font-size="13" font-weight="700" fill="#e23b3b">1</text>
+    <rect x="40" y="62" width="250" height="168" rx="12" fill="currentColor" opacity=".06" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="58" y="88" font-size="13" font-weight="700" fill="currentColor">kauli-forgemedia.com</text>
+    <text x="58" y="118" font-size="12" fill="currentColor" opacity=".75">Camera</text><rect x="228" y="106" width="40" height="20" rx="10" fill="currentColor" opacity=".2"/><circle cx="238" cy="116" r="7" fill="#fff"/>
+    <rect x="52" y="134" width="226" height="48" rx="8" fill="none" stroke="#e23b3b" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="58" y="164" font-size="12" font-weight="700" fill="currentColor">Microphone</text><rect x="228" y="152" width="40" height="20" rx="10" fill="#1769d3"/><circle cx="258" cy="162" r="7" fill="#fff"/>
+    <circle cx="52" cy="134" r="11" fill="#fff" stroke="#e23b3b" stroke-width="2"/><text x="48.5" y="138.5" font-size="13" font-weight="700" fill="#e23b3b">2</text>
+    <text x="58" y="206" font-size="12" fill="currentColor" opacity=".75">Site settings</text>
+    <text x="320" y="108" font-size="14" font-weight="700" fill="currentColor">Then reload this page</text>
+    <path d="M330 130a22 22 0 1 1 6 16M336 146l-1-12 11 3" fill="none" stroke="#1769d3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <ol class="rec-perm-steps">
+    <li>Click the settings icon at the left of the address bar.</li>
+    <li>Switch Microphone on for this site.</li>
+    <li>Reload the page, then press Start recording again.</li>
+  </ol>
+  <button type="button" class="rec-perm-go" data-perm-close>Continue</button>
+</dialog>
 <div class="rec-pill" id="rec-pill" role="group" aria-label="Recording controls" hidden>
   <button type="button" id="pill-stop" aria-label="Stop and keep this recording"><span class="rec-pill-sq" aria-hidden="true"></span></button>
   <button type="button" id="pill-pause" aria-label="Pause"><span class="rec-pill-bars" aria-hidden="true"></span></button>

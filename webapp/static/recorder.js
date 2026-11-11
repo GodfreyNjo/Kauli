@@ -4,7 +4,10 @@
    so the person can carry on in another tab. When they stop, the take is added to the upload list as an ordinary file (through
    window.kauliAddFiles, set by client_wizard.js), can be played back, and "Process this" moves on to the next step. Everything after that
    (price, languages, submit) is the same as for any file. Needs MediaRecorder and a microphone or tab-audio sharing; where the browser
-   has none of them the control stays hidden. Only sound is recorded: video of the screen is never kept. */
+   has none of them the control stays hidden. Only sound is recorded: video of the screen is never kept.
+   When the take is stopped, a small "saving" window shows while it is added, and the order is submitted as it was set up (the
+   progress window then follows it). The window opens on the settings (which sound, which microphone, the language and the service, and a few advanced switches); when the
+   microphone is refused, a help window shows the browser steps to allow it. */
 (function () {
   "use strict";
   var kT = window.kauliT || function (s, v) { return s; };
@@ -18,6 +21,8 @@
   var meter = $("rec-meter"), level = $("rec-level"), done = $("rec-done"), preview = $("rec-preview");
   var optMic = $("opt-mic"), optSystem = $("opt-system"), deviceSelect = $("rec-device"), deviceWrap = $("rec-dev-wrap"), hint = $("rec-hint");
   var pill = $("rec-pill"), pillTime = $("pill-time"), pillLevel = $("pill-level"), pillPause = $("pill-pause");
+  var langSelect = $("rec-lang"), serviceSelect = $("rec-service"), perm = $("rec-perm"), saving = $("rec-saving");
+  var savingSince = 0, leaving = false;
   var MAX_SECONDS = 2 * 60 * 60;                         // a recording stops by itself after two hours
   var TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
   var Context = window.AudioContext || window.webkitAudioContext;
@@ -65,6 +70,48 @@
       deviceSelect.disabled = !mics.length;
     }).catch(function () { /* the default microphone is enough */ });
   }
+  // ---- language and service: the same two choices as on the order form, shown here so the person can set them before recording
+  function bindLanguage() {
+    var form = $("source-lang-select");
+    if (!langSelect || !form) return;
+    langSelect.innerHTML = form.innerHTML;
+    langSelect.value = form.value;
+    langSelect.addEventListener("change", function () { form.value = langSelect.value; form.dispatchEvent(new Event("change", { bubbles: true })); });
+    form.addEventListener("change", function () { langSelect.value = form.value; });
+  }
+  function bindService() {
+    var radios = [].slice.call(document.querySelectorAll('input[name="service_level"]'));
+    if (!serviceSelect || !radios.length) return;
+    radios.forEach(function (r) {
+      var name = r.closest("label") ? r.closest("label").querySelector("strong") : null;
+      serviceSelect.appendChild(new Option(name ? name.textContent.trim() : r.value, r.value));
+    });
+    var pick = function () { var on = radios.filter(function (r) { return r.checked; })[0]; if (on) serviceSelect.value = on.value; };
+    pick();
+    radios.forEach(function (r) { r.addEventListener("change", pick); });
+    serviceSelect.addEventListener("change", function () {
+      var r = radios.filter(function (x) { return x.value === serviceSelect.value; })[0];
+      if (r && !r.disabled) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); }
+    });
+  }
+  bindLanguage();
+  bindService();
+
+  // ---- leaving the recorder: back to the order form, where a finished take is waiting in the list
+  // the take is submitted as the order it was set up for (the language and service chosen in the recorder window); the order's own
+  // progress window then follows it. Nothing is charged here: if payment is due, the payment window comes first.
+  function submitTake() {
+    var form = $("order-form");
+    if (!form || leaving) return;
+    setTimeout(function () { if (form.requestSubmit) form.requestSubmit(); }, 0);
+  }
+  function leaveRecorder() { document.dispatchEvent(new CustomEvent("kauli-rec-leave")); }          // the order window goes back to its form
+  if ($("rec-x")) $("rec-x").addEventListener("click", leaveRecorder);
+
+  // ---- the help window for a refused microphone
+  function showPermission() { if (perm && perm.showModal && !perm.open) perm.showModal(); }
+  [].forEach.call(document.querySelectorAll("[data-perm-close]"), function (b) { b.addEventListener("click", function () { if (perm) perm.close(); }); });
+
   optMic.addEventListener("click", function () { useMic = !useMic; drawSettings(); });
   optSystem.addEventListener("click", function () { useSystem = !useSystem; drawSettings(); });
   if (media.addEventListener) media.addEventListener("devicechange", refreshDevices);
@@ -131,7 +178,7 @@
     streams = [];
   }
 
-  function finish() {
+  function finishTake() {
     releaseStreams();
     clearInterval(timer);
     stopMeter();
@@ -149,6 +196,26 @@
     if (window.kauliAddFiles) window.kauliAddFiles([file]);
     showTake(file, seconds);
     showIdle();                                           // the label now says "Record another"
+    leaveRecorder();                                      // the take is in the list: back to the order form ...
+    submitTake();                                         // ... and on to processing, as set up in the recorder window
+  }
+
+  // ---- the "saving" window: shown from the moment the take is stopped until it is in the list, never just a flash
+  function showSaving() {
+    if (!saving || !saving.showModal || saving.open) return;
+    savingSince = Date.now();
+    saving.showModal();
+  }
+  function hideSaving() {
+    if (!saving || !saving.open) return;
+    setTimeout(function () { if (saving.open) saving.close(); }, Math.max(0, 800 - (Date.now() - savingSince)));
+  }
+  function finish() {
+    try { finishTake(); } finally { hideSaving(); }
+  }
+  if (saving) {
+    var closeSaving = saving.querySelector("[data-saving-close]");
+    if (closeSaving) closeSaving.addEventListener("click", function () { saving.close(); });
   }
 
   // ---- getting the sound: a tab's or screen's own audio (asked first, while the click still counts) and the microphone
@@ -159,11 +226,13 @@
         throw new Error("no-system-sound");
       }
       return s;
-    });
+    }, function (error) { error.kauliSystem = true; throw error; });      // a cancelled share is not a refused microphone
   }
 
   function captureMic() {
-    var wanted = deviceSelect.value ? { deviceId: { exact: deviceSelect.value } } : true;
+    var on = function (id) { var el = $(id); return !el || el.checked; };              // the advanced switches (all on by default)
+    var wanted = { echoCancellation: on("adv-echo"), noiseSuppression: on("adv-noise"), autoGainControl: on("adv-gain") };
+    if (deviceSelect.value) wanted.deviceId = { exact: deviceSelect.value };
     return media.getUserMedia({ audio: wanted }).then(function (s) { refreshDevices(); return s; });
   }
 
@@ -221,12 +290,17 @@
         if (sys) sys.getTracks().forEach(function (t) { t.stop(); });
         throw error;
       });
-    }).then(begin).catch(function (error) { say(explain(error)); });
+    }).then(begin).catch(function (error) {
+      say(explain(error));
+      var refused = error && (error.name === "NotAllowedError" || error.name === "SecurityError") && !error.kauliSystem;
+      if (refused) showPermission();                      // the browser is blocking the microphone: show how to allow it
+    });
   }
 
   function stop() {
     if (!recorder || recorder.state === "inactive") return;
     banked = elapsedSeconds() * 1000;                    // count the stretch that is ending, then stop
+    if (!discarding) showSaving();
     recorder.stop();
   }
 
@@ -266,5 +340,5 @@
     var next = $("wizard-next");
     if (next) next.click();
   });
-  window.addEventListener("pagehide", function () { if (recorder && recorder.state !== "inactive") stop(); });
+  window.addEventListener("pagehide", function () { leaving = true; if (recorder && recorder.state !== "inactive") stop(); });
 })();

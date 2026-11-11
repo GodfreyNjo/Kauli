@@ -126,6 +126,10 @@
     new MutationObserver(updateStep).observe(steps, { attributes: true, attributeFilter: ["class"], subtree: true });
   }
   // the recorder (recorder.js) tells the window when to step aside
+  document.addEventListener("kauli-rec-leave", function () {       // the recorder is done (a take was made, or it was closed): the form
+    if (card.getAttribute("data-source") !== "record") return;
+    card.setAttribute("data-source", "upload");
+  });
   document.addEventListener("kauli-rec", function (e) {
     recording = !!(e.detail && e.detail.state === "recording");
     card.classList.toggle("ow-away", recording);

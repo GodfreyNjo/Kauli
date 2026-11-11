@@ -75,7 +75,8 @@ def test_the_dashboard_follows_the_language_on_the_account(env, wav_bytes):
     pending = env.client.get("/account/pending").text
     assert "Pedidos pendientes" in pending and "Pagar ahora" in pending
     pay = env.client.get(f"/account/orders/{env.db.list_orders_for_client('u1')[0]['id']}/pay").text
-    assert "Resumen del pedido" in pay and "Total a pagar" in pay and "Pagar $" in pay and "Order summary" not in pay
+    assert "Resumen del pedido" in pay and "Total a pagar" in pay and "Ir al pago" in pay and "Order summary" not in pay
+    assert "Revisar y pagar" in pay and "Review and pay" not in pay
 
 
 def test_chinese_dates_numbers_and_arabic_layout_on_the_dashboard(env, wav_bytes):

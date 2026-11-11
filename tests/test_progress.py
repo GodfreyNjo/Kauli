@@ -83,3 +83,12 @@ def test_signed_in_pages_carry_the_saved_work_scripts_and_the_wizard_uses_them(e
         assert hook in wizard, hook
     persist = env.client.get("/static/persist.js").text
     assert "password|hidden|file" in persist and "kp:softnav" in persist                       # secrets are never saved
+
+
+def test_one_spinner_on_the_pressed_button_only_never_a_second_one_or_one_on_its_neighbours():
+    root = Path(__file__).parent.parent / "webapp" / "static"
+    ux = (root / "app_ux.js").read_text(encoding="utf-8")
+    assert "e.submitter" in ux and "setBusy(pressed);" in ux
+    assert "buttons.forEach(function (b) { if (b.tagName" not in ux             # not every button of the form
+    busy = (root / "busy.js").read_text(encoding="utf-8")
+    assert 'btn.classList.contains("is-loading")' in busy                       # one spinner, not two

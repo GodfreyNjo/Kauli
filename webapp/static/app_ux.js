@@ -2,7 +2,7 @@
 
    1. Confirm before a destructive action.  Put data-confirm="Question?" on a button, a link or a form, and
       data-danger as well to make the confirm button red.
-   2. Loading state.  On submit the button is disabled at once (no double submits) and shows data-loading="Saving..."
+   2. Loading state.  On submit the pressed button is disabled at once (no double submits) and shows data-loading="Saving..."
       (default "Working..."). A form can opt out with data-no-loading.
    3. Inline validation.  On a form with data-validate, a field is checked when the person leaves it, and again as
       they type, and the message appears under the field. The browser's own rules are used (required, type, minlength,
@@ -94,9 +94,11 @@
     var form = e.target;
     if (e.defaultPrevented || !form.matches || form.matches("[data-no-loading]") || form.target === "_blank") return;
     if ((form.method || "get").toLowerCase() === "get") return;
-    var buttons = [].slice.call(form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]'));
-    buttons.forEach(function (b) { if (b.tagName === "BUTTON") setBusy(b); });
-    setTimeout(function () { buttons.forEach(clearBusy); }, RESET_AFTER_MS);
+    // Only the button that was pressed shows "Working..." (the others in the same form, such as the rest of a menu, are left as they are).
+    var pressed = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
+    if (!pressed || pressed.tagName !== "BUTTON") return;
+    setBusy(pressed);
+    setTimeout(function () { clearBusy(pressed); }, RESET_AFTER_MS);
   });
 
   window.addEventListener("pageshow", function (e) {   // back button: the page comes back from the cache

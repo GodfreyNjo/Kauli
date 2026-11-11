@@ -136,3 +136,46 @@ def test_a_dub_is_always_priced_on_its_own_and_prepaid_credit_comes_off_it(env, 
     conn.close()
     q2 = _cards(env, order)["dub"]["quote"]
     assert q2["credits_usd"] > 0 and q2["usd"] < q["usd"]
+
+
+# ------------------------------------------------ dubbing in the other languages the site lists
+def _premium_voice_on(env, monkeypatch):
+    monkeypatch.setattr(env.app, "_lara_configured", lambda: True)
+    monkeypatch.setattr(env.app, "_elevenlabs_configured", lambda: True)
+    monkeypatch.setattr(env.app, "_premium_voices", lambda force=False: [{"id": "voice-1", "name": "Voice"}])
+    monkeypatch.setattr(env.app, "_premium_capacity_ok", lambda minutes: True)
+
+
+def test_the_dub_card_offers_every_dubbing_language_the_site_lists(env, wav_bytes, monkeypatch):
+    _premium_voice_on(env, monkeypatch)
+    order = _long(env, _first(env, wav_bytes), 10)
+    card = _cards(env, order)["dub"]
+    assert {c for c, _ in card["languages"]} == {"sw", "de", "es", "zh"}                  # English is the source
+    assert set(card["alts"]) == {"de", "es", "zh"} and card["voice_id"] == "voice-1"
+    assert all(a["usd"] > card["usd"] for a in card["alts"].values())
+    assert "Chinese (Mandarin), German and Spanish" in card["blurb"]
+    page = env.client.get(f"/account/orders/{order['id']}/more").text
+    assert page.count('data-alt="1"') == 3 and page.count("disabled data-alt-only") == 2
+    assert 'name="premium_voice_id" value="voice-1" disabled' in page and 'data-for="es" hidden' in page
+    assert "Human-reviewed, with a premium voice: the way Spanish is dubbed." in page
+
+
+def test_without_the_premium_voice_only_swahili_and_english_are_offered_for_a_dub(env, wav_bytes, monkeypatch):
+    _premium_voice_on(env, monkeypatch)
+    monkeypatch.setattr(env.app, "_elevenlabs_configured", lambda: False)
+    card = _cards(env, _first(env, wav_bytes))["dub"]
+    assert [c for c, _ in card["languages"]] == ["sw"] and card["alts"] == {}
+    assert "English or Swahili" in card["blurb"]
+
+
+def test_a_dub_into_spanish_is_ordered_human_reviewed_with_a_premium_voice(env, wav_bytes, monkeypatch):
+    _premium_voice_on(env, monkeypatch)
+    original = _first(env, wav_bytes)                  # measured from the same file, so the minutes agree
+    quoted = _cards(env, original)["dub"]["alts"]["es"]["quote"]
+    r = env.client.post("/account/orders", data={
+        "reuse_order_id": original["id"], "source_lang": "en", "target_lang": "es", "service_level": "dub",
+        "review_tier": "human", "addon_premium_voice": "1", "premium_voice_id": "voice-1",
+        "idempotency_key": "more-es-1"}, follow_redirects=False)
+    new = env.order_from(r)
+    assert new["target_lang"] == "es" and new["review_tier"] == "human" and new["service_level"] == "dub"
+    assert abs(float(new["cost_usd"]) - quoted["usd"]) < 0.011                 # the card's price is the price charged

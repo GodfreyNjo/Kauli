@@ -14,6 +14,8 @@ video and the live captions in the order preview):
   dialogue) stays for its full 6 seconds, or until the next caption starts. No caption is ever on screen for more than 6
   seconds, and none outlives the media, so a trailing 30 seconds of silence is never covered by stale text;
 * a long sentence is split into several captions that follow the speech, not squeezed into one;
+* a sound tag in [square brackets] is a caption of its own: the only thing on screen while it shows, until the
+  speech comes back or another sound starts, or for 6 seconds at most;
 * no word is ever dropped: only the layout changes, never the text.
 """
 from __future__ import annotations
@@ -141,6 +143,30 @@ def _speaker_included(job: Job, seg) -> bool:
     return getattr(job, "speaker_subtitle_included", {}).get(speaker, True)
 
 
+_TAG = re.compile(r"(\[[^\[\]]+\])")
+
+
+def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
+    """A segment's text as captions, each with whether the editor closed it. A sound tag, anything in [square
+    brackets] such as [MUSIC PLAYING], is a caption of its own and the only thing on screen while it shows: it never
+    shares a caption with the words before or after it, and it is never closed early, so it stays until the speech
+    comes back or another sound starts, or for 6 seconds."""
+    pieces: list[tuple[str, bool]] = []
+    for k, para in enumerate(paragraphs):
+        last_para = k == len(paragraphs) - 1
+        parts = [part.strip() for part in _TAG.split(para) if part.strip()]
+        for m, part in enumerate(parts):
+            groups = _groups(part)
+            if _TAG.fullmatch(part):
+                pieces.extend((g, False) for g in groups)
+                continue
+            for j, g in enumerate(groups):
+                last_group = j == len(groups) - 1
+                closed = last_group and m == len(parts) - 1 and (not last_para or break_after or closes_caption(para))
+                pieces.append((g, closed or (last_group and closes_caption(g))))
+    return pieces
+
+
 def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
     """The captions to deliver, as (start_ms, end_ms, text) in time order, following the rules in the module docstring.
 
@@ -156,14 +182,7 @@ def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
         following = next((o for o in included[n + 1:] if (o.source_final_text if source else o.final_text).strip()), None)
         break_after = bool(following is not None and getattr(following, "para_start_source" if source else "para_start_target", False))
         paragraphs = [p for p in re.split(r"\n\n+", text) if p.strip()]
-        pieces: list[tuple[str, bool]] = []
-        for k, para in enumerate(paragraphs):
-            last_para = k == len(paragraphs) - 1
-            for j, g in enumerate(_groups(para)):
-                last_group = j == len(_groups(para)) - 1
-                closed = last_group and (not last_para or break_after or closes_caption(para))
-                closed = closed or (last_group and closes_caption(g))
-                pieces.append((g, closed))
+        pieces = _pieces(paragraphs, break_after)
         if not pieces:
             continue
         span = max(seg.end_ms - seg.start_ms, MIN_CAPTION_MS)

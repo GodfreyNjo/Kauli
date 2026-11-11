@@ -17,7 +17,7 @@
     var btn = e.submitter || form.querySelector('button[type="submit"], button:not([type])');
     if (!btn || btn._kpBusy) return;
     setTimeout(function () {                        // after every other handler (a confirm that said no keeps the button as it was)
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || btn.classList.contains("is-loading")) return;      // app_ux.js already shows its own spinner and "Working..."
       btn._kpBusy = true;
       btn.classList.add("is-busy"); btn.setAttribute("aria-busy", "true");
       var spin = document.createElement("span"); spin.className = "kp-spin"; spin.setAttribute("aria-hidden", "true");

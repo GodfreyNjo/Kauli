@@ -48,40 +48,45 @@
   <p class="muted tx-msg" id="tx-share-msg" role="status" aria-live="polite"></p>
 </dialog>
 
-<dialog class="tx-dialog" id="tx-download-dialog" aria-labelledby="tx-dl-title">
+<dialog class="tx-dialog tx-dl" id="tx-download-dialog" aria-labelledby="tx-dl-title">
   <form method="dialog" class="tx-dialog-head"><h3 id="tx-dl-title">Download the transcript</h3><button class="tx-x" aria-label="Close">&times;</button></form>
-  <fieldset class="tx-fieldset"><legend>Format</legend>
-    <div class="tx-chips">
-      <label><input type="radio" name="tx-fmt" value="docx" checked> Word</label>
-      <label><input type="radio" name="tx-fmt" value="pdf"> PDF</label>
-      <label><input type="radio" name="tx-fmt" value="txt"> Text</label>
-      <label><input type="radio" name="tx-fmt" value="srt"> SRT</label>
-      <label><input type="radio" name="tx-fmt" value="csv"> CSV</label>
-      <label><input type="radio" name="tx-fmt" value="clip"> Copy to clipboard</label>
+  <p class="muted tx-dl-sub">Select a format and configure the output options.</p>
+  <fieldset class="tx-fieldset"><legend>File Format</legend>
+    <div class="tx-rows">
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="docx" checked><b>Word</b><span>.docx, best for editing</span></label>
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="pdf"><b>PDF</b><span>.pdf, ideal for sharing</span></label>
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="txt"><b>Text</b><span>.txt, simple and lightweight</span></label>
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="srt"><b>SRT</b><span>.srt, for subtitles</span></label>
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="csv"><b>CSV</b><span>.csv, good for data analysis</span></label>
+      <label class="tx-row"><input type="radio" name="tx-fmt" value="clip"><b>Copy to clipboard</b><span>paste it anywhere</span></label>
+      {% if has_video_source %}<label class="tx-row"><input type="radio" name="tx-fmt" value="video"><b>Video with captions</b><span>.mp4, in the caption style chosen under the video</span></label>{% endif %}
     </div>
   </fieldset>
   {% if not same_language %}
-  <fieldset class="tx-fieldset"><legend>Language</legend>
-    <div class="tx-chips">
-      <label><input type="radio" name="tx-side" value="source" checked> Original ({{ order['source_lang']|upper }})</label>
-      <label><input type="radio" name="tx-side" value="target"> Translation ({{ order['target_lang']|upper }})</label>
+  <fieldset class="tx-fieldset" id="tx-side-set"><legend>Language</legend>
+    <div class="tx-rows">
+      <label class="tx-row"><input type="radio" name="tx-side" value="source" checked><b>Original ({{ order['source_lang']|upper }})</b><span>the words as spoken</span></label>
+      <label class="tx-row"><input type="radio" name="tx-side" value="target"><b>Translation ({{ order['target_lang']|upper }})</b><span>in the language you asked for</span></label>
     </div>
   </fieldset>
   {% endif %}
-  <fieldset class="tx-fieldset" id="tx-split-set"><legend>Layout</legend>
-    <div class="tx-chips">
-      <label><input type="radio" name="tx-split" value="line" checked> One paragraph per line</label>
-      <label><input type="radio" name="tx-split" value="speaker"> Split by speaker</label>
-      <label><input type="radio" name="tx-split" value="single"> Don't split (one paragraph)</label>
+  <fieldset class="tx-fieldset" id="tx-split-set"><legend>Output Layout</legend>
+    <div class="tx-rows">
+      <label class="tx-row"><input type="radio" name="tx-split" value="line" checked><b>One paragraph per line</b><span>Split by speaker or time (if available)</span></label>
+      <label class="tx-row"><input type="radio" name="tx-split" value="speaker"><b>Split by speaker</b><span>Group lines by speaker</span></label>
+      <label class="tx-row"><input type="radio" name="tx-split" value="single"><b>Don't split (one paragraph)</b><span>Keep the entire transcript in one paragraph</span></label>
     </div>
   </fieldset>
-  <div class="tx-toggles">
-    <label class="tx-switch"><input type="checkbox" id="tx-opt-time" checked> Timestamps</label>
-    <label class="tx-switch"><input type="checkbox" id="tx-opt-speaker" checked> Speaker labels</label>
-    {% if source_media_ready %}<label class="tx-switch"><input type="checkbox" id="tx-opt-media"> Also download the original {{ 'video' if source_is_video else 'audio' }}</label>{% endif %}
-  </div>
+  <fieldset class="tx-fieldset" id="tx-extra-set"><legend>Additional Options</legend>
+    <div class="tx-toggles">
+      <label class="tx-switch"><input type="checkbox" id="tx-opt-time" checked> Include timestamps</label>
+      <label class="tx-switch"><input type="checkbox" id="tx-opt-speaker" checked> Include speaker labels</label>
+      {% if source_media_ready %}<label class="tx-switch tx-media"><input type="checkbox" id="tx-opt-media"> <span>Also download the original {{ 'video' if source_is_video else 'audio' }}<small>{% if file_mb(order['audio_path']) %}{{ file_mb(order['audio_path']) }}{% endif %}</small></span></label>{% endif %}
+    </div>
+  </fieldset>
   <p class="muted tx-msg" id="tx-dl-msg" role="status" aria-live="polite"></p>
-  <div class="tx-actions"><button type="button" id="tx-dl-go">Download</button></div>
+  <div class="tx-actions"><button type="button" id="tx-dl-go"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> <span id="tx-dl-label">Download Transcript</span></button></div>
+  <form method="dialog" class="tx-cancel"><button class="tx-cancel-btn">Cancel</button></form>
 </dialog>
 
 <script src="/static/transcript_tools.js?v={{ static_version('transcript_tools.js') }}" defer></script>

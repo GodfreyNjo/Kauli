@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12389 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12400 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -70,7 +70,7 @@ docstring instead, then run the script.
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 120 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 60 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
-| `repurpose.py` | 162 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
+| `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
 | `savings.py` | 38 | Tell a pay-as-you-go customer plainly when a monthly plan would have cost them less |
 | `seo_languages.py` | 113 | Per-language facts for the English 'X audio to text' pages and the languages hub - the multilingual-SEO side of the site |
 | `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
@@ -84,7 +84,8 @@ docstring instead, then run the script.
 | `tat.py` | 138 | Turnaround-time (deadline) calculation - a real, deterministic formula from known variables (plan tier, service level, audio duration), not a guess and not an AI estimate |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 123 | Nothing is transcribed twice |
-| `ui_text.py` | 1836 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
+| `ui_text.py` | 1828 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
+| `ui_text_pay.py` | 97 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript, when the price is less than the smallest card payment |
 | `upload_security.py` | 493 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
@@ -100,7 +101,7 @@ docstring instead, then run the script.
 
 | Module | Lines | What it is for |
 |---|---:|---|
-| `caption_formats.py` | 130 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
+| `caption_formats.py` | 163 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
 | `models.py` | 348 | Core data model |
@@ -113,7 +114,7 @@ docstring instead, then run the script.
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 143 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
-| `subtitles.py` | 217 | SRT / WebVTT writers |
+| `subtitles.py` | 236 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
 
 ## Command-line tools (`scripts/`)

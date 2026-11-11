@@ -20,6 +20,8 @@ router = APIRouter()
 A = None
 
 COMMON_TARGETS = ("en", "sw", "es", "fr", "de", "pt", "ar", "hi", "zh", "it")
+# A dub into Chinese, German or Spanish is made human-reviewed with a premium voice: the only way it is sold.
+EXTRA_DUB_ADDONS = ["premium_voice", "review_extra"]
 
 
 def register(app_module) -> None:
@@ -48,7 +50,19 @@ def _ranked(codes: list[str], user_id: str) -> list[str]:
     return sorted(codes, key=lambda c: (rank.get(c, 999), c))
 
 
-def _quote(minutes: float, level: str, tier: str, user, subscription, market, source_lang=None) -> dict:
+def _extra_dub_languages(source: str, market) -> tuple[list[tuple[str, str]], str]:
+    """The other dubbing languages the site lists (Chinese, German, Spanish): [(code, name)] and the premium voice they
+    are made with. Empty while they are off, the premium voice is not available, or the price is under its floor."""
+    if not (A._elevenlabs_configured() and A._extra_review_ok(market, "dub")):
+        return [], ""
+    voices = A._premium_voices()
+    if not voices:
+        return [], ""
+    names = A.LANGUAGE_NAMES
+    return [(c, names[c]) for c in sorted(A._review_extra_languages()) if c != source and c in names], voices[0]["id"]
+
+
+def _quote(minutes: float, level: str, tier: str, user, subscription, market, source_lang=None, addons=None) -> dict:
     """What this next step would cost THIS customer, worked out the way create_order will charge it: the plan in force, what is left
     of its included minutes this month (Instant AI minutes, or the included human-reviewed minutes for a person's check), any prepaid
     credit, then the per-minute rate for the rest. Returns the breakdown so the page can show its work."""
@@ -66,8 +80,8 @@ def _quote(minutes: float, level: str, tier: str, user, subscription, market, so
             credits = max(0.0, subscription["wallet_credits"] or 0.0)
         except (KeyError, IndexError):
             credits = 0.0
-    cost = billing.order_cost_usd(minutes, level, plan, included, wallet_credits_available=credits, market=market,
-                                  review_tier=tier, source_lang=source_lang)
+    cost = billing.order_cost_usd(minutes, level, plan, included, addons=addons, wallet_credits_available=credits,
+                                  market=market, review_tier=tier, source_lang=source_lang)
     total = cost["total_usd"]
     covered = total <= 0 and (cost["free_minutes_applied"] > 0 or cost["credits_applied_usd"] > 0)
     # Would a plan the customer is not on make this part of its included minutes? (Said plainly, never as a discount.)
@@ -88,6 +102,12 @@ def _quote(minutes: float, level: str, tier: str, user, subscription, market, so
     }
 
 
+def _alt_quote(minutes: float, name: str, user, subscription, market, source: str) -> dict:
+    """The price of another dubbing language: human-reviewed with a premium voice, as create_order charges it."""
+    q = _quote(minutes, "dub", "human", user, subscription, market, source, addons=EXTRA_DUB_ADDONS)
+    return {"name": name, "quote": q, "usd": q["usd"], "included": q["included"]}
+
+
 def plan_summary(user, subscription) -> dict:
     """The strip at the top of the page: which plan the customer is on and what is left of its included minutes this month."""
     plan = billing.effective_plan(user, subscription)
@@ -104,6 +124,24 @@ def plan_summary(user, subscription) -> dict:
             "credit_usd": round(billing.credits_to_usd(credits), 2)}
 
 
+def _card_languages(order, key: str, new_level: str, tier: str, scope, market):
+    """The languages a card offers, the customer's usual ones first: (ranked languages, other dubbing languages, voice).
+    None when there is nothing to offer, so the card is left out."""
+    source = order["source_lang"]
+    if new_level == "transcribe":
+        return [], [], ""
+    if new_level == "dub" and source in A.AI_ONLY_LANGUAGES:
+        return None
+    if new_level == "translate" and not A._lara_configured():
+        return None
+    names = {c: n for c, n in _languages_for(source, new_level) if not (key == "another" and c == order["target_lang"])}
+    extra, voice_id = _extra_dub_languages(source, market) if new_level == "dub" and tier == "ai" else ([], "")
+    names.update(extra)
+    if not names:
+        return None
+    return [(c, names[c]) for c in _ranked(list(names), scope)], extra, voice_id
+
+
 def suggestions(order, user) -> list[dict]:
     """What this order could become next, each with a price: [{key, title, blurb, level, tier, languages, usd, included, button}]"""
     source = order["source_lang"]
@@ -118,19 +156,17 @@ def suggestions(order, user) -> list[dict]:
     def add(key, title, blurb, new_level, tier, button, icon="translate"):
         if tier == "human" and ai_only_source:
             return                                                  # there is no reviewer for the wider languages
-        langs: list[tuple[str, str]] = []
-        if new_level != "transcribe":
-            if new_level == "dub" and ai_only_source:
-                return
-            if new_level == "translate" and not A._lara_configured():
-                return
-            names = {c: n for c, n in _languages_for(source, new_level) if not (key == "another" and c == order["target_lang"])}
-            if not names:
-                return
-            langs = [(c, names[c]) for c in _ranked(list(names), scope)]
-        q = _quote(minutes, new_level, tier, user, subscription, market, order["source_lang"])
+        picked = _card_languages(order, key, new_level, tier, scope, market)
+        if picked is None:
+            return
+        langs, extra, voice_id = picked
+        q = _quote(minutes, new_level, tier, user, subscription, market, source)
+        alts = {c: _alt_quote(minutes, n, user, subscription, market, source) for c, n in extra}
+        if alts:
+            blurb = blurb.replace("English or Swahili", A._dub_language_list())
         out.append({"key": key, "title": title, "blurb": blurb, "level": new_level, "tier": tier, "languages": langs,
-                    "usd": q["usd"], "included": q["included"], "button": button, "quote": q, "icon": icon})
+                    "usd": q["usd"], "included": q["included"], "button": button, "quote": q, "icon": icon,
+                    "alts": alts, "voice_id": voice_id})
 
     if level == "transcribe":
         add("translate", "Translate it", "Get the transcript in another language.", "translate", "ai", "Translate", "translate")

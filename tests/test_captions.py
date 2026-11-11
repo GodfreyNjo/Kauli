@@ -207,3 +207,33 @@ def test_an_order_made_before_this_gets_its_long_silences_cut_when_the_editor_op
     assert [s.segment_id for s in job.segments if s.segment_id == "g1"] == ["g1"] and job.segments[-1].end_ms == 14000    # rendered audio: left whole
     assert [s.index for s in job.segments] == list(range(len(job.segments)))
     assert env.app._split_long_gaps(job) is False                                          # nothing more to cut the second time
+
+
+# ------------------------------------------------ a sound tag is on screen alone
+def test_a_sound_tag_inside_a_line_of_speech_becomes_a_caption_of_its_own():
+    cues = _cues([_seg(0, 0, 12000, "[MUSIC PLAYING] So today we talk about flight.")], duration=20000)
+    texts = [c[2] for c in cues]
+    assert texts[0] == "[MUSIC PLAYING]" and texts[1].startswith("So today")          # the tag alone, then the words
+    assert all("[" not in t for t in texts[1:])                                          # never together
+    assert cues[0][1] <= cues[1][0]                                                      # never overlapping
+
+
+def test_a_tag_in_the_middle_splits_the_speech_around_it_and_loses_no_word():
+    cues = _cues([_seg(0, 0, 9000, "We arrived late [LAUGHTER] and they laughed.")], duration=12000)
+    assert [c[2] for c in cues] == ["We arrived late", "[LAUGHTER]", "and they laughed."]
+    assert " ".join(c[2] for c in cues) == "We arrived late [LAUGHTER] and they laughed."
+
+
+def test_a_tag_stays_until_the_speech_comes_back_or_another_sound_starts_or_six_seconds_pass():
+    back = _cues([_seg(0, 0, 8000, "[MUSIC PLAYING]"), _seg(1, 3000, 6000, "And we are back.")], duration=20000)
+    assert back[0][2] == "[MUSIC PLAYING]" and back[0][1] <= 3000                       # the speech came back at 3 s
+    other = _cues([_seg(0, 0, 8000, "[MUSIC PLAYING]"), _seg(1, 2500, 8000, "[APPLAUSE]")], duration=20000)
+    assert [c[2] for c in other] == ["[MUSIC PLAYING]", "[APPLAUSE]"] and other[0][1] <= 2500
+    long = _cues([_seg(0, 0, 30000, "[MUSIC PLAYING]")], duration=40000)
+    assert long[0][1] - long[0][0] == 6000                                              # dropped after six seconds
+
+
+def test_a_tag_is_never_closed_early_even_before_a_paragraph_break():
+    after = _seg(1, 9000, 12000, "Next part begins here.", para_start_target=True)
+    cues = _cues([_seg(0, 0, 1500, "[MUSIC PLAYING]"), after], duration=13000)
+    assert cues[0][1] - cues[0][0] == 6000

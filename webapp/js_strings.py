@@ -17,7 +17,7 @@ from . import page_translate
 
 _STATIC = Path(__file__).parent / "static"
 _FILES = ("client_wizard.js", "assistant.js", "hear_demo.js", "toast.js", "order_window.js", "recorder.js",
-          "order_follow.js")
+          "order_follow.js", "caption_styles.js")
 _STRING = r'"((?:[^"\\\n]|\\.)*)"'
 _CALL = re.compile(r"\b(?:kT|kauliT)\(\s*" + _STRING)
 _cache: list[str] | None = None

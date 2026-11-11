@@ -18,7 +18,16 @@ from xml.sax.saxutils import escape
 from .screen_text import is_top
 from .subtitles import build_cues
 
-STYLES = {"classic": "Classic", "social": "Social: words light up as they are spoken", "box": "Bold on a dark box"}
+STYLES = {"default": "Default", "minimal": "Minimal", "highlight": "Highlight", "underline": "Underlined", "shadow": "Shadow",
+          "social": "Social: words light up as they are spoken", "classic": "Classic", "box": "Bold on a dark box"}
+PICKER = ("default", "minimal", "highlight", "underline", "shadow", "social")      # what a customer chooses from
+DESCRIPTIONS = {"default": "Dark background, white text.", "minimal": "Clean and simple.", "highlight": "Yellow background, black text.",
+                "underline": "Underlined text style.", "shadow": "Text with shadow.", "social": "Each word lights up as it is spoken."}
+
+
+def picker() -> list[tuple[str, str, str]]:
+    """The looks a customer can choose from, in order: [(key, name, one-line description)]."""
+    return [(k, STYLES[k].split(":")[0], DESCRIPTIONS[k]) for k in PICKER]
 
 
 def _clock(ms: int, sep: str = ".") -> str:
@@ -87,34 +96,58 @@ def _karaoke(text: str, duration_ms: int) -> str:
     return "\\N".join(out)
 
 
-def to_ass(job, style: str = "classic", source: bool = False, width: int = 1280, height: int = 720) -> str:
-    style = style if style in STYLES else "classic"
+_WHITE, _BLACK = "&H00FFFFFF", "&H00000000"
+
+
+def _look(size, **kw):
+    """One caption look: text size (share of the picture height), colours (ASS &HAABBGGRR), a box (border 3) or an
+    outline (border 1), a shadow, and how high above the bottom edge it sits."""
+    look = dict(primary=_WHITE, outline=_BLACK, back=_BLACK, bold=0, border=1, outline_w=0.004, shadow=0, margin_v=0.07,
+                underline=0, size=size)
+    look.update(kw)
+    look.setdefault("secondary", look["primary"])
+    return look
+
+
+_DARK, _YELLOW = "&H40000000", "&H0000D6FF"
+_LOOKS = {
+    "classic": _look(0.055, back="&H80000000", shadow=1),
+    "social": _look(0.075, primary="&H0000E5FF", secondary=_WHITE, bold=-1, outline_w=0.011, margin_v=0.16),
+    "box": _look(0.06, bold=-1, outline="&H30000000", back="&H30000000", border=3, outline_w=0.014, margin_v=0.08),
+    "default": _look(0.055, outline=_DARK, back=_DARK, border=3, outline_w=0.012),    # white words on a dark box
+    "minimal": _look(0.05),                                                           # clean white words, thin outline
+    "highlight": _look(0.055, primary=_BLACK, outline=_YELLOW, back=_YELLOW, bold=-1, border=3, outline_w=0.012,
+                       margin_v=0.08),                                                # black words on yellow
+    "underline": _look(0.055, outline_w=0.005, underline=-1),                         # white underlined words
+    "shadow": _look(0.058, bold=-1, back="&HA0000000", outline_w=0.0015, shadow=4),   # white words, a soft drop shadow
+}
+
+
+def _style_row(name, look, size, h, align, side, margin_v) -> str:
+    colours = f"{look['primary']},{look['secondary']},{look['outline']},{look['back']}"
+    outline = max(round(h * look["outline_w"], 1), 0.5)
+    return (f"Style: {name},Arial,{size},{colours},{look['bold']},0,{look['underline']},0,100,100,0,0,"
+            f"{look['border']},{outline},{look['shadow']},{align},{side},{side},{margin_v},1\n")
+
+
+def to_ass(job, style: str = "default", source: bool = False, width: int = 1280, height: int = 720) -> str:
+    style = style if style in STYLES else "default"
     w, h = max(int(width), 2), max(int(height), 2)
     portrait = h > w
     base = min(w, h) if portrait else h                      # size the text by the short side so a vertical video is not tiny
     side = round(w * 0.06)
-    look = {
-        "classic": dict(size=0.055, bold=0, primary="&H00FFFFFF", secondary="&H00FFFFFF", outline="&H00000000", back="&H80000000",
-                        border=1, outline_w=0.004, shadow=1, margin_v=0.07),
-        "social": dict(size=0.075, bold=-1, primary="&H0000E5FF", secondary="&H00FFFFFF", outline="&H00000000", back="&H00000000",
-                       border=1, outline_w=0.011, shadow=0, margin_v=0.16),
-        "box": dict(size=0.06, bold=-1, primary="&H00FFFFFF", secondary="&H00FFFFFF", outline="&H30000000", back="&H30000000",
-                    border=3, outline_w=0.014, shadow=0, margin_v=0.08),
-    }[style]
+    look = _LOOKS[style]
     size = max(round(base * look["size"]), 10)
+    top = getattr(job, "top_ranges", None)
     head = (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {w}\nPlayResY: {h}\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n"
         "[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, "
         "StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Default,Arial,{size},{look['primary']},{look['secondary']},{look['outline']},{look['back']},{look['bold']},0,0,0,"
-        f"100,100,0,0,{look['border']},{max(round(h * look['outline_w'], 1), 0.5)},{look['shadow']},2,{side},{side},{round(h * look['margin_v'])},1\n"
-        + (
-            # the same look at the top of the picture, for the moments the video has its own text or a graphic at the bottom
-            f"Style: Top,Arial,{size},{look['primary']},{look['secondary']},{look['outline']},{look['back']},{look['bold']},0,0,0,"
-            f"100,100,0,0,{look['border']},{max(round(h * look['outline_w'], 1), 0.5)},{look['shadow']},8,{side},{side},{round(h * 0.05)},1\n"
-            if getattr(job, "top_ranges", None) else "")
+        + _style_row("Default", look, size, h, 2, side, round(h * look["margin_v"]))
+        # the same look at the top of the picture, for the moments the video has its own text or a graphic at the bottom
+        + (_style_row("Top", look, size, h, 8, side, round(h * 0.05)) if top else "")
         + "\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     lines = []
