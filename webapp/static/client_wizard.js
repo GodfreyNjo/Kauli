@@ -1075,6 +1075,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (!step1Valid()) return;                      // a file or a link first (the order window has no Next button to check it)
+      rememberChoices(form);
       const youtubeActive = $('#source-switch [data-source="youtube"]').classList.contains("active");
       const usingFile = fileQueue.length > 0 && !youtubeActive;
       const formData = new FormData(form);
@@ -1163,6 +1165,41 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     });
   }
 
+  // What they chose is kept in one cookie on this device (webapp/order_memory.py explains it): clearing cookies, or "reset to the
+  // defaults" below, puts every choice back. Not written when "Necessary only" was chosen in the cookie notice.
+  const prefsName = (form) => form.dataset.prefsCookie || "kauli_prefs";
+  function readPrefs(form) {
+    const start = prefsName(form) + "=";
+    const part = document.cookie.split("; ").find((c) => c.indexOf(start) === 0);
+    if (!part) return {};
+    try {
+      const data = JSON.parse(decodeURIComponent(part.slice(start.length)));
+      return data && data.o === form.dataset.prefsOwner ? data : {};
+    } catch (e) { return {}; }
+  }
+  function writePrefs(form, value, seconds) {
+    document.cookie = prefsName(form) + "=" + (value ? encodeURIComponent(JSON.stringify(value)) : "") + "; Max-Age=" + seconds +
+      "; Path=/account; SameSite=Lax" + (window.location.protocol === "https:" ? "; Secure" : "");
+  }
+  function cookiesDeclined() {
+    try { return window.localStorage.getItem("kauli_cookie_consent") === "declined"; } catch (e) { return false; }
+  }
+  function rememberChoices(form) {
+    if (!form.dataset.prefsOwner || cookiesDeclined()) return;
+    const value = (name) => { const el = form.querySelector('[name="' + name + '"]'); return el ? el.value : ""; };
+    const checked = (name) => { const el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ""; };
+    const tier = checked("review_tier") === "ai" ? "ai" : "human";      // Studio counts as human-reviewed
+    const history = (Array.isArray(readPrefs(form).h) ? readPrefs(form).h : []).concat(tier).slice(-2);
+    writePrefs(form, {
+      o: form.dataset.prefsOwner, s: value("source_lang"), t: value("target_lang"), v: checked("service_level"), h: history,
+      sp: form.querySelector('input[name="instr_speaker_ids"]:checked') ? 1 : 0, vb: checked("instr_verbatim_level"),
+    }, 31536000);
+  }
+  function bindPrefsReset(form) {
+    const button = $("#prefs-reset");
+    if (button) button.addEventListener("click", () => { writePrefs(form, null, 0); window.location.reload(); });
+  }
+
   function bindStartOver() {
     const button = $("#ow-start-over");
     if (!button) return;
@@ -1177,6 +1214,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
   function init() {
     if (!$("#order-form")) return;
     bindStartOver();
+    bindPrefsReset($("#order-form"));
     bindWizardNav();
     bindSourceSwitch();
     bindDropzone();

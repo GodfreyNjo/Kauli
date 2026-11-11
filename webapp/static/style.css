@@ -8970,3 +8970,6 @@ button.od-dl { border: 0; font: inherit; cursor: pointer; }
 .unlock-plans > .btn { margin-top: auto; }
 @media (max-width: 640px) { .unlock-options { grid-template-columns: 1fr; } .unlock-panel { padding: 22px 16px 18px; } }
 html[data-theme="dark"] .teaser-unlock { background: rgba(8, 120, 200, 0.18); color: #8fd0ff; border-color: #3aa3e6; }
+
+/* "reset to the defaults" inside the note that says the choices were filled in from the cookie */
+.lang-reset { padding: 0; border: 0; background: none; color: var(--brand-blue); font: inherit; text-decoration: underline; cursor: pointer; }

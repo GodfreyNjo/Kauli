@@ -97,7 +97,7 @@
        data-premium-asr-rate="{{ addons['premium_asr']['rate_per_min'] if 'premium_asr' in addons else 0 }}"
        data-rush-pct="{{ rush_surcharge_pct }}"></div>
 
-  <form method="post" action="/account/orders" enctype="multipart/form-data" class="order-form" id="order-form">
+  <form method="post" action="/account/orders" enctype="multipart/form-data" class="order-form" id="order-form" data-prefs-owner="{{ prefs_owner(user) }}" data-prefs-cookie="{{ prefs_cookie }}">
     <input type="hidden" name="idempotency_key" id="idempotency-key-field">
 
     <div class="wizard-pane" data-pane="1">
@@ -198,7 +198,7 @@
         </section>
       </div>
 
-      {% if languages_learned %}<p class="lang-learned" id="lang-learned"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Languages are set to the ones you usually order. Change them any time.</p>{% endif %}
+      {% if languages_learned %}<p class="lang-learned" id="lang-learned"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Your choices from last time are filled in. Change them any time, <button type="button" class="lang-reset" id="prefs-reset">reset to the defaults</button>, or clear your cookies.</p>{% endif %}
       <h3 class="mk-sub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Languages</h3>
       <div class="row mk-lang">
         <label>From

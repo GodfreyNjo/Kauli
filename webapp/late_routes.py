@@ -9,12 +9,13 @@ Order matters because FastAPI uses the first route that matches:
   4. blog_links          template helpers that drop links to unpublished articles
   5. video_links         the template helper that says whether a link is one of the video sites we fetch
   6. plan_rates          the template helper for the "from $0.008 a minute" figure
+  7. order_memory        the template helpers for the cookie that remembers the last order's choices
 """
 from __future__ import annotations
 
-from . import account_security, blog_links, diagnostics_routes, legacy_paths, plan_rates, video_links
+from . import account_security, blog_links, diagnostics_routes, legacy_paths, order_memory, plan_rates, video_links
 
-IN_ORDER = (diagnostics_routes, legacy_paths, account_security, blog_links, video_links, plan_rates)
+IN_ORDER = (diagnostics_routes, legacy_paths, account_security, blog_links, video_links, plan_rates, order_memory)
 
 
 def register(app_module) -> None:

@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12437 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12432 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1046 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -27,7 +27,7 @@ docstring instead, then run the script.
 | `cloud_import.py` | 266 | Import a recording straight from Google Drive, OneDrive or Dropbox |
 | `cloud_links.py` | 94 | Turn a share link from Google Drive, OneDrive or Dropbox into an address the server can download |
 | `connections.py` | 633 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
-| `db.py` | 5755 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
+| `db.py` | 5733 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 174 | Diagnostics: find out quickly what went wrong, and where |
@@ -41,7 +41,7 @@ docstring instead, then run the script.
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `js_strings.py` | 67 | The words the page's scripts show, in the reader's language |
-| `late_routes.py` | 22 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
+| `late_routes.py` | 23 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
 | `lifecycle.py` | 421 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
@@ -59,6 +59,7 @@ docstring instead, then run the script.
 | `notion_export.py` | 141 | Send a finished transcript to a customer's own Notion workspace |
 | `onboarding.py` | 195 | Getting a new customer's first order ready with as little friction as possible, while keeping the platform safe |
 | `order_ai_assist.py` | 164 | AI summary and Q&A for a client's own delivered order - a real Claude call grounded in that order's own final, human-reviewed transcript text, not a feature "pulled from Transkriptor": Transkriptor's ... |
+| `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
 | `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
 | `plan_rates.py` | 36 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |

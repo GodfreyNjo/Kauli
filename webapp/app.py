@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from . import web_security  # noqa: E402
-from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links  # noqa: E402
+from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory  # noqa: E402
 from kauli import caption_formats, timing  # noqa: E402
 from kauli.models import Job, Segment, Word, apply_speaker_paragraphs, label_speakers, split_off_speaker_tag  # noqa: E402
 from kauli.mixer import build_timeline, write_wav_mono, extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
@@ -5797,22 +5797,17 @@ def client_dashboard(request: Request, reorder_youtube_url: str | None = None, r
         reorder_form_values["source_lang"] = user["default_source_lang"]
     if user["default_target_lang"]:
         reorder_form_values["target_lang"] = user["default_target_lang"]
-    # Nothing chosen in Settings: learn it from the languages this client keeps ordering, so a repeat client
-    # lands on their usual pair instead of the site default. Only ever a starting point they can change.
-    languages_learned = False
-    if not user["default_source_lang"] and not user["default_target_lang"]:
-        usual = db.usual_languages(user["client_scope_id"])
-        if usual and usual[0] in LANGUAGE_NAMES:
-            reorder_form_values["source_lang"] = usual[0]
-            if usual[1]:
-                reorder_form_values["target_lang"] = usual[1]
-            languages_learned = True
     if user["default_service_level"]:
         reorder_form_values["service_level"] = user["default_service_level"]
     if user["default_rush"]:
         reorder_form_values["rush"] = "1"
     if user["default_addon_video"]:
         reorder_form_values["addon_video_deliverables"] = "1"
+    # What they chose on their last order comes from a cookie (see order_memory): Settings above wins, and clearing cookies resets it.
+    remembered = {k: v for k, v in order_memory.read(request, user, LANGUAGE_NAMES, billing.SERVICE_LEVELS).items()
+                  if k not in reorder_form_values}
+    reorder_form_values.update(remembered)
+    languages_learned = bool(remembered)
     if reorder_youtube_url:
         reorder_form_values["youtube_url"] = reorder_youtube_url
         reorder_form_values["source_lang"] = reorder_source_lang or "sw"
