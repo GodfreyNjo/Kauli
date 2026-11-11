@@ -13,7 +13,8 @@ from webapp import billing, transcript_export  # noqa: E402
 from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES, TranskriptorASR  # noqa: E402
 
 
-def test_approved_price_card():
+def test_approved_price_card(monkeypatch):
+    monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")                 # the standard price card
     assert billing.rate_for("transcribe", "intl", "ai") == 0.12
     assert billing.rate_for("translate", "intl", "ai") == 0.30
     assert billing.rate_for("dub", "intl", "ai") == 0.80
@@ -23,14 +24,16 @@ def test_approved_price_card():
     assert billing.rate_for("dub", "ea", "human") == 1.20
 
 
-def test_legacy_accounts_keep_old_human_rates_and_get_the_universal_ai_rates():
+def test_legacy_accounts_keep_old_human_rates_and_get_the_universal_ai_rates(monkeypatch):
+    monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")                 # the standard price card
     for sl, old in (("transcribe", 0.40), ("translate", 0.90), ("dub", 1.50)):
         assert billing.rate_for(sl, "legacy", "human") == old
         assert billing.rate_for(sl, None, "human") == old
         assert billing.rate_for(sl, "legacy", "ai") == billing.AI_PRICES[sl]
 
 
-def test_instant_ai_is_one_price_everywhere_and_only_human_review_has_a_lower_card():
+def test_instant_ai_is_one_price_everywhere_and_only_human_review_has_a_lower_card(monkeypatch):
+    monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")                 # the standard price card
     for sl in billing.SERVICE_LEVELS:
         assert {billing.rate_for(sl, m, "ai") for m in ("intl", "ea", "legacy", None)} == {billing.AI_PRICES[sl]}
         assert billing.rate_for(sl, "ea", "human") < billing.rate_for(sl, "intl", "human")
@@ -59,7 +62,8 @@ def test_instant_ai_every_ai_price_is_far_below_human():
             assert billing.rate_for(sl, market, "ai") < billing.rate_for(sl, market, "human")
 
 
-def test_order_cost_uses_market_and_tier_and_records_them():
+def test_order_cost_uses_market_and_tier_and_records_them(monkeypatch):
+    monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")                 # the standard price card
     c = billing.order_cost_usd(10, "transcribe", "free", 0.0, market="intl", review_tier="ai")
     assert c["rate_per_min"] == 0.12 and c["total_usd"] == 1.20
     assert c["market"] == "intl" and c["review_tier"] == "ai"
