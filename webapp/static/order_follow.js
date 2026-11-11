@@ -70,7 +70,7 @@
         try { if (payWin && !payWin.closed) payWin.close(); } catch (e) { /* it is the other window's to close */ }
       }
       var head = paid ? base.concat([{ label: kT("Payment received"), state: "done" }]) : base;
-      paint(head.concat(state.steps || []), state.pct || 5, state.title || kT("Your order is being processed"), state.sub || "");
+      paint(head.concat(state.steps || []), state.pct || 5, kT("Your file is being set up"), "");     // the same words all the way, with no explanation
     }
 
     function tick() {

@@ -9438,3 +9438,98 @@ html[data-theme="dark"] #new-project.ow-open #hr-options[open] > .hr-body, html[
 .bl2-rates .usage-rates-table { width: 100%; }
 @media (max-width: 1100px) { .bl2-grid { grid-template-columns: minmax(0, 1fr); } .bl2-plan-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) { .bl2-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bl2-two { grid-template-columns: 1fr; } }
+
+/* The order form is two columns: Files and Options. The review column (the summary table, the project folder and the order summary)
+   is gone from the screen; the price is shown on the "Review and pay" page, before anything is charged. Its markup stays in the page
+   only because the form's script writes to it. */
+#new-project.ow-open .wizard-pane[data-pane="3"], #new-project.ow-open .wizard-pane[data-pane="2"] .pricing-summary { display: none !important; }
+#new-project.ow-open .order-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+#new-project.ow-open .wizard-pane[data-pane="1"] { grid-column: 1; grid-row: 1; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { grid-column: 2; grid-row: 1; }
+#new-project.ow-open.ow-wide .ow-panel { width: min(1120px, 100%); }
+@media (max-width: 899px) {
+  #new-project.ow-open .order-form { grid-template-columns: minmax(0, 1fr); }
+  #new-project.ow-open .wizard-pane[data-pane="1"], #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { grid-column: 1; grid-row: auto; }
+}
+
+/* The order window as two panels, like Transkriptor's: the files on the left (a drop zone with the formats and "Browse files"), the options
+   in the lighter panel on the right. The title sits inside each panel; the footer carries the free-minutes note and Submit. */
+.up-title { display: none; }
+#new-project.ow-open .ow-titles, #new-project.ow-open .ow-sub, #new-project.ow-open #wizard-steps { display: none; }
+#new-project.ow-open .ow-main { padding: 0; }
+#new-project.ow-open .order-form { gap: 0; align-items: stretch; }
+#new-project.ow-open .wizard-pane[data-pane="1"] > .wizard-pane-title { display: none !important; }
+#new-project.ow-open .up-title { display: block; margin: 0 0 22px; text-align: center; font-size: 1.2rem; font-weight: 800; letter-spacing: -0.01em; }
+#new-project.ow-open .wizard-pane[data-pane="1"] { padding: 40px 36px 20px; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { padding: 40px 36px 20px; background: #eef3fb; border-left: 1px solid var(--border-subtle, #dbe4f0); }
+html[data-theme="dark"] #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { background: rgba(255, 255, 255, 0.04); }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title { justify-content: center; margin: 0 0 22px; font-size: 1.2rem; font-weight: 800; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title::before, #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title::after { display: none; }
+#new-project.ow-open .dropzone { min-height: 380px; gap: 10px; padding: 24px; border: 1.5px dashed var(--brand-blue, #1769d3); border-radius: 14px; background: transparent; }
+#new-project.ow-open .dropzone:hover, #new-project.ow-open .dropzone:focus-visible { background: rgba(37, 99, 235, 0.05); }
+#new-project.ow-open .src-card .dropzone-icon, #new-project.ow-open .dropzone-icon { display: block; width: 92px; height: 92px; margin: 0 0 6px; color: var(--brand-blue, #1769d3); }
+#new-project.ow-open .dropzone-text { margin: 0; font-size: 1.1rem; font-weight: 700; }
+.dropzone-formats, .dropzone-or { display: none; }
+#new-project.ow-open .dropzone-formats { display: block; max-width: 440px; margin: 0; font-size: 0.8rem; line-height: 1.5; text-align: center; color: var(--muted); }
+#new-project.ow-open .dropzone-or { display: block; font-weight: 700; }
+#new-project.ow-open .dropzone.has-file .dropzone-formats, #new-project.ow-open .dropzone.has-file .dropzone-or { display: none; }
+#new-project.ow-open .dropzone .mk-choose { min-width: 250px; min-height: 52px; padding: 0 28px; border-radius: 10px; font-size: 1.05rem; font-weight: 700; background: var(--brand-blue, #1769d3); border-color: var(--brand-blue, #1769d3); color: #fff; }
+#new-project.ow-open .src-chips { display: none; }
+#new-project.ow-open .mk-limits { justify-content: center; margin: 10px 0 0; }
+#new-project.ow-open .wizard-actions { margin: 0; padding: 12px 28px 14px; border-top: 1px solid var(--border-subtle, #dbe4f0); }
+@media (max-height: 780px) {
+  #new-project.ow-open .wizard-pane[data-pane="1"], #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { padding: 24px 28px 14px; }
+  #new-project.ow-open .dropzone { min-height: 300px; }
+  #new-project.ow-open .dropzone-icon { width: 72px; height: 72px; }
+  #new-project.ow-open .up-title, #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title { margin-bottom: 14px; }
+}
+@media (max-height: 680px) { #new-project.ow-open .dropzone { min-height: 230px; } #new-project.ow-open .dropzone-icon { width: 56px; height: 56px; } }
+@media (max-width: 899px) { #new-project.ow-open .wizard-pane[data-pane="1"], #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { padding: 22px 18px 12px; border-left: 0; } }
+.wup-sub:empty { display: none; }
+
+/* The options as rows that open one at a time: the title, the one-line answer, and the choices when opened. */
+#new-project.ow-open .ow-sec { margin: 0 0 8px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 12px; background: var(--surface, #fff); }
+#new-project.ow-open .ow-sec[open] { border-color: var(--brand-blue, #1769d3); }
+#new-project.ow-open .ow-sec > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; cursor: pointer; list-style: none; }
+#new-project.ow-open .ow-sec > summary::-webkit-details-marker { display: none; }
+#new-project.ow-open .ow-sec > summary::after { content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin: -3px 2px 0 6px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform 0.15s; }
+#new-project.ow-open .ow-sec[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+#new-project.ow-open .ow-sec-t { font-weight: 700; font-size: 0.95rem; }
+#new-project.ow-open .ow-sec-v { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--brand-blue, #1769d3); font-weight: 600; font-size: 0.88rem; }
+#new-project.ow-open .ow-sec > :not(summary) { margin-left: 14px; margin-right: 14px; }
+#new-project.ow-open .ow-sec > :last-child { margin-bottom: 14px; }
+#new-project.ow-open .ow-sec > fieldset > legend, #new-project.ow-open .ow-sec .mk-sub { display: none; }
+#new-project.ow-open .ow-sec > fieldset { margin-top: 0; margin-bottom: 0; }
+/* the two folds that were already there look the same */
+#new-project.ow-open #hr-options > summary, #new-project.ow-open #extras > summary { padding: 13px 16px; border-radius: 12px; font-weight: 700; font-size: 0.95rem; color: var(--heading-ink, #0b1b33); }
+@media (max-width: 899px) {
+  #new-project.ow-open .dropzone { min-height: 210px; padding: 16px; }
+  #new-project.ow-open .dropzone-icon { width: 56px; height: 56px; }
+  #new-project.ow-open .wizard-pane[data-pane="1"] { padding-bottom: 6px; }
+}
+
+/* narrow windows (the page beside another window, a tablet): the same two panels, one above the other, short enough to never scroll */
+@media (max-width: 899px) {
+  #new-project.ow-open .up-title { margin-bottom: 12px; font-size: 1.05rem; }
+  #new-project.ow-open .dropzone { min-height: 150px; gap: 6px; padding: 12px; }
+  #new-project.ow-open .dropzone-icon { width: 44px; height: 44px; }
+  #new-project.ow-open .dropzone-formats, #new-project.ow-open .dropzone-or, #new-project.ow-open .mk-limits { display: none; }
+  #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title { display: none !important; }
+  #new-project.ow-open .wizard-pane[data-pane="1"] { padding: 18px 18px 4px; }
+  #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { padding: 10px 18px 8px; }
+  #new-project.ow-open .ow-sec > summary, #new-project.ow-open #hr-options > summary, #new-project.ow-open #extras > summary { padding: 11px 14px; }
+  #new-project.ow-open .wizard-actions { padding: 10px 18px 12px; }
+}
+
+/* an open row floats over the page as a dropdown (with a little scroll of its own), so opening one never makes the window taller */
+#new-project.ow-open .ow-sec { position: relative; }
+#new-project.ow-open .ow-sec[open] > :not(summary) {
+  position: absolute; z-index: 6; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 12px; max-height: min(320px, 42vh); overflow-y: auto;
+  border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 14px; background: var(--surface, #fff); box-shadow: 0 22px 44px -18px rgba(8, 40, 72, 0.4);
+}
+html[data-theme="dark"] #new-project.ow-open .ow-sec[open] > :not(summary) { background: #121e33; }
+@media (max-width: 899px) {                                  /* stacked panels: the drop-downs start lower, so they are shorter and stay inside the window */
+  #new-project.ow-open .ow-sec[open] > :not(summary), #new-project.ow-open #hr-options[open] > .hr-body, #new-project.ow-open #extras[open] > .extras-body { max-height: min(300px, max(140px, calc(100vh - 520px))); }
+}
+#new-project.ow-open #kp-restore { margin: 0; padding: 5px 18px; font-size: 0.8rem; line-height: 1.3; }
+@media (max-width: 899px) { #new-project.ow-open .wizard-pane[data-pane="1"] { padding-top: 12px; } }

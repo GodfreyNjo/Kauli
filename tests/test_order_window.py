@@ -200,7 +200,8 @@ def test_the_service_cards_carry_no_prices_and_the_progress_has_its_own_window(e
     assert "tier-price" not in cards and "/min" not in cards and "Transcription + Translation" in cards
     window = page.split('id="wizard-upload-progress"')[1][:300]
     assert 'class="wizard-upload-progress wup"' in page and 'role="dialog"' in window
-    assert "Your order is being set up" in page and 'id="wup-close"' in page
+    assert "Your file is being set up" in page and 'id="wup-close"' in page
+    assert "We are getting your file ready" not in page                          # no explanation under it
     js = (Path(__file__).parent.parent / "webapp" / "static" / "client_wizard.js").read_text(encoding="utf-8")
     assert '.wup-window' in js and 'progressWrap.hidden = true' in js
 
@@ -237,7 +238,7 @@ def test_the_order_window_is_three_columns_on_one_screen_with_the_extras_in_drop
     assert pane2.index('id="tier-fieldset"') < pane2.index("mk-lang") < pane2.index('id="extras"')
     pane1 = page.split('data-pane="1"', 1)[1].split('data-pane="2"', 1)[0]
     assert "mk-lang" not in pane1 and "source-lang-select" not in pane1
-    assert 'class="hr-body"' in page and "Secure payment after submission." in page
+    assert 'class="hr-body"' in page and "Secure payment after submission." not in page   # the review column is gone
     assert 'class="od-more ow-notes"' in page
     for rule in ("grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr)",
                  '#new-project.ow-open .wizard-pane[data-pane="3"] { grid-column: 3; grid-row: 1; }',
@@ -269,3 +270,31 @@ def test_a_refused_microphone_shows_the_help_a_stopped_take_shows_saving_and_the
     assert '"kauli-rec-leave"' in RECORDER and '"kauli-rec-leave"' in WINDOW
     assert "echoCancellation: on(" in RECORDER and "noiseSuppression: on(" in RECORDER
     assert "autoGainControl: on(" in RECORDER
+
+
+def test_the_review_column_is_gone_from_the_order_form_and_the_window_is_two_columns(env):
+    page = env.client.get("/account").text
+    assert "Project / folder" not in page and "Optional details" not in page          # nothing of it is asked
+    hidden = ("#new-project.ow-open .wizard-pane[data-pane=\"3\"], "
+              "#new-project.ow-open .wizard-pane[data-pane=\"2\"] .pricing-summary")
+    for rule in (hidden,
+                 "{ display: none !important; }",
+                 "#new-project.ow-open .order-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }",
+                 "#new-project.ow-open.ow-wide .ow-panel { width: min(1120px, 100%);"):
+        assert rule in CSS, rule
+
+
+def test_the_options_are_rows_that_open_one_at_a_time_as_dropdowns_and_the_drop_zone_is_like_a_two_panel_window(env):
+    page = env.client.get("/account").text
+    for sec, title in (("sec-delivery", "Delivery speed"), ("sec-service", "Service"), ("sec-lang", "Languages")):
+        assert f'<details class="ow-sec" name="ow-acc" id="{sec}">' in page, sec
+        assert f'<span class="ow-sec-t">{title}</span><span class="ow-sec-v" id="{sec}-v">' in page, sec
+    assert page.index('id="sec-delivery"') < page.index('id="review-tier-fieldset"') < page.index('id="sec-service"')
+    assert page.index('id="sec-lang"') < page.index("source-lang-select") < page.index('id="extras"')
+    assert "Transcribe Audio or Video File" in page and "Drag and drop files here" in page
+    assert "Browse files" in page and "or</span>" in page
+    assert "MP3, WAV, M4A, MP4, MOV, MKV, FLAC, OGG, OPUS, WEBM, AAC, WMA, AVI" in page
+    assert "/static/order_sections.js" in page
+    script = (STATIC / "order_sections.js").read_text(encoding="utf-8")
+    assert "other.open = false" in script and "sec-delivery-v" in script and "\u2192" in script
+    assert "#new-project.ow-open .ow-sec[open] > :not(summary) {" in CSS and "position: absolute; z-index: 6;" in CSS
