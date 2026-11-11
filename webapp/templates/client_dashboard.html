@@ -34,6 +34,7 @@
     <h2 class="ow-title" data-for="record">Record &amp; Process</h2>
     <h2 class="ow-title" data-for="cloud">Process from Cloud</h2>
   </div>
+  <p class="ow-sub">Audio or video &middot; AI or human review</p>
   <div class="mk-title">
     <span class="mk-title-ic">{{ ico('video', 30) }}</span>
     <div><h2 class="wizard-title">Start a new project</h2>
@@ -69,15 +70,15 @@
 
   <div class="wizard-steps" id="wizard-steps">
     <div class="wizard-step active" data-step="1">
-      <span class="wizard-step-num">1</span><span class="wizard-step-label">Upload Media</span>
+      <span class="wizard-step-num">1</span><span class="wizard-step-label">Upload</span>
     </div>
     <div class="wizard-step-line"></div>
     <div class="wizard-step" data-step="2">
-      <span class="wizard-step-num">2</span><span class="wizard-step-label">Choose Service</span>
+      <span class="wizard-step-num">2</span><span class="wizard-step-label">Options</span>
     </div>
     <div class="wizard-step-line"></div>
     <div class="wizard-step" data-step="3">
-      <span class="wizard-step-num">3</span><span class="wizard-step-label">Review &amp; Submit</span>
+      <span class="wizard-step-num">3</span><span class="wizard-step-label">Review</span>
     </div>
   </div>
 
@@ -101,7 +102,7 @@
     <input type="hidden" name="idempotency_key" id="idempotency-key-field">
 
     <div class="wizard-pane" data-pane="1">
-      <h2 class="wizard-pane-title">Add your media</h2>
+      <h2 class="wizard-pane-title">Files</h2>
       {# The two buttons stay (the wizard script reads them to know the chosen source) but the cards below are the
          real controls: picking a file or typing a link makes that card the source. #}
       <div class="step-switch" id="source-switch" hidden>
@@ -381,13 +382,14 @@
     </div>
 
     <div class="wizard-pane" data-pane="3" hidden>
-      <h2 class="wizard-pane-title">Review order</h2>
+      <h2 class="wizard-pane-title">Review</h2>
       <div class="review-card" id="review-card" aria-live="polite">
         <div class="rv-wrap">
           <dl class="review-list">
             <div><dt>File</dt><dd><span class="rv-type" id="rv-type" hidden></span><span id="rv-file">-</span></dd></div>
             <div><dt>Languages</dt><dd id="rv-langs">-</dd></div>
             <div><dt>Service</dt><dd id="rv-service">-</dd></div>
+            <div><dt>Delivery</dt><dd id="rv-delivery">-</dd></div>
           </dl>
           <div class="rv-estimate">
             <h4><span class="mk-sum-ic" aria-hidden="true">&#9638;</span> Estimate</h4>
@@ -417,6 +419,8 @@
       </label>
       <p class="muted" style="margin-top:-8px;">Optional. Groups related orders and adds a filter to your list.</p>
 
+      <details class="ow-more"{% if form_values.get('instr_speaker_ids') or form_values.get('instr_verbatim_level', 'clean_read') != 'clean_read' %} open{% endif %}>
+      <summary>More options (optional)</summary>
       <label class="checkbox" id="speaker-label-field">
         <input type="checkbox" name="instr_speaker_ids" value="1" {% if form_values.get('instr_speaker_ids') %}checked{% endif %}>
         Label speakers in the transcript (e.g. "NARRATOR:", "SPEAKER 1:")
@@ -488,6 +492,7 @@
           </label>
           <p class="muted" style="margin-top:-8px;">If the file mixes languages, say where, so the editor expects the switch.</p>
         </div>
+      </details>
       </details>
     </div>
 

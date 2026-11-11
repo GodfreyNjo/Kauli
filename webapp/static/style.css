@@ -8973,3 +8973,77 @@ html[data-theme="dark"] .teaser-unlock { background: rgba(8, 120, 200, 0.18); co
 
 /* "reset to the defaults" inside the note that says the choices were filled in from the cookie */
 .lang-reset { padding: 0; border: 0; background: none; color: var(--brand-blue); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ---- the order window as ONE screen (one window instead of three steps) --------------------------------------------------
+   Files on the left; delivery speed, service and extras on the right; below them the review and the order summary; one footer with
+   Submit. The three panes of the form keep working as separate steps for a browser without scripts: here they are laid out together
+   (client_wizard.js shows every pane, and turns the steps into a progress strip). */
+.ow-sub { display: none; }
+#new-project.ow-open .ow-panel { width: min(1000px, 100%); }
+#new-project.ow-open .ow-titles { margin: 4px 0 2px; padding-right: 40px; text-align: left; }
+#new-project.ow-open .ow-sub { display: block; margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; }
+#new-project.ow-open #wizard-steps { margin: 0 0 16px; }
+
+#new-project.ow-open .order-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; align-items: start; }
+#new-project.ow-open .wizard-pane[data-pane="1"] { display: block !important; grid-column: 1; grid-row: 1; min-width: 0; }
+#new-project.ow-open .wizard-pane[data-pane="2"], #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid { display: contents !important; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { grid-column: 2; grid-row: 1; min-width: 0; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .pricing-summary { grid-column: 2; grid-row: 2; min-width: 0; margin: 0; }
+#new-project.ow-open .wizard-pane[data-pane="3"] { display: block !important; grid-column: 1; grid-row: 2; min-width: 0; }
+#new-project.ow-open .order-form > .wizard-upload-progress, #new-project.ow-open .order-form > .wizard-actions,
+#new-project.ow-open .order-form > .exit-prompt { grid-column: 1 / -1; }
+
+/* section headings: "Files" and "Review" are the panes' own titles; the others are the fieldsets' legends */
+#new-project.ow-open .wizard-pane[data-pane="1"] > .wizard-pane-title, #new-project.ow-open .wizard-pane[data-pane="3"] > .wizard-pane-title {
+  display: block; margin: 0 0 10px; font-size: 1.05rem;
+}
+#new-project.ow-open .wizard-pane[data-pane="2"] > .wizard-pane-title { display: none; }
+#new-project.ow-open .tiers legend { font-size: 1.05rem; font-weight: 700; }
+#new-project.ow-open .tiers { margin: 0 0 12px; }
+#new-project.ow-open .tier-option { padding: 10px 12px; }
+#new-project.ow-open .tier-option p { margin: 2px 0 0; font-size: 0.8rem; }
+#new-project.ow-open .mk-sub { margin: 4px 0 6px; font-size: 0.95rem; }
+
+/* the review: what is being ordered, then the project folder; the delivery switch and the estimate are the cards and the summary */
+#new-project.ow-open .rv-estimate, #new-project.ow-open .rv-tiers, #new-project.ow-open .wizard-subtitle,
+#new-project.ow-open .mk-folder + p.muted { display: none; }
+#new-project.ow-open .review-card { padding: 0; border: 0; background: none; box-shadow: none; }
+#new-project.ow-open .review-list { margin: 0 0 12px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 12px; overflow: hidden; }
+#new-project.ow-open .review-list > div { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; padding: 8px 12px; font-size: 0.85rem; }
+#new-project.ow-open .review-list > div:nth-child(odd) { background: rgba(8, 120, 200, 0.05); }
+#new-project.ow-open .review-list dt { color: var(--muted); }
+#new-project.ow-open .review-list dd { margin: 0; font-weight: 600; word-break: break-word; }
+#new-project.ow-open .mk-folder { display: block; margin: 0 0 10px; font-size: 0.8rem; }
+#new-project.ow-open .ow-more { margin: 6px 0 0; }
+#new-project.ow-open .ow-more > summary { cursor: pointer; color: var(--brand-blue); font-weight: 600; font-size: 0.88rem; }
+#new-project.ow-open .lang-learned { display: block; }
+
+/* the order summary: a compact card, like the others */
+#new-project.ow-open .pricing-summary { padding: 14px 16px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 14px; background: var(--surface); box-shadow: 0 6px 18px rgba(8, 40, 72, 0.06); }
+#new-project.ow-open .pricing-summary-heading { margin: 0 0 8px; font-size: 1.05rem; }
+#new-project.ow-open .pricing-row { padding: 5px 0; font-size: 0.85rem; }
+#new-project.ow-open .pricing-total { margin-top: 6px; font-size: 1rem; }
+#new-project.ow-open .pricing-summary .od-more { display: none; }
+
+/* no Next / Back, and no "Process this" after a recording: Submit is the one way forward */
+#new-project.ow-open #wizard-next, #new-project.ow-open #wizard-back, #new-project.ow-open .mk-rec-continue { display: none !important; }
+#new-project.ow-open #wizard-submit { display: inline-flex !important; align-items: center; min-height: 40px; padding: 0 22px; }
+#new-project.ow-open .wizard-actions { justify-content: space-between; }
+
+@media (max-width: 899px) {
+  #new-project.ow-open .order-form { grid-template-columns: minmax(0, 1fr); }
+  #new-project.ow-open .wizard-pane[data-pane="1"], #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child,
+  #new-project.ow-open .wizard-pane[data-pane="2"] .pricing-summary, #new-project.ow-open .wizard-pane[data-pane="3"] { grid-column: 1; grid-row: auto; }
+}
+
+/* the review table of the one-screen order: plain rows (the older review styles above treat the fourth row as a big price figure) */
+#new-project.ow-open .review-card .review-list { display: block; grid-template-columns: none; grid-template-rows: none; gap: 0; }
+#new-project.ow-open .review-list > div:nth-child(n) {
+  display: grid; flex-direction: row; grid-template-columns: 90px minmax(0, 1fr); gap: 10px; grid-column: auto; grid-row: auto;
+  align-items: baseline; padding: 8px 12px; border: 0; text-align: left; font-size: 0.85rem;
+}
+#new-project.ow-open .review-list > div:nth-child(n) dt { position: static; width: auto; height: auto; margin: 0; clip: auto; color: var(--muted); font-size: 0.85rem; font-weight: 500; }
+#new-project.ow-open .review-list > div:nth-child(n) dd {
+  display: block; width: auto; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; letter-spacing: 0;
+  color: var(--heading-ink, #082848); font-size: 0.85rem; font-weight: 600; text-align: left;
+}

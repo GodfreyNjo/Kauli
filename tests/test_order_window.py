@@ -47,8 +47,8 @@ def test_closing_goes_back_where_the_person_was_and_never_while_something_runs()
     assert '"Escape"' in WINDOW and "e.target === card" in WINDOW             # Esc and a click outside close it too
 
 
-def test_from_step_two_the_form_gets_the_whole_width_and_the_picture_goes():
-    assert 'toggle("ow-wide", wide)' in WINDOW and "MutationObserver" in WINDOW
+def test_the_order_window_is_always_the_wide_form_and_only_the_meeting_window_keeps_its_picture():
+    assert 'toggle("ow-wide", wide)' in WINDOW and "var wide = !isMeeting;" in WINDOW
     assert ":is(#new-project, #new-meeting).ow-open.ow-wide .ow-side { display: none; }" in CSS
 
 
@@ -130,7 +130,7 @@ def test_the_windows_are_sized_like_transkriptors_not_the_whole_screen():
     tail = CSS[CSS.rindex("the windows at Transkriptor's size"):]
     assert "width: min(880px, 100%)" in tail and "max-height: calc(100vh - 40px)" in tail
     assert "font-size: 0.875rem" in tail                                  # 14 px type at a browser zoom of 100%
-    assert ".lang-learned { display: none; }" in CSS                      # it would push the step off a laptop screen
+    assert "#new-project.ow-open .lang-learned { display: block; }" in CSS   # the "reset" note stays reachable
     assert "main.scrollTop = 0" in WINDOW                                 # #order-form must not scroll the title away
     assert 'window.addEventListener("load", toTop)' in WINDOW
 
@@ -151,3 +151,43 @@ def test_the_upload_window_matches_its_design(env):
     wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
     assert 'kT("Your entered data is still here.")' in wizard and "fileQueue.length = 0;" in wizard
     assert "clearStaged();" in wizard[wizard.index("function bindStartOver"):]    # it also forgets the kept files
+
+
+# ---------------------------------------------------------------- one window for the whole order
+def test_the_order_is_one_screen_not_three_windows(env):
+    page = env.client.get("/account").text
+    assert "Audio or video &middot; AI or human review" in page                    # the subtitle under the title
+    assert re.findall(r'<span class="wizard-step-label">([^<]+)</span>', page) == ["Upload", "Options", "Review"]
+    for heading in (">Files</h2>", ">Review</h2>", "Delivery speed", "Service</legend>", "Order summary"):
+        assert heading in page, heading
+    assert 'id="rv-delivery"' in page                                       # the review table says the delivery
+    assert 'class="ow-more"' in page and "More options (optional)" in page   # rarely used options: folded away
+
+
+def test_the_script_shows_every_part_at_once_and_follows_every_change():
+    wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert 'const SINGLE = document.documentElement.classList.contains("ow-js");' in wizard
+    assert "if (SINGLE) { currentStep = TOTAL_STEPS;" in wizard                    # a step change is only a refresh now
+    setup = wizard[wizard.index("function setupSingle"):wizard.index("// The delivery switch")]
+    assert "step.hidden = false" in setup and '$("#wizard-next").hidden = true' in setup
+    assert '$("#wizard-submit").hidden = false' in setup and "MutationObserver" in setup
+    assert '["input", "change"]' in setup                                   # review and price follow each choice
+    assert "if (SINGLE) setupSingle();" in wizard
+    assert 'states = hasInput ? ["done", "done", "active"] : ["active", "", ""]' in wizard    # the progress strip
+
+
+def test_submit_checks_that_a_file_or_link_is_chosen_since_there_is_no_next_button():
+    wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    submit = wizard[wizard.index('form.addEventListener("submit"'):]
+    assert submit.index("if (!step1Valid()) return;") < submit.index("rememberChoices(form);")
+    assert "if (SINGLE) { step1Valid(); return; }" in wizard                 # the YouTube arrow: checks, then Submit
+
+
+def test_the_layout_puts_files_beside_the_options_and_the_review_beside_the_price():
+    one = '#new-project.ow-open .wizard-pane[data-pane="1"] { display: block !important; grid-column: 1; grid-row: 1;'
+    assert one in CSS
+    assert 'data-pane="2"] .wizard-grid > div:first-child { grid-column: 2; grid-row: 1;' in CSS
+    assert 'data-pane="2"] .pricing-summary { grid-column: 2; grid-row: 2;' in CSS
+    three = '#new-project.ow-open .wizard-pane[data-pane="3"] { display: block !important; grid-column: 1; grid-row: 2;'
+    assert three in CSS
+    assert "#new-project.ow-open #wizard-next, #new-project.ow-open #wizard-back" in CSS   # Submit is the way on

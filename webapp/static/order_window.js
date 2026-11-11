@@ -38,9 +38,9 @@
     return sourceFromUrl() || (link && link.value.trim() ? "youtube" : "upload");   // a re-shown form keeps the way in it was using
   }
   function updateStep() {
-    var active = steps && steps.querySelector(".wizard-step.active");
-    var n = active ? Number(active.getAttribute("data-step")) : 1;
-    var wide = n > 1;
+    // The order window is one screen (files, delivery, service, review, price), so it is always the wide form without the picture;
+    // only the meeting window, which is a short form, keeps the picture beside it.
+    var wide = !isMeeting;
     if (card.classList.contains("ow-wide") !== wide && main) main.scrollTop = 0;
     card.classList.toggle("ow-wide", wide);
   }

@@ -15,6 +15,9 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
   // ------------------------------------------------------------ wizard ----
   let currentStep = 1;
   const TOTAL_STEPS = 3;
+  // The order window (order_window.js) shows the whole order on one screen: files, delivery and service, then the review and the price.
+  // The three steps stay as they are for a browser without scripts, and become a progress strip here (syncProgress below).
+  const SINGLE = document.documentElement.classList.contains("ow-js");
 
   // ------------------------------------------- surviving a refresh ----
   // Real problem this fixes: a client mid-upload (or one who'd just
@@ -126,6 +129,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
   }
 
   function showStep(n) {
+    if (SINGLE) { currentStep = TOTAL_STEPS; updatePricing(); updateReview(); syncProgress(); return; }    // everything is on screen already
     currentStep = n;
     if (window.kpDrafts) window.kpDrafts.touch($("#order-form"));                    // the step they are on is kept too
     logWizardEvent(String(n));
@@ -165,7 +169,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         ? srcText + " \u2192 " + tgt.selectedOptions[0].text : srcText);
     const tier = $('input[name="review_tier"]:checked');
     const tierName = tier ? (tier.value === "ai" ? kT("Instant AI") : kT("Human-reviewed")) : "";
-    set("rv-service", (svc ? kT(svc.dataset.name) : "-") + (tierName ? " - " + tierName : ""));
+    set("rv-service", svc ? kT(svc.dataset.name) : "-");
+    set("rv-delivery", tierName || "-");
     const total = $("#price-total");
     set("rv-total", total ? total.textContent : "-");
     // The rate and the length that make up the total, shown beside it: "$0.12 / min  x 1:17 min".
@@ -178,6 +183,35 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const chip = $("#rv-type");
     if (chip) { chip.textContent = kind; chip.hidden = !kind; }
     document.querySelectorAll(".rv-tier").forEach((b) => b.setAttribute("aria-pressed", String(!!tier && tier.value === b.dataset.tier)));
+  }
+
+  // The progress strip of the one-screen order: Upload is the step in hand until a file or a link is in, then Upload and Options are
+  // done (the options start on sensible choices) and Review is the step left, ending in Submit.
+  function syncProgress() {
+    const link = $("#youtube-url-input");
+    const hasInput = fileQueue.length > 0 || !!resumedUploadKey || !!(link && link.value.trim());
+    const states = hasInput ? ["done", "done", "active"] : ["active", "", ""];
+    $all(".wizard-step[data-step]").forEach((step, i) => {
+      step.classList.remove("active", "done");
+      if (states[i]) step.classList.add(states[i]);
+      if (states[i] === "active") step.setAttribute("aria-current", "step"); else step.removeAttribute("aria-current");
+    });
+  }
+
+  // One screen: every part of the order is visible, so the review and the price follow every change as it is made.
+  function setupSingle() {
+    $all(".wizard-pane").forEach((step) => { step.hidden = false; });
+    $("#wizard-next").hidden = true;
+    $("#wizard-back").hidden = true;
+    $("#wizard-submit").hidden = false;
+    const form = $("#order-form");
+    const refresh = () => { updateReview(); syncProgress(); };
+    ["input", "change"].forEach((type) => form.addEventListener(type, () => setTimeout(refresh, 0)));
+    ["#price-total", "#price-duration"].forEach((sel) => {                    // the price is worked out after the file's length is read
+      const el = $(sel);
+      if (el && window.MutationObserver) new MutationObserver(refresh).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    refresh();
   }
 
   // The delivery switch on the review step does exactly what picking it on step 2 does.
@@ -272,6 +306,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const go = $("#youtube-go");
     if (go) go.addEventListener("click", () => {
       ytBtn.click();
+      if (SINGLE) { step1Valid(); return; }            // one screen: the same checks (and, for YouTube, the browser recorder), then Submit
       $("#wizard-next").click();                       // same checks as pressing Next
     });
   }
@@ -1225,6 +1260,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     registerDraftHooks();
     restoreStagedFiles();
     showStep(1);
+    if (SINGLE) setupSingle();
     // the dashboard's "Paste a YouTube link" card lands here with ?source=youtube
     const landed = new URLSearchParams(window.location.search).get("source");
     if (landed === "youtube") {
