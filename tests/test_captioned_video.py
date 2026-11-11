@@ -133,4 +133,4 @@ def test_a_real_render_produces_a_playable_video_with_the_chosen_look(env, wav_b
     assert out.exists() and env.app._captioned_state(order, "social") == "ready" and not out.with_suffix(".rendering").exists()
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height", "-of", "csv=p=0", str(out)], capture_output=True, text=True).stdout
     assert "h264" in probe and "640,360" in probe and "aac" in probe
-    assert "{\\k" in out.with_suffix(".ass").read_text(encoding="utf-8")                      # the social look is word by word
+    assert "\\1c&H00E5FF&" in out.with_suffix(".ass").read_text(encoding="utf-8")            # the social look lights the spoken word

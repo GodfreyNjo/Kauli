@@ -80,8 +80,9 @@ def _clean(text: str) -> str:
 
 
 def _karaoke(text: str, duration_ms: int) -> str:
-    """Each word switches from white to the highlight colour as it is spoken. The timing is spread by word length over most of the
-    caption, so the last word has lit up before the caption goes."""
+    """The words are white, and only the word being spoken is lit in yellow: each word switches on as it starts and back
+    off as it ends. The timing is spread by word length over most of the caption, so the last word has been lit before
+    the caption goes."""
     lines = [ln.split() for ln in _clean(text).split("\n")]
     words = [w for ln in lines for w in ln]
     if not words:
@@ -89,14 +90,20 @@ def _karaoke(text: str, duration_ms: int) -> str:
     weights = [len(w) + 1 for w in words]
     total_cs = max(int(duration_ms * 0.85 / 10), len(words))
     shares = [max(1, round(total_cs * w / sum(weights))) for w in weights]
-    out, i = [], 0
+    out, i, at = [], 0, 0
     for ln in lines:
-        out.append(" ".join(f"{{\\k{shares[i + j]}}}{w}" for j, w in enumerate(ln)))
+        parts = []
+        for j, w in enumerate(ln):
+            end = at + shares[i + j] * 10
+            parts.append(f"{{\\t({at},{at + 1},\\1c{_LIT})\\t({end},{end + 1},\\1c{_UNLIT})}}{w}")
+            at = end
+        out.append(" ".join(parts))
         i += len(ln)
     return "\\N".join(out)
 
 
 _WHITE, _BLACK = "&H00FFFFFF", "&H00000000"
+_LIT, _UNLIT = "&H00E5FF&", "&HFFFFFF&"          # the word being spoken (yellow), and the others (white), as \\1c colours
 
 
 def _look(size, **kw):
@@ -112,7 +119,7 @@ def _look(size, **kw):
 _DARK, _YELLOW = "&H40000000", "&H0000D6FF"
 _LOOKS = {
     "classic": _look(0.055, back="&H80000000", shadow=1),
-    "social": _look(0.075, primary="&H0000E5FF", secondary=_WHITE, bold=-1, outline_w=0.011, margin_v=0.16),
+    "social": _look(0.075, bold=-1, outline_w=0.011, margin_v=0.16),                  # white words; the spoken one is lit
     "box": _look(0.06, bold=-1, outline="&H30000000", back="&H30000000", border=3, outline_w=0.014, margin_v=0.08),
     "default": _look(0.055, outline=_DARK, back=_DARK, border=3, outline_w=0.012),    # white words on a dark box
     "minimal": _look(0.05),                                                           # clean white words, thin outline

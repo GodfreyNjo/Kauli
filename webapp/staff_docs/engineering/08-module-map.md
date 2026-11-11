@@ -101,7 +101,7 @@ docstring instead, then run the script.
 
 | Module | Lines | What it is for |
 |---|---:|---|
-| `caption_formats.py` | 163 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
+| `caption_formats.py` | 169 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
 | `models.py` | 348 | Core data model |

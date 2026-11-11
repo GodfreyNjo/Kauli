@@ -13,6 +13,40 @@
   var msg = document.getElementById("tx-dl-msg"), go = document.getElementById("tx-dl-go"), label = document.getElementById("tx-dl-label");
   var busy = false;
 
+  // The Social look: the words are white and only the one being spoken is lit, timed the way the burned-in video times it
+  // (by word length, over most of the caption), so the preview and the downloaded video agree.
+  window.kauliWords = function (el, cue, nowMs) {
+    var lines = String(cue.t).split("\n").map(function (l) { return l.split(/\s+/).filter(Boolean); });
+    var flat = [].concat.apply([], lines);
+    if (!flat.length) { el.textContent = cue.t; return; }
+    var weights = flat.map(function (w) { return w.length + 1; });
+    var sum = weights.reduce(function (a, b) { return a + b; }, 0);
+    var totalCs = Math.max(Math.floor((cue.e - cue.s) * 0.85 / 10), flat.length);
+    var starts = [], ends = [], at = 0;
+    flat.forEach(function (w, i) {
+      var ms = Math.max(1, Math.round(totalCs * weights[i] / sum)) * 10;
+      starts.push(at); at += ms; ends.push(at);
+    });
+    var t = nowMs - cue.s, on = -1;
+    for (var i = 0; i < flat.length; i++) { if (t >= starts[i] && t < ends[i]) { on = i; break; } }
+    var key = cue.s + ":" + on + ":" + cue.t;
+    if (el.dataset.key === key) return;                              // nothing changed since the last look
+    el.dataset.key = key;
+    el.textContent = "";
+    var n = 0;
+    lines.forEach(function (words, li) {
+      if (li) el.appendChild(document.createElement("br"));
+      words.forEach(function (w, wi) {
+        if (wi) el.appendChild(document.createTextNode(" "));
+        var span = document.createElement("span");
+        span.textContent = w;
+        if (n === on) span.className = "cc-on";
+        el.appendChild(span);
+        n++;
+      });
+    });
+  };
+
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function remember(v) { try { localStorage.setItem(KEY, v); } catch (e) { /* the choice is only not remembered */ } }
   function chosen() { var o = select.options[select.selectedIndex]; return o ? o.textContent : ""; }

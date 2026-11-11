@@ -411,7 +411,11 @@
       if (!ccOn) { captionOverlay.hidden = true; return; }
       var cue = null;
       for (var i = 0; i < cues.length; i++) { if (nowMs >= cues[i].s && nowMs < cues[i].e) { cue = cues[i]; break; } }
-      if (cue) { captionOverlay.textContent = cue.t; captionOverlay.classList.toggle("is-top", !!cue.top); captionOverlay.hidden = false; }      // top: the video has its own text at the bottom just now
+      if (cue) {
+        if (window.kauliWords && captionOverlay.classList.contains("cc-social")) window.kauliWords(captionOverlay, cue, nowMs);   // only the spoken word is lit
+        else { delete captionOverlay.dataset.key; captionOverlay.textContent = cue.t; }
+        captionOverlay.classList.toggle("is-top", !!cue.top); captionOverlay.hidden = false;
+      }      // top: the video has its own text at the bottom just now
       else { captionOverlay.hidden = true; }
     }
 

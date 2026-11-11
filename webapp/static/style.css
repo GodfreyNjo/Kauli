@@ -9311,7 +9311,8 @@ html[data-theme="dark"] #new-project.ow-open #hr-options[open] > .hr-body, html[
 .order-caption-overlay.cc-highlight { background: #ffd600; color: #111; font-weight: 700; text-shadow: none; }
 .order-caption-overlay.cc-underline { background: none; color: #fff; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
 .order-caption-overlay.cc-shadow { background: none; color: #fff; font-weight: 700; text-shadow: 2px 3px 5px rgba(0, 0, 0, 0.95); }
-.order-caption-overlay.cc-social { background: none; color: #ffe500; font-weight: 800; text-shadow: 0 0 3px #000, 0 2px 4px #000; }
+.order-caption-overlay.cc-social { background: none; color: #fff; font-weight: 800; text-shadow: 0 0 3px #000, 0 2px 4px #000; }
+.order-caption-overlay.cc-social .cc-on { color: #ffe500; }
 
 /* The download window: rows with what each choice is for, and the choice's own words beside it. */
 .tx-dl { width: min(600px, calc(100vw - 32px)); padding: 26px 28px 18px; border-radius: 22px; }

@@ -82,6 +82,8 @@ def test_the_script_restyles_the_captions_at_once_and_follows_the_video_to_the_e
     assert "captioned-video/status?style=" in js and "/download/captioned_" in js
     assert '"Accept": "application/json"' in js
     assert "}, true);" in js and "e.stopPropagation()" in js                 # it answers before the transcript download
+    assert "window.kauliWords = function" in js and 'span.className = "cc-on"' in js    # the spoken word is lit
     css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert ".order-caption-overlay.cc-social .cc-on { color: #ffe500; }" in css
     for look in ("default", "minimal", "highlight", "underline", "shadow", "social"):
         assert f".order-caption-overlay.cc-{look}" in css, look

@@ -40,11 +40,13 @@ def test_every_look_is_a_complete_ass_file_sized_to_the_video():
 def test_the_social_look_lights_words_up_one_by_one_across_the_caption():
     ass = cf.to_ass(_job(), "social", width=1080, height=1920)
     line = [ln for ln in ass.split("\n") if ln.startswith("Dialogue:")][0]
-    assert line.count(r"{\k") == 4 and r"{\fad(80,60)}" in line                                # four words, four highlights
-    cs = [int(x) for x in __import__("re").findall(r"\\k(\d+)", line)]
-    assert all(c >= 1 for c in cs) and 0.7 * 250 <= sum(cs) <= 250                             # spread over most of the caption, not past it
-    assert "&H0000E5FF" in ass and ",-1," in ass                                               # highlight colour, bold
-    assert r"{\k" not in cf.to_ass(_job(), "classic") and r"{\k" not in cf.to_ass(_job(), "box")
+    assert line.count(r"\1c&H00E5FF&") == 4 and line.count(r"\1c&HFFFFFF&") == 4  # each word lit, then white again
+    assert r"{\fad(80,60)}" in line and r"{\t(0,1,\1c&H00E5FF&)" in line  # the first word lights at once
+    ends = [int(x) for x in __import__("re").findall(r"\\t\((\d+),\d+,\\1c&HFFFFFF&", line)]
+    assert ends == sorted(ends) and 0.7 * 2500 <= ends[-1] <= 2500  # over most of the caption
+    style = [ln for ln in ass.split("\n") if ln.startswith("Style: Default")][0].split(",")
+    assert style[3] == "&H00FFFFFF" and style[7] == "-1"  # white, bold
+    assert r"\t(" not in cf.to_ass(_job(), "classic") and r"\t(" not in cf.to_ass(_job(), "box")
 
 
 def test_a_vertical_video_gets_readable_text():
