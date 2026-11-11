@@ -9533,3 +9533,31 @@ html[data-theme="dark"] #new-project.ow-open .ow-sec[open] > :not(summary) { bac
 }
 #new-project.ow-open #kp-restore { margin: 0; padding: 5px 18px; font-size: 0.8rem; line-height: 1.3; }
 @media (max-width: 899px) { #new-project.ow-open .wizard-pane[data-pane="1"] { padding-top: 12px; } }
+
+/* The order window centred like Transkriptor's: a window of a fixed size in the middle of the screen, the two panels filling it, the
+   content centred in each, the restored-entries note on its own row (it used to sit on top of the Files panel), no scrollbar. */
+#new-project.ow-open.ow-wide .ow-panel { width: min(900px, 100%); height: min(620px, calc(100vh - 28px)); max-height: none; }
+#new-project.ow-open .ow-main { max-height: none; height: 100%; overflow: hidden; padding: 0; display: flex; flex-direction: column; }
+#new-project.ow-open .order-form { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 0; }
+#new-project.ow-open #kp-restore { grid-row: 1; grid-column: 1 / -1; margin: 0; border-radius: 0; border-width: 0 0 1px; }
+#new-project.ow-open .wizard-pane[data-pane="1"] { grid-column: 1; grid-row: 2; display: flex !important; flex-direction: column; min-height: 0; overflow-y: auto; padding: 30px 32px 16px; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow-y: auto; padding: 30px 32px 16px; }
+#new-project.ow-open .wizard-actions { grid-column: 1 / -1; grid-row: 3; }
+#new-project.ow-open .wizard-pane[data-pane="1"] > .src-cards, #new-project.ow-open .wizard-pane[data-pane="1"] #card-file, #new-project.ow-open .wizard-pane[data-pane="1"] #source-file { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+#new-project.ow-open .dropzone { flex: 1 1 auto; min-height: 150px; }
+#new-project.ow-open .up-title, #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title { flex: 0 0 auto; }
+#new-project.ow-open .wizard-pane[data-pane="2"] .wizard-pane-title { margin-bottom: 18px; }
+#new-project.ow-open .mk-limits { flex: 0 0 auto; }
+@media (max-height: 560px) {
+  #new-project.ow-open .dropzone-formats, #new-project.ow-open .dropzone-or { display: none; }
+  #new-project.ow-open .dropzone-icon { width: 56px; height: 56px; }
+}
+@media (max-width: 899px) {
+  #new-project.ow-open.ow-wide .ow-panel { height: auto; max-height: calc(100vh - 28px); }
+  #new-project.ow-open .ow-main { height: auto; overflow-y: auto; display: block; }
+  #new-project.ow-open .order-form { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
+  #new-project.ow-open #kp-restore, #new-project.ow-open .wizard-actions { grid-column: 1; grid-row: auto; }
+  #new-project.ow-open .wizard-pane[data-pane="1"] { display: block !important; grid-column: 1; grid-row: auto; overflow: visible; padding: 12px 18px 4px; }
+  #new-project.ow-open .wizard-pane[data-pane="2"] .wizard-grid > div:first-child { display: block; grid-column: 1; grid-row: auto; overflow: visible; padding: 10px 18px 8px; }
+  #new-project.ow-open .wizard-pane[data-pane="1"] > .src-cards, #new-project.ow-open .wizard-pane[data-pane="1"] #card-file, #new-project.ow-open .wizard-pane[data-pane="1"] #source-file { display: block; }
+}

@@ -298,3 +298,12 @@ def test_the_options_are_rows_that_open_one_at_a_time_as_dropdowns_and_the_drop_
     script = (STATIC / "order_sections.js").read_text(encoding="utf-8")
     assert "other.open = false" in script and "sec-delivery-v" in script and "\u2192" in script
     assert "#new-project.ow-open .ow-sec[open] > :not(summary) {" in CSS and "position: absolute; z-index: 6;" in CSS
+
+
+def test_the_window_is_a_centred_fixed_size_with_the_restored_note_on_its_own_row():
+    panel = "#new-project.ow-open.ow-wide .ow-panel { width: min(900px, 100%); height: min(620px, calc(100vh - 28px));"
+    for rule in (panel,
+                 "#new-project.ow-open #kp-restore { grid-row: 1; grid-column: 1 / -1;",
+                 "grid-template-rows: auto minmax(0, 1fr) auto;",
+                 "justify-content: center; min-height: 0; overflow-y: auto; padding: 30px 32px 16px; }"):
+        assert rule in CSS, rule
