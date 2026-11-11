@@ -108,15 +108,17 @@ def market_for_country(country_code: str | None) -> str:
     return "ea" if (country_code or "").strip().upper() in LOWER_PRICE_COUNTRIES else DEFAULT_MARKET
 
 
-def rate_for(service_level: str, market: str | None, review_tier: str = "human") -> float:
-    """The per-minute rate for one service level in one market/tier. Unknown
-    or legacy markets fall back to the original SERVICE_LEVELS rates for the
-    human tier, and to the universal Instant AI prices for the AI tier."""
+def rate_for(service_level: str, market: str | None, review_tier: str = "human",
+             source_lang: str | None = None) -> float:
+    """The per-minute rate for one service level in one market/tier. Instant AI is one price in every market, worked out
+    for the language by the pricing engine (the lowest anywhere when no language is given). Unknown or legacy markets
+    fall back to the original SERVICE_LEVELS rates for the human tier."""
     review_tier = review_tier if review_tier in REVIEW_TIERS else "human"
+    if review_tier == "ai":
+        from . import pricing_engine
+        return pricing_engine.rate(service_level, source_lang)
     if market in PRICE_CARD:
         return PRICE_CARD[market][service_level][review_tier]
-    if review_tier == "ai":
-        return AI_PRICES[service_level]
     return SERVICE_LEVELS[service_level]["rate_per_min"]
 
 
@@ -158,14 +160,7 @@ def allowance_covers(plan: str, service_level: str, review_tier: str) -> bool:
 # _transcript_teaser). Choosing the Free plan - which costs nothing - shows it all.
 TRANSCRIPT_TEASER_VISIBLE_FRACTION = 0.4
 
-# A monthly subscription layered ON TOP of per-minute usage - not an
-# alternative to it. It buys a discount on the per-minute rates above, plus
-# feature access (translation quality, video deliverables, turnaround,
-# support tier, billing method). A Pro subscriber still pays per order once
-# their free minutes are used - just at 10% off. The discount numbers are
-# my own addition on top of what you specified (a standard usage+tier
-# hybrid, the same shape AWS/Twilio use) - say if you want them different.
-# Included Instant AI minutes a month. The first QUALITY minutes of each paid plan are transcribed by Transkriptor (our quality
+# A plan adds included minutes and features on top of per-minute usage (no percentage discount). Included Instant AI minutes a month. The first QUALITY minutes of each paid plan are transcribed by Transkriptor (our quality
 # provider); the rest of the allowance goes to the low-cost providers (Groq, then AssemblyAI), which is what makes thousands of
 # included minutes affordable. See app._route_asr and tests/test_plans_v2.py for the worst-case cost check.
 PRO_MINUTES, PREMIUM_MINUTES, ENTERPRISE_MINUTES = 2500, 6500, 25000
@@ -526,21 +521,17 @@ def credits_to_usd(credits: float) -> float:
 
 def order_cost_usd(minutes: float, service_level: str, plan: str, free_minutes_available: float,
                     addons: list[str] | None = None, wallet_credits_available: float = 0.0,
-                    rush: bool = False, market: str | None = None, review_tier: str = "human") -> dict:
-    """The actual per-order charge: apply whatever's left of the free
-    monthly allowance first (in minutes - the trial is always denominated
-    in minutes of transcription, see FREE_MINUTES_SERVICE_LEVEL), discount
-    whatever's still unpaid by the client's plan, then apply whatever's
-    left of any prepaid credit balance as real dollar value against that
-    discounted base cost (never against add-ons or the rush surcharge -
-    those are upgrades on top of the base service, not part of what a
-    credit balance covers, matching the plan discount's own scope). Add-ons
-    and the rush surcharge are priced against the FULL minute count/value,
-    not reduced by free minutes or the plan discount. Returns a full
-    breakdown, not just a number, so the checkout page can show its work
-    rather than asking someone to trust a single figure."""
+                    rush: bool = False, market: str | None = None, review_tier: str = "human",
+                    source_lang: str | None = None) -> dict:
+    """The actual per-order charge: apply whatever's left of the free monthly allowance first (in minutes: the
+    trial is always minutes of transcription, see FREE_MINUTES_SERVICE_LEVEL), discount whatever's still unpaid by
+    the client's plan, then apply any prepaid credit as real dollar value against that base cost (never against
+    add-ons or the rush surcharge: those are upgrades on top of the base service). Add-ons and the rush surcharge
+    are priced against the FULL minute count, not reduced by free minutes or the plan discount. The rate is the
+    one for the spoken language (see pricing_engine). Returns a full breakdown, so the checkout page can show its
+    work rather than asking someone to trust a single figure."""
     addons = [a for a in (addons or []) if a in ADDONS and plan not in ADDONS[a]["included_in"]]
-    rate = rate_for(service_level, market, review_tier)
+    rate = rate_for(service_level, market, review_tier, source_lang)
     discount = PLANS[plan]["discount"]
 
     free_applied = min(minutes, max(0.0, free_minutes_available))

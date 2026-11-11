@@ -16,6 +16,7 @@ def anonymous(env):
 
 
 def test_a_reviewed_language_page_has_the_comparison_sample_and_a_single_clear_button(env):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     page = env.client.get("/transcribe/spanish").text
     for text in ("Instant AI or human-reviewed?", "What a Spanish editor fixes", "Who reviews it and what we promise", "Transcribe your first file free", "Book a demo",
                  "Spanish interview transcription", "German", "illustration of the kinds of corrections"):
@@ -30,6 +31,7 @@ def test_other_ai_languages_keep_the_simple_page(env):
 
 
 def test_each_language_and_job_has_its_own_page_with_its_own_words(env):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     seen = set()
     for code, (slug, _hr) in seo_pages.REVIEWED.items():
         for task in seo_pages.TASKS:

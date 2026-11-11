@@ -11,13 +11,14 @@ from __future__ import annotations
 
 import math
 
-from . import billing
+from . import billing, pricing_engine
 
 SELF_SERVE = ("pro", "premium")          # Enterprise is a custom rate, so it is not quoted
 
 
 def from_rate() -> str:
     rates = [billing.PLANS[p]["price_usd"] / billing.PLANS[p]["included_ai_minutes"] for p in SELF_SERVE]
+    rates.append(pricing_engine.headline("transcribe"))              # the pay-as-you-go rate counts too, if it is lower
     return f"{math.ceil(min(rates) * 1000) / 1000:.3f}"
 
 

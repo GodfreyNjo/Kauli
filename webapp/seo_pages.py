@@ -9,6 +9,8 @@ read from the live price card; human review is only described as available where
 """
 from __future__ import annotations
 
+from .pricing_engine import money as _r          # an Instant AI price as text: $0.008 under ten cents, $0.12 above
+
 REVIEWED = {
     # code -> (transcribe slug, human-review slug)
     "es": ("spanish", "spanish"),
@@ -137,13 +139,13 @@ def combo_page(code: str, task: str, price_ai: float, price_human: float, live: 
     points = [{"title": title, "body": body.format(lang=label)} for title, body in t["tips"]]
     points += [{"title": title, "body": body} for title, body in block["points"]]
     points.append({"title": f"Instant AI now, a person when it matters",
-                   "body": f"Instant AI transcribes {label} from ${price_ai:.2f} per audio-minute and is ready in minutes; it is machine output, so check names and numbers. {review}"})
+                   "body": f"Instant AI transcribes {label} from ${_r(price_ai)} per audio-minute and is ready in minutes; it is machine output, so check names and numbers. {review}"})
     faq = [{"q": q.format(lang=label), "a": a.format(lang=label)} for q, a in t["faq"]]
     faq.append({"q": f"What does {label} {t['name']} cost?",
-                "a": f"Instant AI is ${price_ai:.2f} per audio-minute and human review is ${price_human:.2f} per audio-minute where available. The price for your file is shown before you order, and your first minutes each month are free to try."})
+                "a": f"Instant AI is ${_r(price_ai)} per audio-minute and human review is ${price_human:.2f} per audio-minute where available. The price for your file is shown before you order, and your first minutes each month are free to try."})
     return {
         "title": f"{label} {t['name'][0].upper() + t['name'][1:]} and Human Review",
-        "meta_description": f"{label} {t['name']}: Instant AI from ${price_ai:.2f} per minute, with a human editor for the work that has to be right. "
+        "meta_description": f"{label} {t['name']}: Instant AI from ${_r(price_ai)} per minute, with a human editor for the work that has to be right. "
                              f"Download Word, TXT, SRT and VTT. Your first minutes are free.",
         "kicker": t["kicker"],
         "h1": t["headline"].format(lang=label),
@@ -185,7 +187,7 @@ def language_page_extras(code: str, price_ai: float, price_human: float, live: b
         "cta_label": "Transcribe your first file free",
         "more": {"same_language": [{"href": f"/transcribe/{slug_t}/{t}", "label": f"{label} {TASKS[t]['name']}"} for t in TASKS],
                  "same_task": [{"href": f"/transcribe/{REVIEWED[c][0]}", "label": f"{LANG_BLOCKS[c]['label']} transcription"} for c in REVIEWED if c != code]},
-        "comparison": [{"name": "Instant AI", "price": f"${price_ai:.2f}", "ready": "In minutes", "best": "Drafts, notes, search and anything you will read through yourself",
+        "comparison": [{"name": "Instant AI", "price": f"${_r(price_ai)}", "ready": "In minutes", "best": "Drafts, notes, search and anything you will read through yourself",
                         "checked": "Machine output; check names and numbers"},
                        {"name": "Human-reviewed", "price": f"${price_human:.2f}", "ready": "Slower, with a delivery time shown when you order",
                         "best": "Quotes, publication, research and anything with your name on it", "checked": "An editor checks it against the audio before it is ready"}],

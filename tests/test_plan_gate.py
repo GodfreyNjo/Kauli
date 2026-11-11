@@ -93,6 +93,7 @@ def _long(env, order, minutes=10):
 
 
 def test_subscribing_charges_the_full_price_of_the_order_even_when_free_minutes_covered_it(env, wav_bytes):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     order = _long(env, _ready_order(env, wav_bytes))
     _unchoose(env)
     amount = env.app._unlock_price(order)

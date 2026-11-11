@@ -725,7 +725,9 @@
         <section class="unlock-opt">
           <h3>Pay as you go</h3>
           <p>Open just this transcript. No subscription.</p>
-          {% if free_plan_charge and free_plan_charge['amount'] > 0 %}<p class="unlock-price">${{ '%.2f'|format(free_plan_charge['amount']) }}<small> for this order</small></p>{% else %}<p class="unlock-price"><small>Your minutes cover it</small></p>{% endif %}
+          {% if free_plan_charge and free_plan_charge['amount'] > 0 %}<p class="unlock-price">${{ '%.2f'|format(free_plan_charge['price']) }}<small> for this order</small></p>
+          {% if free_plan_charge['amount'] > free_plan_charge['price'] %}<p class="unlock-fine">The smallest card payment is ${{ '%.2f'|format(free_plan_charge['amount']) }}. The extra ${{ '%.2f'|format(free_plan_charge['amount'] - free_plan_charge['price']) }} stays in your account as credit for your next order.</p>{% endif %}
+          {% else %}<p class="unlock-price"><small>Your minutes cover it</small></p>{% endif %}
           {{ free_plan_form(free_plan_charge, order['id'], plan_subscribed) }}
           {% if not plan_subscribed and free_plan_charge and free_plan_charge['amount'] > 0 %}<p class="unlock-fine">Paying starts your Free (pay as you go) plan.</p>{% endif %}
         </section>

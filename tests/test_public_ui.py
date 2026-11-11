@@ -258,3 +258,11 @@ def test_hero_subtitle_is_short_with_a_learn_more_that_holds_the_rest(client):
         assert topic in more
     assert "Starting at $0" in more and "per audio-minute" not in more and "not reviewed by a person" in more
     assert "card check" not in more and "$1 " not in more.replace("$1.", "")          # still no card-check wording
+
+
+def test_the_demo_language_list_is_hidden_until_the_section_is_pointed_at():
+    css = (Path(__file__).parent.parent / "webapp" / "static" / "style.css").read_text(encoding="utf-8")
+    block = css[css.rindex("the home demo: the list of languages under the video"):]
+    assert "@media (hover: hover) and (pointer: fine)" in block         # touch screens cannot hover: always shown
+    assert ".hx-subs .hx-subs-list { max-height: 0;" in block and "opacity: 0;" in block
+    assert ".hx-subs:hover .hx-subs-list, .hx-subs:focus-within .hx-subs-list { max-height: 460px;" in block

@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from . import web_security  # noqa: E402
-from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory  # noqa: E402
+from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory, pricing_engine, unlock_payments  # noqa: E402
 from kauli import caption_formats, timing  # noqa: E402
 from kauli.models import Job, Segment, Word, apply_speaker_paragraphs, label_speakers, split_off_speaker_tag  # noqa: E402
 from kauli.mixer import build_timeline, write_wav_mono, extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
@@ -2362,12 +2362,12 @@ def _language_page_dict(code: str) -> dict:
     transcription only, the language-specific facts are plain reference data."""
     label = seo_languages.display_name(AI_ONLY_LANGUAGES[code])
     autonym, regions = seo_languages.LANGUAGE_FACTS[code]
-    price = billing.PRICE_CARD["intl"]["transcribe"]["ai"]
+    price = pricing_engine.money(billing.rate_for("transcribe", "intl", "ai", code))      # text: $0.008, $0.12
     show_autonym = autonym.lower() != label.lower()
     name = f"{label} ({autonym})" if show_autonym else label
     return {
         "title": f"{label} Audio to Text - AI {label} Transcription",
-        "meta_description": f"Transcribe {name} audio and video to text in minutes, from ${price:.2f} per minute, "
+        "meta_description": f"Transcribe {name} audio and video to text in minutes, from ${price} a minute, "
                              "and translate it with Instant AI. Download as Word, text or SRT. Pay as you go, first minutes free.",
         "kicker": f"{label} transcription",
         "h1": f"{label} audio to text - transcribe {label} recordings in minutes",
@@ -2446,7 +2446,7 @@ def language_page(request: Request, slug: str):
     ]
     page = _language_page_dict(code)
     if code in seo_pages.REVIEWED:
-        page = {**page, **seo_pages.language_page_extras(code, billing.PRICE_CARD["intl"]["transcribe"]["ai"],
+        page = {**page, **seo_pages.language_page_extras(code, billing.rate_for("transcribe", "intl", "ai", code),
                                                           billing.PRICE_CARD["intl"]["transcribe"]["human"], code in _human_review_live())}
     page = _mockup_copy(page, seo_languages.display_name(AI_ONLY_LANGUAGES[code]), code)   # short wording on screen, the full text under "Read more"
     return templates.TemplateResponse(request, "solution_page.html", {
@@ -2464,7 +2464,7 @@ def language_task_page(request: Request, slug: str, task: str):
     redirect = _logged_in_redirect(request)
     if redirect:
         return redirect
-    card = billing.PRICE_CARD["intl"]["transcribe"]
+    card = {**billing.PRICE_CARD["intl"]["transcribe"], "ai": billing.rate_for("transcribe", "intl", "ai", code)}
     page = seo_pages.combo_page(code, task, card["ai"], card["human"], code in _human_review_live(), seo_pages.REVIEWED[code][1])
     related_pages = [{"slug": s, "kicker": SOLUTION_PAGES[s]["kicker"], "h1": SOLUTION_PAGES[s]["h1"]} for s in page["related"] if s in SOLUTION_PAGES]
     page = {**page, "try_lang": code}                  # the hero's upload box starts on this page's language
@@ -2498,7 +2498,7 @@ def languages_hub(request: Request):
     return templates.TemplateResponse(request, "languages_hub.html", {
         **_marketing_context(home="/", market=_display_market(request)),
         "rows": rows, "total": len(rows), "base_url": _site_base(request),
-        "price": f"{billing.PRICE_CARD['intl']['transcribe']['ai']:.2f}", "locale_options": _LOCALE_OPTIONS,
+        "price": pricing_engine.money(billing.rate_for("transcribe", "intl", "ai")), "locale_options": _LOCALE_OPTIONS,
     })
 
 
@@ -2927,7 +2927,7 @@ def _llms_text(request: Request, full: bool) -> str:
     """A plain-text map of the business for a language model to read: what Kauli does, what it costs, where, and in which
     languages, with a link for every claim. Built from the same tables the site itself uses, so it cannot drift."""
     base = _site_base(request)
-    card = billing.PRICE_CARD["intl"]
+    card = billing.price_card_for("intl")
     total = len(AI_ONLY_LANGUAGES) + len(SOURCE_LANGUAGES)
     hr = _hr_languages()
     hr_live = [l["name"] for l in hr if l["live"]]
@@ -2957,7 +2957,7 @@ def _llms_text(request: Request, full: bool) -> str:
     if not full:
         return f"# Kauli\n\n{summary}\n\nMore detail for AI readers: {base}/llms-full.txt\n\n{key_pages}\n\n## Blog posts\n{post_lines}\n\n{contact}\n"
     rates = "\n".join(
-        f"- {sl['name']}: Instant AI ${card[key]['ai']:.2f}, human-reviewed ${card[key]['human']:.2f} per audio-minute"
+        f"- {sl['name']}: Instant AI ${pricing_engine.money(card[key]['ai'])}, human-reviewed ${card[key]['human']:.2f} per audio-minute"
         for key, sl in billing.SERVICE_LEVELS.items())
     plan_lines = []
     for key in ("free", "pro", "premium"):
@@ -3304,7 +3304,7 @@ def _try_context(request: Request) -> dict:
         "scenario_suggested": scenario_suggested, "scenario_why": scenario_why, "scenarios": scenarios,
         "timing": _demo_timing(), "labels": demo_content.speaker_labels(),
         "languages": {code: {**l, "dub_live": code in dub_live} for code, l in demo_content.LANGUAGES.items()},
-        "rates": {k: {"ai": f"{card[k]['ai']:.2f}", "human": f"{card[k]['human']:.2f}"} for k in billing.SERVICE_LEVELS},
+        "rates": {k: {"ai": pricing_engine.money(card[k]['ai']), "human": f"{card[k]['human']:.2f}"} for k in billing.SERVICE_LEVELS},
     }
 
 
@@ -6557,12 +6557,12 @@ def create_order(
     # it again for real with whatever was actually granted.
     preliminary_cost = billing.order_cost_usd(minutes, service_level, plan, free_minutes_for_this_order,
                                                addons=addons, wallet_credits_available=0.0, rush=is_rush,
-                                               market=billing_market, review_tier=review_tier)
+                                               market=billing_market, review_tier=review_tier, source_lang=source_lang)
     credits_ceiling = billing.usd_to_credits(preliminary_cost["gross_usd"] - preliminary_cost["discount_usd"])
     reserved_credits = db.reserve_wallet_credits(user["client_scope_id"], credits_ceiling)
     cost = billing.order_cost_usd(minutes, service_level, plan, free_minutes_for_this_order,
                                    addons=addons, wallet_credits_available=reserved_credits, rush=is_rush,
-                                   market=billing_market, review_tier=review_tier)
+                                   market=billing_market, review_tier=review_tier, source_lang=source_lang)
     # A new customer's first Instant AI order is never held for payment: it is processed and delivered, they read the first part of the
     # transcript, and subscribing to the Free plan (pay as you go, charged for that order) unlocks the rest. What it would have cost is kept in the
     # breakdown. After this first order, anything beyond the free minutes is pay as you go as usual.
@@ -7414,7 +7414,8 @@ def _unlock_price(order) -> float:
     addons = [line["key"] for line in (cost.get("addons") or []) if isinstance(line, dict) and line.get("key")]
     try:
         full = billing.order_cost_usd(float(order["duration_minutes"] or 0.0), order["service_level"] or "transcribe", "free", 0.0, addons=addons,
-                                      market=order["billing_market"], review_tier=order["review_tier"] or "ai")
+                                      market=order["billing_market"], review_tier=order["review_tier"] or "ai",
+                                      source_lang=order["source_lang"])
         return round(float(full["total_usd"]), 2)
     except Exception:  # noqa: BLE001 - never block a page on a price that cannot be worked out
         return round(float(cost.get("first_order_courtesy_usd") or 0.0), 2)
@@ -7429,7 +7430,8 @@ def _free_plan_charge(client_id: str, order_id: str | None = None) -> dict | Non
     if not orders:
         return None
     order = orders[0]
-    return {"order_id": order["id"], "name": order["original_filename"], "order": order, "amount": _unlock_price(order)}
+    return {"order_id": order["id"], "name": order["original_filename"], "order": order, "price": _unlock_price(order),
+            "amount": unlock_payments.charge_amount(_unlock_price(order), PREPAY_MIN_USD)}
 
 
 @app.post("/account/billing/choose-free")
@@ -7527,7 +7529,8 @@ def _prepay_quote(user, minutes: float, service_level: str, review_tier: str, so
         free_available = max(0.0, cap - used)
     cost = billing.order_cost_usd(minutes, service_level, plan, min(minutes, free_available), addons=[],
                                    wallet_credits_available=db.wallet_credits_remaining(client_id), rush=False,
-                                   market=db.get_billing_market(client_id), review_tier=review_tier)
+                                   market=db.get_billing_market(client_id), review_tier=review_tier,
+                                   source_lang=source_lang)
     # A new customer's first Instant AI order is processed free (see create_order); the quote must agree, or we would ask for money
     # that the order itself would never ask for.
     if (cost["total_usd"] > 0 and minutes <= min(billing.FIRST_ORDER_FREE_MAX_MINUTES, onboarding.first_order_cap(db.get_user(client_id)))
@@ -7648,9 +7651,9 @@ def _order_receipt_line_items(order) -> list[dict] | None:
     minutes, billable, rate = cost["minutes"], cost["billable_minutes"], cost["rate_per_min"]
     if billable < minutes:
         detail = (f"{billable:.1f} of {minutes:.1f} min billed (the rest covered by free minutes) "
-                   f"× ${rate:.2f}/min")
+                   f"× ${pricing_engine.money(rate)}/min")
     else:
-        detail = f"{minutes:.1f} min × ${rate:.2f}/min"
+        detail = f"{minutes:.1f} min × ${pricing_engine.money(rate)}/min"
     tier_label = ("Instant AI, not human-reviewed" if order["review_tier"] == "ai"
                    else "Human-reviewed")
     lines = [{"label": f"{level['name']} - {tier_label}", "detail": detail, "amount_usd": cost["gross_usd"]}]
@@ -7703,7 +7706,7 @@ def _price_explanation(cost: dict) -> dict:
     if cost.get("rush_surcharge_usd"):
         lines.append(("Rush processing", float(cost["rush_surcharge_usd"])))
     total = float(cost.get("total_usd") or 0)
-    sentence = f"{minutes:.1f} min" + (f" - {free:.1f} free" if free > 0 else "") + f" = {billable:.1f} min x ${rate:.2f} = ${total:.2f}"
+    sentence = f"{minutes:.1f} min" + (f" - {free:.1f} free" if free > 0 else "") + f" = {billable:.1f} min x ${pricing_engine.money(rate)} = ${total:.2f}"
     return {"sentence": sentence, "lines": lines, "free": free, "billable": billable, "rate": rate, "total": total}
 
 
@@ -7755,7 +7758,7 @@ def _activate_payment(payment, provider_reference: str, base_url: str = "") -> b
     elif payment["order_id"] and payment_kind == "preview_unlock":
         # A free-trial preview paid for after the fact: same file, now
         # downloadable. Nothing re-queued - it was already processed.
-        db.set_order_free_preview(payment["order_id"], False)
+        unlock_payments.open_order(db, billing, payment, _unlock_price)      # a card minimum's surplus becomes credit
         order = db.get_order(payment["order_id"])
         description = f"Unlocked transcript - {order['original_filename'] if order else payment['order_id']}"
     elif payment["order_id"] and payment_kind == "review_upgrade":

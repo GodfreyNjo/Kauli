@@ -11,9 +11,9 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12432 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12435 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
-| `billing.py` | 1046 | Pricing, currency conversion, and payment provider integrations |
+| `billing.py` | 1037 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
 | `blog_guides.py` | 443 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
@@ -41,7 +41,7 @@ docstring instead, then run the script.
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `js_strings.py` | 67 | The words the page's scripts show, in the reader's language |
-| `late_routes.py` | 23 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
+| `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
 | `lifecycle.py` | 421 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
@@ -62,16 +62,17 @@ docstring instead, then run the script.
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
 | `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
-| `plan_rates.py` | 36 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
+| `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
+| `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 120 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 60 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
-| `repurpose.py` | 161 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
+| `repurpose.py` | 162 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
 | `savings.py` | 38 | Tell a pay-as-you-go customer plainly when a monthly plan would have cost them less |
 | `seo_languages.py` | 113 | Per-language facts for the English 'X audio to text' pages and the languages hub - the multilingual-SEO side of the site |
-| `seo_pages.py` | 233 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
+| `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
 | `solution_pages.py` | 794 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
@@ -83,8 +84,9 @@ docstring instead, then run the script.
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 123 | Nothing is transcribed twice |
 | `ui_text.py` | 1836 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
+| `unlock_payments.py` | 22 | Paying to open one transcript, when the price is less than the smallest card payment |
 | `upload_security.py` | 493 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
-| `usage_prompts.py` | 83 | A kind word when someone has used half, and then most, of this month's free minutes |
+| `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
 | `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |

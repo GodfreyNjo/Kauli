@@ -143,6 +143,7 @@ def _fresh(env):
 
 
 def test_a_new_customers_first_order_is_processed_even_when_it_goes_past_the_free_minutes(env, wav_bytes, monkeypatch):
+    monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")                                            # standard prices
     _fresh(env)
     monkeypatch.setattr(env.app, "probe_duration_minutes", lambda path: 79.8)                  # the 80-minute file in the report: $5.98 beyond the free minutes
     first = env.order_from(env.place(wav_bytes))

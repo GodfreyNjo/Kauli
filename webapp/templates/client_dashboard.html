@@ -82,9 +82,11 @@
     </div>
   </div>
 
+  <script type="application/json" id="language-rates">{{ language_rates()|tojson }}</script>
   <div id="pricing-data" hidden
        data-discount="{{ plans[plan]['discount'] }}"
        data-free-minutes="{{ free_minutes_remaining }}"
+       data-plan-paid="{{ 0 if plan == 'free' else 1 }}" data-plan-minutes="{{ plans[plan]['included_ai_minutes']|int }}"
        data-human-minutes="{{ human_minutes_left(user) }}"
        data-allowance-translate="{{ 1 if allowance_translate(user) else 0 }}"
        data-wallet-credits="{{ wallet_credits }}"
@@ -291,8 +293,8 @@
                      data-name="{{ level['name'] }}" {% if key == form_values.get('service_level', 'transcribe') %}checked{% endif %}>
               <div>
                 <strong>{{ {'transcribe': 'Transcription', 'translate': 'Transcription + Translation', 'dub': 'Full Dub'}.get(key, level['name']) }}</strong>
-                <p><span class="tier-price" data-ai="{{ '%.2f'|format(price_card[key]['ai']) }}"
-                         data-human="{{ '%.2f'|format(price_card[key]['human']) }}">${{ "%.2f"|format(price_card[key][rate_tier]) }}</span>/min</p>
+                <p><span class="tier-price" data-ai="{{ price_card[key]['ai']|rate }}"
+                         data-human="{{ '%.2f'|format(price_card[key]['human']) }}">${{ price_card[key][rate_tier]|rate }}</span>/min</p>
               </div>
             </label>
             {% endfor %}
@@ -366,7 +368,10 @@
           <div class="pricing-row" id="price-free-row"><span>Free minutes</span><span id="price-free">—</span></div>
           <div class="pricing-row" id="price-wallet-row" hidden><span>Prepaid credits applied</span><span id="price-wallet">—</span></div>
           <div class="pricing-row" id="price-rush-row" hidden><span>Rush surcharge</span><span id="price-rush">—</span></div>
-          <div class="pricing-total"><span>Estimated cost</span><span id="price-total">$0.00</span></div>
+          {# on a paid plan the included minutes left are shown instead of an estimated price (client_wizard.js paintPlanMinutes);
+             the price comes back, as "Charged beyond your plan", only when something would really be charged #}
+          <div class="pricing-row" id="price-plan-row" hidden><span>Included minutes left</span><span id="price-plan-left">-</span></div>
+          <div class="pricing-total" id="price-total-row"><span>Estimated cost</span><span id="price-total">$0.00</span></div>
           {% if plan == 'free' %}
           <p class="pricing-plan-hint">The price above is pay as you go. On a plan it works out to about <b>${{ plan_rate_from() }}/min</b> when you use the included minutes. <a href="/account/billing?choose_plan=1">See plans &rarr;</a></p>
           {% endif %}

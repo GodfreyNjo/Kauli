@@ -23,6 +23,7 @@ def _quote(env, minutes, **form):
 
 
 def test_the_price_is_the_length_minus_the_free_minutes_times_the_rate_and_it_is_said_in_words(env):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     q = _quote(env, 191.7532)
     assert q["can_prepay"] and q["needs_payment"] and q["total_usd"] == 19.41 and q["charge_usd"] == 19.41
     assert q["explain"] == "191.8 min - 30.0 free = 161.8 min x $0.12 = $19.41"           # 191.75 - 30 = 161.75 minutes, at $0.12
@@ -49,6 +50,7 @@ def test_a_new_customers_free_first_order_is_not_asked_for_money(env):
 
 
 def test_the_pay_first_page_checkout_and_the_way_back(env, monkeypatch):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     assert env.client.get("/account/pay-first").status_code == 303                          # nothing to pay first: back to the order form
     _quote(env, 191.7532)
     page = env.client.get("/account/pay-first")
@@ -89,6 +91,7 @@ def test_a_failed_payment_goes_back_to_the_pay_first_page_not_the_order_form(env
 
 
 def test_the_pay_page_for_an_order_shows_how_the_price_is_worked_out(env, wav_bytes, monkeypatch):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     monkeypatch.setattr(env.app, "probe_duration_minutes", lambda path: 191.7532)
     order = env.order_from(env.place(wav_bytes))
     assert order["status"] == "pending_payment" and abs(order["cost_usd"] - 19.41) < 1e-9

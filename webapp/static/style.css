@@ -9047,3 +9047,36 @@ html[data-theme="dark"] .teaser-unlock { background: rgba(8, 120, 200, 0.18); co
   display: block; width: auto; max-width: none; padding: 0; border: 0; border-radius: 0; background: none; letter-spacing: 0;
   color: var(--heading-ink, #082848); font-size: 0.85rem; font-weight: 600; text-align: left;
 }
+
+/* the home demo: the list of languages under the video stays out of sight until the section is pointed at or focused;
+   a touch screen cannot hover, so there it is always shown */
+@media (hover: hover) and (pointer: fine) {
+  .hx-subs .hx-subs-list { max-height: 0; margin-top: -8px; overflow: hidden; opacity: 0; transition: max-height 0.35s ease, opacity 0.25s ease, margin 0.25s ease; }
+  .hx-subs:hover .hx-subs-list, .hx-subs:focus-within .hx-subs-list { max-height: 460px; margin-top: 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .hx-subs .hx-subs-list { transition: none; } }
+
+/* "from" in front of the Instant AI price on the home page: the price depends on the language, and starts here */
+.pz-price .pz-from { margin-right: 4px; font-size: 0.95rem; font-weight: 600; color: var(--muted, #52627a); }
+
+/* Billing page, as in the mockup: Active badge, three top cards, compact plan cards with "Everything included" folded away. */
+.bl-active { margin-left: auto; }
+.ds-billing-top { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.bl-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pl-section .pl-card { padding: 20px 18px 16px; }
+.pl-section .pl-price { font-size: 1.7rem; }
+.pl-section .pl-card ul { margin: 6px 0 8px; font-size: 0.86rem; }
+.pl-more { margin: 0 0 12px; }
+.pl-more > summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--brand-blue, #1769d3); list-style: none; padding: 4px 0; }
+.pl-more > summary::-webkit-details-marker { display: none; }
+.pl-more > summary::before { content: "+ "; }
+.pl-more[open] > summary::before { content: "\2212  "; }
+.pl-more > ul { margin-top: 4px; }
+.pl-pay { margin: 0 0 8px; font-size: 0.84rem; }
+.pl-pay > summary { cursor: pointer; color: var(--muted); padding: 2px 0; }
+.pl-ribbon { position: absolute; top: 14px; right: 14px; padding: 3px 10px; border-radius: 999px; background: #efe9ff; color: #5b3fd4; font-size: 0.72rem; font-weight: 700; }
+html[data-theme="dark"] .pl-ribbon { background: #2a2354; color: #cfc4ff; }
+.pl-section .pl-close-link { margin-top: 18px; text-align: center; }
+.ds-billing-top > .ds-card { margin-top: 0; }
+.pl-section .pl-cards { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px; }
+.pl-section .pl-cards > .pl-card { margin-top: 0; }

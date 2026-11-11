@@ -21,7 +21,8 @@ def test_the_home_page_says_starting_at_the_lowest_rate_and_says_where_it_applie
     assert shown >= min(rates)                                     # never below the truth
     assert shown - min(rates) < 0.001                              # rounded up to the next thousandth only
     assert f"starting at ${shown:.3f} a minute" in page            # the search-result description says the same
-    assert f"Our lowest price, ${shown:.3f} a minute, is on a plan when the included minutes are used" in page
+    assert (f"Instant AI transcription starts at ${shown:.3f} a minute; "
+            "the exact rate for your language is shown before you order") in page
 
 
 def test_each_plan_card_shows_what_its_minutes_work_out_to(env):
@@ -57,6 +58,7 @@ def test_the_from_rate_is_never_below_what_the_cheapest_plan_gives():
 
 # ---------------------------------------------------------------- the monthly-volume slider
 def test_the_slider_is_fed_the_real_prices_and_the_standard_rate_beyond_a_plan(env):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     from webapp import billing
     page = _home(env)
     assert 'id="pv"' in page and 'type="range"' in page

@@ -464,7 +464,7 @@
             <tr>
               <th scope="row"><span class="sp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ (sp_icons.get(key) or sp_icons['transcribe'])|safe }}</svg></span>
                 <span class="sp-svc"><b>{{ parts[0] }}</b>{% if parts|length > 1 %}<small>({{ parts[1].rstrip(')') }})</small>{% endif %}</span></th>
-              <td class="sp-ai"><b>${{ "%.2f"|format(price_card[key]['ai']) }}</b><span> / min</span></td>
+              <td class="sp-ai"><b>${{ price_card[key]['ai']|rate }}</b><span> / min</span></td>
               <td><b>${{ "%.2f"|format(price_card[key]['human']) }}</b><span> / min</span></td>
             </tr>
             {% endfor %}

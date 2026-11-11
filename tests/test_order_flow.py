@@ -98,6 +98,7 @@ def _orders(env):
 
 # ------------------------------------------------------------ order creation
 def test_free_instant_ai_transcription_is_a_preview_with_frozen_us_price(env, wav_bytes):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     order = env.order_from(env.place(wav_bytes))
     assert order["review_tier"] == "ai" and order["billing_market"] == "intl"
     assert order["is_free_preview"] == 1 and order["cost_usd"] == 0
@@ -126,6 +127,7 @@ def test_east_africa_and_legacy_accounts_pay_their_own_card(env, wav_bytes):
 
 
 def test_wider_language_translation_needs_lara_and_ai_tier(env, wav_bytes):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     before = len(_orders(env))
     resp = env.place(wav_bytes, source_lang="zh", service_level="translate")
     assert resp.status_code != 303 and "Instant AI" in resp.text and len(_orders(env)) == before
@@ -214,6 +216,7 @@ def test_free_minute_results_unlock_at_their_full_price_and_have_no_upgrade(env,
 
 
 def test_upgrade_to_human_review_charges_the_difference_and_queues_review(env, wav_bytes):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     _set_lara(env)
     order = env.order_from(env.place(wav_bytes, source_lang="sw", service_level="translate"))
     env.db.update_order_status(order["id"], "ready_for_delivery")

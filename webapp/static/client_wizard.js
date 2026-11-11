@@ -18,6 +18,10 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
   // The order window (order_window.js) shows the whole order on one screen: files, delivery and service, then the review and the price.
   // The three steps stay as they are for a browser without scripts, and become a progress strip here (syncProgress below).
   const SINGLE = document.documentElement.classList.contains("ow-js");
+  // What Instant AI costs per minute in each spoken language, worked out by the pricing engine and written into the page.
+  const LANGUAGE_RATES = (() => {
+    try { return JSON.parse((document.getElementById("language-rates") || {}).textContent || "{}"); } catch (e) { return {}; }
+  })();
 
   // ------------------------------------------- surviving a refresh ----
   // Real problem this fixes: a client mid-upload (or one who'd just
@@ -174,8 +178,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const total = $("#price-total");
     set("rv-total", total ? total.textContent : "-");
     // The rate and the length that make up the total, shown beside it: "$0.12 / min  x 1:17 min".
-    const perMin = svc ? parseFloat(tier && tier.value !== "ai" ? svc.dataset.rateHuman : svc.dataset.rateAi) : NaN;
-    set("rv-rate", isNaN(perMin) ? "-" : formatMoney(perMin));
+    const perMin = svc ? parseFloat(svc.dataset.rate) : NaN;                    // set for the chosen delivery and spoken language by updatePricing
+    set("rv-rate", isNaN(perMin) ? "-" : formatRate(perMin));
     const length = $("#price-duration");
     set("rv-duration", length && length.textContent && length.textContent !== "\u2014" ? "\u00d7 " + length.textContent : "");
     // A chip with what kind of file it is (MP4, WAV...), and which delivery is chosen.
@@ -196,6 +200,42 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       if (states[i]) step.classList.add(states[i]);
       if (states[i] === "active") step.setAttribute("aria-current", "step"); else step.removeAttribute("aria-current");
     });
+  }
+
+  // On a paid plan the order summary shows the included minutes that are left, not an estimated price: the minutes pay for an Instant AI
+  // transcript or translation. The price returns, as "Charged beyond your plan", only when something would really be charged: a dub or
+  // human review, or minutes beyond what is left. Free-plan (pay as you go) accounts keep the estimate.
+  function paintPlanMinutes() {
+    const data = $("#pricing-data");
+    const row = $("#price-plan-row"), left = $("#price-plan-left"), box = $("#price-total-row"), total = $("#price-total");
+    if (!data || data.dataset.planPaid !== "1" || !row || !left || !box || !total) return;
+    const remaining = Number(data.dataset.freeMinutes) || 0;
+    const planMinutes = Number(data.dataset.planMinutes) || 0;
+    const parsed = (($("#price-duration") || {}).textContent || "").match(/(\d+):(\d{2})/);
+    const minutes = parsed ? Number(parsed[1]) + Number(parsed[2]) / 60 : 0;
+    const tier = $('input[name="review_tier"]:checked'), service = $('input[name="service_level"]:checked');
+    const covered = !!tier && tier.value === "ai" && !!service && service.value !== "dub";
+    const usesMinutes = covered && minutes > 0;
+    const shown = usesMinutes ? Math.max(0, remaining - minutes) : remaining;
+    row.hidden = false;
+    row.firstElementChild.textContent = usesMinutes ? kT("Included minutes left after this order") : kT("Included minutes left");
+    left.textContent = Math.round(shown).toLocaleString("en-US") + (planMinutes ? " " + kT("of") + " " + planMinutes.toLocaleString("en-US") : "");
+    const charged = parseFloat((total.textContent || "").replace(/[^0-9.]/g, "")) || 0;
+    const chargeable = covered ? (minutes > 0 && charged > 0.004) : charged > 0.004;     // a covered order of unknown length has nothing to charge yet
+    box.style.display = chargeable ? "" : "none";
+    box.firstElementChild.textContent = kT("Charged beyond your plan");
+  }
+
+  function bindPlanMinutes() {
+    const data = $("#pricing-data");
+    if (!data || data.dataset.planPaid !== "1") return;
+    const form = $("#order-form");
+    ["input", "change"].forEach((type) => form.addEventListener(type, () => setTimeout(paintPlanMinutes, 0)));
+    ["#price-total", "#price-duration"].forEach((sel) => {
+      const el = $(sel);
+      if (el && window.MutationObserver) new MutationObserver(paintPlanMinutes).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+    paintPlanMinutes();
   }
 
   // One screen: every part of the order is visible, so the review and the price follow every change as it is made.
@@ -425,6 +465,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
   // ------------------------------------------------------ live pricing ----
   function formatMoney(n) { return "$" + n.toFixed(2); }
+  // a per-minute price: tenths of a cent under ten cents ($0.008), cents above ($0.12)
+  function formatRate(n) { return "$" + (n < 0.1 ? n.toFixed(3) : n.toFixed(2)); }
 
   function updatePricing() {
     const data = $("#pricing-data");
@@ -542,11 +584,18 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       if (switchNote) { if (switched) switchNote.hidden = false; else if (!selected || selected.value === "transcribe" || targetSelect.value === "same") switchNote.hidden = true; }
     }
     if (targetField) targetField.hidden = aiOnlyLang && !aiTranslating;
-    // Per-service rate for the chosen tier, from the account's own price card.
+    // Per-service rate for the chosen tier. Instant AI is priced for the spoken language by the pricing engine (the table the server
+    // wrote into the page, LANGUAGE_RATES); human review comes from the account's own price card.
+    const spoken = ($("#source-lang-select") || {}).value;
+    const spokenRates = LANGUAGE_RATES[spoken] || {};
+    const aiRateFor = (radio) => (spokenRates[radio.value] != null ? Number(spokenRates[radio.value]) : Number(radio.dataset.rateAi));
     $all('input[name="service_level"]').forEach((r) => {
-      r.dataset.rate = isAiTier ? r.dataset.rateAi : r.dataset.rateHuman;
+      r.dataset.rate = isAiTier ? String(aiRateFor(r)) : r.dataset.rateHuman;
     });
-    $all(".tier-price").forEach((el) => { el.textContent = "$" + (isAiTier ? el.dataset.ai : el.dataset.human); });
+    $all(".tier-price").forEach((el) => {
+      const radio = el.closest("label") ? el.closest("label").querySelector('input[name="service_level"]') : null;
+      el.textContent = isAiTier ? formatRate(radio ? aiRateFor(radio) : Number(el.dataset.ai)) : "$" + el.dataset.human;
+    });
     // Rush = manually jumping the human review queue; an instant order has none.
     const rushField = $("#rush-checkbox");
     if (rushField) {
@@ -646,7 +695,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         + (humanVoiceChecked ? humanVoiceRate : 0) + (premiumVoiceChecked ? premiumVoiceRate : 0)
         + (cleanupChecked ? cleanupUnit : 0) + (isStudio ? premiumAsrRate : 0);
       if (rushChecked) perMinExtras += rate * rushPct;
-      $("#price-total").textContent = formatMoney(rate + perMinExtras) + "/min";
+      $("#price-total").textContent = formatRate(rate + perMinExtras) + "/min";
       if (addonChecked) $("#price-addon").textContent = formatMoney(addonRate) + "/min";
       if (isManual) $("#price-manual").textContent = formatMoney(manualRate) + "/min";
       if (humanVoiceChecked) $("#price-human-voice").textContent = formatMoney(humanVoiceRate) + "/min";
@@ -1261,6 +1310,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     restoreStagedFiles();
     showStep(1);
     if (SINGLE) setupSingle();
+    bindPlanMinutes();
     // the dashboard's "Paste a YouTube link" card lands here with ?source=youtube
     const landed = new URLSearchParams(window.location.search).get("source");
     if (landed === "youtube") {

@@ -48,7 +48,7 @@ def _ranked(codes: list[str], user_id: str) -> list[str]:
     return sorted(codes, key=lambda c: (rank.get(c, 999), c))
 
 
-def _quote(minutes: float, level: str, tier: str, user, subscription, market) -> dict:
+def _quote(minutes: float, level: str, tier: str, user, subscription, market, source_lang=None) -> dict:
     """What this next step would cost THIS customer, worked out the way create_order will charge it: the plan in force, what is left
     of its included minutes this month (Instant AI minutes, or the included human-reviewed minutes for a person's check), any prepaid
     credit, then the per-minute rate for the rest. Returns the breakdown so the page can show its work."""
@@ -66,7 +66,8 @@ def _quote(minutes: float, level: str, tier: str, user, subscription, market) ->
             credits = max(0.0, subscription["wallet_credits"] or 0.0)
         except (KeyError, IndexError):
             credits = 0.0
-    cost = billing.order_cost_usd(minutes, level, plan, included, wallet_credits_available=credits, market=market, review_tier=tier)
+    cost = billing.order_cost_usd(minutes, level, plan, included, wallet_credits_available=credits, market=market,
+                                  review_tier=tier, source_lang=source_lang)
     total = cost["total_usd"]
     covered = total <= 0 and (cost["free_minutes_applied"] > 0 or cost["credits_applied_usd"] > 0)
     # Would a plan the customer is not on make this part of its included minutes? (Said plainly, never as a discount.)
@@ -127,7 +128,7 @@ def suggestions(order, user) -> list[dict]:
             if not names:
                 return
             langs = [(c, names[c]) for c in _ranked(list(names), scope)]
-        q = _quote(minutes, new_level, tier, user, subscription, market)
+        q = _quote(minutes, new_level, tier, user, subscription, market, order["source_lang"])
         out.append({"key": key, "title": title, "blurb": blurb, "level": new_level, "tier": tier, "languages": langs,
                     "usd": q["usd"], "included": q["included"], "button": button, "quote": q, "icon": icon})
 

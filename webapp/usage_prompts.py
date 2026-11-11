@@ -9,6 +9,7 @@ from __future__ import annotations
 import time
 
 from . import billing, db
+from .pricing_engine import money as _rate
 
 LEVELS = (50, 80)
 
@@ -47,7 +48,7 @@ def banner(user) -> dict | None:
 
 def _words(level: int, st: dict, name: str) -> tuple[str, str, str]:
     pro = billing.PLANS["pro"]
-    price = billing.AI_PRICES["transcribe"] if hasattr(billing, "AI_PRICES") else 0.12
+    price = billing.rate_for("transcribe", "intl", "ai")
     if level >= 80:
         subject = f"You have {st['left']:g} free minutes left this month"
         lead = f"you have used {st['used']:g} of your {st['total']:g} free Instant AI minutes this month, so {st['left']:g} are left."
@@ -56,7 +57,7 @@ def _words(level: int, st: dict, name: str) -> tuple[str, str, str]:
         lead = f"you have used {st['used']:g} of your {st['total']:g} free Instant AI minutes this month, so {st['left']:g} are left."
     body = (f"Hi {name},\n\n{lead} They start again every month.\n\n"
             "Free minutes let you process a file and read the result. To download or edit a result, you pay for that order (pay as you go), and the exact price is always "
-            f"shown before you order. After the free minutes, Instant AI transcription is ${price:.2f} per audio-minute.\n\n"
+            f"shown before you order. After the free minutes, Instant AI transcription is ${_rate(price)} per audio-minute.\n\n"
             f"If you expect to send more each month, the {pro['name']} plan (${pro['price_usd']} a month) includes {int(pro['included_ai_minutes']):,} Instant AI minutes for transcription "
             "and translation. You never have to switch: pay as you go stays available.\n\n"
             "If anything is unclear, just reply to this email and a person will answer.\n\nKauli Team")

@@ -180,6 +180,7 @@ def test_the_automatic_switch_and_the_failed_order_switch_skip_providers_that_ar
 
 # ------------------------------------------------------------------------------------------------------------- the money
 def test_the_estimate_needs_every_cost_on_the_route_and_then_shows_the_margin(env):
+    env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     env.monkeypatch.setenv("TRANSKRIPTOR_API_KEY", "k")
     first = {e["level"]: e for e in provider_health.cost_estimates()}
     assert first["transcribe"]["known"] is False and first["transcribe"]["margin"] is None            # Transkriptor's real cost is not known yet

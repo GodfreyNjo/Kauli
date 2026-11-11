@@ -124,7 +124,7 @@ def cost_estimates() -> list[dict]:
     """For each service: what one audio-minute of Instant AI costs us under the current setup, against what we charge for it."""
     from . import billing
     out = []
-    for level, price in billing.AI_PRICES.items():
+    for level, price in ((lv, billing.rate_for(lv, "intl", "ai")) for lv in billing.AI_PRICES):
         route = typical_route(level)
         costs = [cost_per_min(n) if n else 0.0 for n in route.values()]
         known = all(c is not None for c in costs) and bool(route)
