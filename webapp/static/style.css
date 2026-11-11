@@ -9372,3 +9372,69 @@ html[data-theme="dark"] #new-project.ow-open #hr-options[open] > .hr-body, html[
 .rec-saving p { margin: 12px 0 4px; font-size: 1.05rem; }
 .rec-spin { display: inline-block; width: 40px; height: 40px; border: 4px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ux-spin 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .rec-spin { animation-duration: 2.4s; } }
+
+/* Billing, as in the mockup: the plan and the usage on the left; the plans (folded), the billing details and the history on the right. */
+.bl2 { max-width: 1320px; }
+.bl2-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.bl2-head h1 { margin: 0; }
+.bl2-head p { margin: 4px 0 0; color: var(--muted); }
+.bl2-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.bl2-tabs a { padding: 10px 16px; border-radius: 12px; font-weight: 600; font-size: 0.88rem; color: var(--muted); text-decoration: none; }
+.bl2-tabs a:hover { background: rgba(37, 99, 235, 0.07); }
+.bl2-tabs a.is-on { background: #e3eeff; color: var(--brand-blue-deep, #0a4fb4); }
+.bl2-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.bl2-col { display: grid; gap: 20px; min-width: 0; align-content: start; }
+.bl2 .bl2-col > * { margin: 0; }
+.bl2-eyebrow { margin: 0 0 6px; font-size: 0.95rem; font-weight: 700; color: var(--muted); }
+.bl2-plan-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: center; }
+.bl2-price { margin: 4px 0 6px; color: var(--muted); }
+.bl2-price b { font-size: 1.35rem; color: var(--heading-ink, #0b1b33); }
+.bl2-price i { display: inline-block; width: 1px; height: 1.1em; background: var(--border-subtle, #dbe4f0); margin: 0 12px; vertical-align: middle; }
+.bl2-line { margin: 0 0 10px; font-size: 0.9rem; }
+.bl2-meter { display: grid; gap: 6px; }
+.bl2-meter .billing-snapshot-value { font-size: 1.45rem; }
+.bl2-meter .billing-snapshot-value small { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
+.bl2-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.bl2-chip { padding: 6px 12px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 10px; font-size: 0.78rem; font-weight: 600; }
+.bl2-usage { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.bl2-use { display: grid; gap: 6px; padding: 14px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 14px; }
+.bl2-use > span { font-weight: 600; font-size: 0.9rem; }
+.bl2-use b { font-size: 1.2rem; }
+.bl2-use b small { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.bl2-use.is-human .billing-progress-fill { background: #2a9d63; }
+.bl2-more { margin: 12px 0 0; font-size: 0.9rem; font-weight: 600; }
+.bl2-mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.bl2-mp { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 148px; padding: 14px 12px 12px; border: 1px solid var(--border-subtle, #dbe4f0); border-radius: 14px; background: var(--surface, #fff); }
+.bl2-mp b { font-size: 0.95rem; }
+.bl2-mp-price { font-size: 1.15rem; font-weight: 800; }
+.bl2-mp-price small { font-size: 0.72rem; font-weight: 500; color: var(--muted); }
+.bl2-mp > small { color: var(--muted); font-size: 0.74rem; }
+.bl2-mp.is-current { background: #eef2f8; }
+.bl2-mp.is-popular { border: 2px solid #8b73f2; }
+.bl2-mp-flag { position: absolute; top: -11px; left: 10px; padding: 2px 9px; border-radius: 999px; background: #efe9ff; color: #5b3fd4; font-size: 0.68rem; font-weight: 700; }
+.bl2-mp.is-enterprise { background: #0f2547; border-color: #0f2547; color: #fff; }
+.bl2-mp.is-enterprise > small, .bl2-mp.is-enterprise .bl2-mp-price small { color: #b9c8e4; }
+.bl2-mp-btn, .bl2-mp-cur { margin-top: auto; display: block; padding: 8px 6px; border-radius: 9px; text-align: center; font-size: 0.78rem; font-weight: 700; text-decoration: none; }
+.bl2-mp-btn { border: 1px solid #c7d4ea; color: var(--brand-blue-deep, #0a4fb4); background: #fff; }
+.bl2-mp.is-enterprise .bl2-mp-btn { background: #1c3560; border-color: #1c3560; color: #fff; }
+.bl2-mp-cur { background: rgba(120, 140, 175, 0.2); color: var(--muted); }
+.bl2-all-link { font-weight: 600; font-size: 0.88rem; }
+.bl2-all { margin-top: 14px; border-top: 1px solid var(--border-subtle, #e3eaf6); padding-top: 8px; }
+.bl2-all > summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--brand-blue-deep, #0a4fb4); padding: 6px 0; list-style: none; }
+.bl2-all > summary::-webkit-details-marker { display: none; }
+.bl2-all > summary::before { content: "+ "; }
+.bl2-all[open] > summary::before { content: "\2212  "; }
+.bl2-all .pl-section { margin: 8px 0 0; }
+.bl2-all .pl-cards { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.bl2-pay { display: flex; align-items: center; gap: 14px; padding: 4px 0 14px; }
+.bl2-pay > div { display: grid; flex: 1; gap: 2px; }
+.bl2-pay-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #eef2f8; font-size: 1.2rem; }
+.bl2-manage { font-weight: 600; font-size: 0.88rem; }
+.bl2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--border-subtle, #e3eaf6); }
+.bl2-two dt { font-size: 0.8rem; color: var(--muted); }
+.bl2-two dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 800; display: grid; }
+.bl2-two dd small { font-size: 0.72rem; font-weight: 500; }
+.bl2-credit { margin: 12px 0 0; font-size: 0.9rem; }
+.bl2-rates .usage-rates-table { width: 100%; }
+@media (max-width: 1100px) { .bl2-grid { grid-template-columns: minmax(0, 1fr); } .bl2-plan-top { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .bl2-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bl2-two { grid-template-columns: 1fr; } }

@@ -189,3 +189,22 @@ def test_the_billing_page_is_laid_out_as_the_mockup_with_the_longer_wording_kept
     assert page.count("pl-ribbon") == 1 and "Most popular" in page                         # on Premium only
     assert "Email us</a>" in page and "Close your account</a>" in page
     assert "$0.12" not in page.split('id="change-plan"')[1].split("Usage rates")[0]  # pay as you go starts low
+
+
+def test_billing_has_two_columns_with_the_plans_folded_into_one_card(env):
+    env.db.set_plan_chosen("u1")
+    env.db.set_subscription_plan("u1", "pro", 30)
+    page = env.client.get("/account/billing").text
+    assert page.count('class="bl2-col"') == 2
+    assert "Choose a plan, set up payments, and track usage." in page
+    for tab in ("Billing and plans", "Payments and receipts", "Usage and spending"):
+        assert f">{tab}</a>" in page, tab
+    assert "Four plans for different needs." in page and page.count('<article class="bl2-mp') == 4
+    assert "Most popular" in page
+    assert '<details class="bl2-all" id="change-plan">' in page
+    assert "Compare plans and see everything included" in page and "data-open-plans" in page
+    assert "2,500 minutes" in page and "Renews " in page and "Included minutes left" in page
+    unplanned = env.client.get("/account/billing?choose_plan=1").text
+    assert '<details class="bl2-all" id="change-plan" open>' in unplanned     # a plan was asked for: open
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert ".bl2-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);" in css
