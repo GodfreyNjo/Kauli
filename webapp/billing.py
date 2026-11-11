@@ -155,10 +155,9 @@ def allowance_covers(plan: str, service_level: str, review_tier: str) -> bool:
         return True
     return service_level == "translate" and plan in ("pro", "premium", "enterprise")
 
-# Until an account has chosen a plan it only gets to read this share of a
-# finished transcript on screen; the rest is hidden (see app.py's
-# _transcript_teaser). Choosing the Free plan - which costs nothing - shows it all.
-TRANSCRIPT_TEASER_VISIBLE_FRACTION = 0.4
+# Until an order is unlocked, its transcript can be read for this many minutes of the recording; what is said after
+# that is hidden (see locked_preview.py). Choosing the Free plan, which costs nothing, or paying shows it all.
+TRANSCRIPT_PREVIEW_MINUTES = 30
 
 # A plan adds included minutes and features on top of per-minute usage (no percentage discount). Included Instant AI minutes a month. The first QUALITY minutes of each paid plan are transcribed by Transkriptor (our quality
 # provider); the rest of the allowance goes to the low-cost providers (Groq, then AssemblyAI), which is what makes thousands of

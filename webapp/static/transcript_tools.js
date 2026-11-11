@@ -75,6 +75,8 @@
   }
   function say(el, text, kind) {
     el.textContent = text || "";
+    el.classList.toggle("is-success", !!text && kind === "success");                 // green when it worked, red when it did not
+    el.classList.toggle("is-error", !!text && kind === "error");
     if (text && window.kpToast && kind) window.kpToast(text, kind);                // the result of an action is also shown as a clear, coloured message
   }
   $("tx-dl-go").addEventListener("click", function () {

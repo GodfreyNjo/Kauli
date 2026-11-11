@@ -44,9 +44,9 @@
   </div>
 </div>
 
-{% if job and job.segments and order['status'] in ['ready_for_delivery', 'delivered'] and not order_locked %}
+{% if job and job.segments and order['status'] in ['ready_for_delivery', 'delivered'] %}
 <div class="card">
-  <script type="application/json" id="order-cues">{{ caption_cues|tojson }}</script>
+  <script type="application/json" id="order-cues">{{ (caption_cues|selectattr('s', 'lt', preview_limit_ms)|list if order_locked else caption_cues)|tojson }}</script>
   <div class="order-workspace-grid">
     <div class="order-workspace-media">
       {# What plays here is the finished product, whatever the order was: the dubbed or captioned video if there is one,
@@ -85,16 +85,16 @@
       {% if dubbed_ready or has_dub or source_media_ready or order['source_youtube_id'] %}
       <div class="order-media-tools">
         <button type="button" class="order-cc-toggle" id="order-cc-toggle" aria-pressed="true" hidden>Captions: On</button>
-        {% if can_export_transcript %}<span class="mk-share">
-          <button type="button" class="mk-chip" data-open="tx-share-dialog">{{ '' }}<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg> Share</button>
-          <button type="button" class="mk-chip" data-open="tx-download-dialog"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> Download</button>
+        {% if can_export_transcript or order_locked %}<span class="mk-share"{% if order_locked %} inert{% endif %}>
+          <button type="button" class="mk-chip"{% if not order_locked %} data-open="tx-share-dialog"{% endif %}>{{ '' }}<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg> Share</button>
+          <button type="button" class="mk-chip"{% if not order_locked %} data-open="tx-download-dialog"{% endif %}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> Download</button>
         </span>{% endif %}
         <p class="muted order-preview-hint">Tap any line of the transcript to jump to it.</p>
       </div>
       {% endif %}
-      <div class="mk-quick">
+      <div class="mk-quick"{% if order_locked %} inert{% endif %}>
         <button type="button" class="mk-q q-sum" data-click="sm-open"><span class="mk-q-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 11h6M9 15h4"/></svg></span><strong>Summary</strong></button>
-        {% if can_export_transcript %}<form method="post" action="/account/orders/{{ order['id'] }}/notes" class="mk-q-form"><button type="submit" class="mk-q q-note"><span class="mk-q-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 11h7M4 16h5"/><path d="m14 19 1-4 6-6 3 3-6 6z" transform="translate(-3 0)"/></svg></span><strong>Notes</strong></button></form>{% endif %}
+        {% if can_export_transcript or order_locked %}<form method="post" action="/account/orders/{{ order['id'] }}/notes" class="mk-q-form"><button type="submit" class="mk-q q-note"><span class="mk-q-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 11h7M4 16h5"/><path d="m14 19 1-4 6-6 3 3-6 6z" transform="translate(-3 0)"/></svg></span><strong>Notes</strong></button></form>{% endif %}
         <button type="button" class="mk-q q-ask" data-click="ai-ask-input"><span class="mk-q-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg></span><strong>Ask AI</strong></button>
       </div>
       <script>
@@ -123,8 +123,14 @@
         {% if can_export_transcript or can_edit_transcript %}<button type="button" class="tx-mini" id="tx-tools-toggle" aria-expanded="false">Tools</button>{% endif %}
         {% if not same_language %}<button type="button" class="tx-mini" id="tx-source-toggle" aria-pressed="true">Show original</button>{% endif %}
       </div>
-      {% if can_export_transcript %}{% include "_transcript_tools.html" %}{% endif %}
-      {% if can_edit_transcript %}
+      {% if can_export_transcript %}{% include "_transcript_tools.html" %}
+      {% elif order_locked %}
+      <div class="tx-tools tx-tools-locked" inert aria-hidden="true">
+        <span class="tx-tool">Share</span><span class="tx-tool">Download</span><span class="tx-tool">Find &amp; replace</span><span class="tx-tool">Edit transcript</span><span class="tx-tool">&middot;&middot;&middot; More</span>
+      </div>
+      <p class="muted tx-locked-note">{% if hidden_share %}Read the first {{ (preview_limit_ms // 60000)|int }} minutes now. {% endif %}Unlock this transcript to share, download, search or edit it.</p>
+      {% endif %}
+      {% if can_edit_transcript and not order_locked %}
       <div class="tx-edit-bar">
         {% if not can_export_transcript %}<button type="button" class="secondary" id="tx-edit">Edit transcript</button>{% endif %}
         <span id="tx-edit-actions" hidden>
@@ -138,19 +144,24 @@
         <table id="order-transcript-table"{% if same_language %} class="tx-same"{% endif %}>
           <thead><tr><th style="width:60px;">Time</th>{% if same_language %}<th>Transcript</th>{% else %}<th>Source</th><th>{{ language_names.get(order['target_lang'], order['target_lang']) }}</th>{% endif %}</tr></thead>
           <tbody>
+            {% set ns = namespace(bar=false) %}
             {% for seg in job.segments %}
             {% if seg.segment_type == 'speech' %}
+            {% set hid = order_locked and seg.start_ms >= preview_limit_ms %}
+            {% if hid and not ns.bar %}{% set ns.bar = true %}
+            <tr class="tx-unlock-row"><td colspan="3"><button type="button" class="teaser-unlock" data-unlock-open aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Unlock whole transcript</span><small>{{ hidden_share }}% more</small></button></td></tr>
+            {% endif %}
             {% set sl = speaker_lines.get(seg.segment_id) or {'speaker': seg.speaker_id, 'source': seg.source_final_text, 'target': seg.final_text, 'source_tag': '', 'target_tag': ''} %}
-            <tr data-segment-id="{{ seg.segment_id }}" data-start-ms="{{ seg.start_ms }}" data-end-ms="{{ seg.end_ms }}" data-target-text="{{ seg.final_text }}">
+            <tr{% if hid %} class="tx-blurred"{% endif %} data-segment-id="{{ seg.segment_id }}" data-start-ms="{{ seg.start_ms }}" data-end-ms="{{ seg.end_ms }}" data-target-text="{{ seg.final_text }}">
               <td class="muted" style="font-size:0.76rem; white-space:nowrap;">
                 <span class="tx-time">{{ '%02d:%02d'|format((seg.start_ms // 60000), (seg.start_ms // 1000) % 60) }}</span>
                 {% if sl.speaker %}<br class="tx-speaker"><span class="meta-pill tx-speaker" style="font-size:0.66rem;">{{ sl.speaker }}</span>{% endif %}
               </td>
               {% if same_language %}
-              <td lang="{{ order['source_lang'] }}" data-edit="source" data-tag="{{ sl.target_tag }}" style="font-size:0.85rem;">{{ sl.target }}</td>
+              <td{% if hid %} class="teaser-hidden"{% endif %} lang="{{ order['source_lang'] }}" data-edit="source" data-tag="{{ sl.target_tag }}" style="font-size:0.85rem;">{{ sl.target }}</td>
               {% else %}
-              <td lang="{{ order['source_lang'] }}" data-edit="source" data-tag="{{ sl.source_tag }}" style="font-size:0.85rem;">{{ sl.source }}</td>
-              <td lang="{{ order['target_lang'] }}" data-edit="target" data-tag="{{ sl.target_tag }}" style="font-size:0.85rem;">{{ sl.target }}</td>
+              <td{% if hid %} class="teaser-hidden"{% endif %} lang="{{ order['source_lang'] }}" data-edit="source" data-tag="{{ sl.source_tag }}" style="font-size:0.85rem;">{{ sl.source }}</td>
+              <td{% if hid %} class="teaser-hidden"{% endif %} lang="{{ order['target_lang'] }}" data-edit="target" data-tag="{{ sl.target_tag }}" style="font-size:0.85rem;">{{ sl.target }}</td>
               {% endif %}
             </tr>
             {% endif %}
@@ -160,12 +171,12 @@
       </div>
       {% if order['review_tier'] != 'ai' %}
       <p class="muted" style="font-size:0.78rem; margin-top:8px;">See something that needs fixing? <a href="#revision-request">Request a revision</a> below.</p>
-      {% elif can_edit_transcript %}
+      {% elif can_edit_transcript and not order_locked %}
       <p class="muted" style="font-size:0.78rem; margin-top:8px;">See something that needs fixing? Use <strong>Edit transcript</strong> above, or add human review.</p>
       {% endif %}
     </div>
   </div>
-      <div class="order-workspace-extras">
+      <div class="order-workspace-extras"{% if order_locked %} inert{% endif %}>
     <details class="ow-fold" data-mobile-closed open>
     <summary class="ow-h">AI summary</summary>
     <div id="ai-summary-content">
@@ -373,7 +384,7 @@
         if (nowMs >= start && nowMs < end) { match = rows[i]; break; }
       }
       if (match === activeRow) return;
-      if (activeRow) activeRow.classList.remove("order-transcript-active");
+      if (activeRow) { activeRow.classList.remove("order-transcript-active"); activeRow.title = "Play from here"; }
       if (match) {
         match.classList.add("order-transcript-active");
         if (scrollBox && window.txAutoScroll !== false) {
@@ -382,6 +393,15 @@
         }
       }
       activeRow = match;
+      syncPlaying();
+    }
+
+    // The round button beside a line shows what will happen: a triangle to play from here, two bars while this line is playing.
+    var txTable = document.getElementById("order-transcript-table");
+    function syncPlaying() {
+      var on = !!(media && !media.paused && !media.ended);
+      if (txTable) txTable.classList.toggle("is-playing", on);
+      if (activeRow) activeRow.title = on ? "Pause" : "Play from here";
     }
 
     function seekTo(sec) {
@@ -390,13 +410,19 @@
     }
     [].forEach.call(rows, function (row) {
       row.title = "Play from here";
-      row.addEventListener("click", function () { if (!window.txEditing) seekTo(Number(row.dataset.startMs) / 1000); });
+      row.addEventListener("click", function (ev) {
+        if (window.txEditing) return;
+        var onButton = ev.target.closest && ev.target.closest("td:first-child");
+        if (media && onButton && row === activeRow && !media.paused) { media.pause(); syncPlaying(); return; }     // the playing line's button pauses
+        seekTo(Number(row.dataset.startMs) / 1000);
+      });
     });
 
     if (media && rows.length) {
       var stage = media.closest(".order-audio-stage");
       media.addEventListener("timeupdate", function () { highlight(media.currentTime * 1000); });
       media.addEventListener("seeked", function () { highlight(media.currentTime * 1000); });
+      ["play", "pause", "ended"].forEach(function (name) { media.addEventListener(name, syncPlaying); });
       if (stage) {
         media.addEventListener("play", function () { stage.classList.add("is-playing"); });
         media.addEventListener("pause", function () { stage.classList.remove("is-playing"); });
@@ -697,20 +723,7 @@
   {% elif order['status'] in ['ready_for_delivery', 'delivered'] and order_locked %}
     {# Only the part of the transcript they may read is shown; at the start of the blurred part, "Unlock whole transcript" opens a window to
        pay for this one (pay as you go) or choose a plan. Choosing a plan, or any payment, opens every transcript (see _activate_payment). #}
-    {% if transcript_teaser and (transcript_teaser.visible or transcript_teaser.hidden) %}
-    <div class="card transcript-teaser">
-      {% for p in transcript_teaser.visible %}<p>{{ p }}</p>{% endfor %}
-      {% if transcript_teaser.hidden %}
-      <div class="teaser-hidden-wrap">
-        <button type="button" class="teaser-unlock" data-unlock-open aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-          <span>Unlock whole transcript</span><small>{{ transcript_teaser.hidden_pct }}% more</small>
-        </button>
-        <div class="teaser-hidden" aria-hidden="true">{% for p in transcript_teaser.hidden %}<p>{{ p }}</p>{% endfor %}</div>
-      </div>
-      {% endif %}
-    </div>
-    {% else %}
+    {% if not (job and job.segments) %}
     <button type="button" class="teaser-unlock teaser-unlock-alone" data-unlock-open aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
       <span>Unlock whole transcript</span>

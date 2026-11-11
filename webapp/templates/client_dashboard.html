@@ -214,14 +214,10 @@
               {% for code, label in source_languages.items() %}
               <option value="{{ code }}" {% if code == form_values.get('source_lang', 'sw') %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
-            </optgroup>
-            {% if extra_review_languages() %}
-            <optgroup label="Human review by language specialists">
               {% for code in extra_review_languages() %}
               <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ ai_only_languages[code] }}</option>
               {% endfor %}
             </optgroup>
-            {% endif %}
             <optgroup label="Instant AI transcription only">
               {% for code, label in ai_only_languages.items()|sort(attribute='1') if code not in extra_review_languages() %}
               <option value="{{ code }}" {% if code == form_values.get('source_lang') %}selected{% endif %}>{{ label }}</option>
@@ -284,6 +280,82 @@
               This language is transcribed by one of our team by hand, so it is always human-reviewed.</p>
           </fieldset>
 
+      <details class="ow-more" id="hr-options"{% if form_values.get('instr_speaker_ids') or form_values.get('instr_verbatim_level', 'clean_read') != 'clean_read' %} open{% endif %}>
+      <summary>Human review options: speaker labels, clean read or verbatim</summary>
+      <label class="checkbox" id="speaker-label-field">
+        <input type="checkbox" name="instr_speaker_ids" value="1" {% if form_values.get('instr_speaker_ids') %}checked{% endif %}>
+        Label speakers in the transcript (e.g. "NARRATOR:", "SPEAKER 1:")
+      </label>
+
+      <p class="muted" id="ai-clean-note" hidden style="margin-top:14px;">Instant AI gives a clean read. To choose how exact the transcript is, to label speakers, or to give instructions to an editor, choose Human review.</p>
+      <fieldset class="tiers" id="verbatim-fieldset" style="margin-top:14px;">
+        <legend>How exact should the transcript be?</legend>
+        <label class="tier-option">
+          <input type="radio" name="instr_verbatim_level" value="clean_read" {% if form_values.get('instr_verbatim_level', 'clean_read') == 'clean_read' %}checked{% endif %}>
+          <div><strong>Clean read</strong><p>Fully cleaned up, grammatically readable text - the default, best for subtitles and dubbing.</p></div>
+        </label>
+        <label class="tier-option">
+          <input type="radio" name="instr_verbatim_level" value="verbatim_light" {% if form_values.get('instr_verbatim_level') == 'verbatim_light' %}checked{% endif %}>
+          <div><strong>Verbatim, lightly cleaned</strong><p>Keeps natural speech patterns, trims excessive filler words like "um".</p></div>
+        </label>
+        <label class="tier-option">
+          <input type="radio" name="instr_verbatim_level" value="verbatim" {% if form_values.get('instr_verbatim_level') == 'verbatim' %}checked{% endif %}>
+          <div><strong>Full verbatim</strong><p>Every false start, stutter and filler word, exactly as spoken - for legal/research use.</p></div>
+        </label>
+      </fieldset>
+      <p class="muted" id="verbatim-note" style="font-size:0.82rem; margin-top:-8px;"><a href="/formatting-standards" target="_blank" rel="noopener">See how we format by default &rarr;</a></p>
+
+      <details class="accordion" id="advanced-settings" {% if form_values.get('instr_transcribe_lyrics') or form_values.get('instr_use_italics') or form_values.get('instr_existing_subs', 'ignore') != 'ignore' or form_values.get('instr_no_audio', 'tag') != 'tag' or form_values.get('instr_wrong_language', 'tag') != 'tag' or form_values.get('instr_instrumental_only', 'tag') != 'tag' or form_values.get('instr_notes') %}open{% endif %}>
+        <summary>+ Advanced settings (optional)</summary>
+        <div class="accordion-body">
+          <div class="row">
+            <label class="checkbox"><input type="checkbox" name="instr_transcribe_lyrics" value="1" {% if form_values.get('instr_transcribe_lyrics') %}checked{% endif %}> Transcribe song lyrics if any appear</label>
+            <label class="checkbox"><input type="checkbox" name="instr_use_italics" value="1" {% if form_values.get('instr_use_italics') %}checked{% endif %}> Use italics for on-screen text / off-screen narration</label>
+          </div>
+
+          <label style="margin-top:14px;">If the video already has burned-in captions
+            <select name="instr_existing_subs">
+              <option value="ignore" {% if form_values.get('instr_existing_subs', 'ignore') == 'ignore' %}selected{% endif %}>Ignore them - transcribe the audio fresh</option>
+              <option value="match_existing" {% if form_values.get('instr_existing_subs') == 'match_existing' %}selected{% endif %}>Try to match the existing wording</option>
+              <option value="flag_discrepancy" {% if form_values.get('instr_existing_subs') == 'flag_discrepancy' %}selected{% endif %}>Flag any place our transcript disagrees with them</option>
+            </select>
+          </label>
+
+          <div class="row" style="margin-top:4px;">
+            <label>If a file has no audio
+              <select name="instr_no_audio">
+                <option value="tag" {% if form_values.get('instr_no_audio', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue with what's usable</option>
+                <option value="return" {% if form_values.get('instr_no_audio') == 'return' %}selected{% endif %}>Return it to me instead</option>
+              </select>
+            </label>
+            <label>If the language isn't what I selected above
+              <select name="instr_wrong_language">
+                <option value="tag" {% if form_values.get('instr_wrong_language', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue</option>
+                <option value="return" {% if form_values.get('instr_wrong_language') == 'return' %}selected{% endif %}>Return it to me instead</option>
+              </select>
+            </label>
+          </div>
+          <label>If a file is instrumental music or sound effects only, with no speech
+            <select name="instr_instrumental_only">
+              <option value="tag" {% if form_values.get('instr_instrumental_only', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue</option>
+              <option value="return" {% if form_values.get('instr_instrumental_only') == 'return' %}selected{% endif %}>Return it to me instead</option>
+            </select>
+          </label>
+
+          <label style="margin-top:4px;">Style guide or reference file (optional)
+            <input type="file" name="style_guide">
+          </label>
+          <p class="muted" style="margin-top:-8px;">Terminology, names, brand standards. We follow it over our <a href="/formatting-standards" target="_blank" rel="noopener">defaults</a>.</p>
+
+          <label>Anything else we should know?
+            <textarea name="instr_notes" rows="2"
+                      placeholder="e.g. a Spanish section around the 4-minute mark in this otherwise-English video">{{ form_values.get('instr_notes', '') }}</textarea>
+          </label>
+          <p class="muted" style="margin-top:-8px;">If the file mixes languages, say where, so the editor expects the switch.</p>
+        </div>
+      </details>
+      </details>
+
           <fieldset class="tiers" id="tier-fieldset">
             <legend><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg> Service</legend>
             {% for key, level in service_levels.items() %}
@@ -293,8 +365,6 @@
                      data-name="{{ level['name'] }}" {% if key == form_values.get('service_level', 'transcribe') %}checked{% endif %}>
               <div>
                 <strong>{{ {'transcribe': 'Transcription', 'translate': 'Transcription + Translation', 'dub': 'Full Dub'}.get(key, level['name']) }}</strong>
-                <p><span class="tier-price" data-ai="{{ price_card[key]['ai']|rate }}"
-                         data-human="{{ '%.2f'|format(price_card[key]['human']) }}">${{ price_card[key][rate_tier]|rate }}</span>/min</p>
               </div>
             </label>
             {% endfor %}
@@ -424,81 +494,6 @@
       </label>
       <p class="muted" style="margin-top:-8px;">Optional. Groups related orders and adds a filter to your list.</p>
 
-      <details class="ow-more"{% if form_values.get('instr_speaker_ids') or form_values.get('instr_verbatim_level', 'clean_read') != 'clean_read' %} open{% endif %}>
-      <summary>More options (optional)</summary>
-      <label class="checkbox" id="speaker-label-field">
-        <input type="checkbox" name="instr_speaker_ids" value="1" {% if form_values.get('instr_speaker_ids') %}checked{% endif %}>
-        Label speakers in the transcript (e.g. "NARRATOR:", "SPEAKER 1:")
-      </label>
-
-      <p class="muted" id="ai-clean-note" hidden style="margin-top:14px;">Instant AI gives a clean read. To choose how exact the transcript is, to label speakers, or to give instructions to an editor, choose Human review.</p>
-      <fieldset class="tiers" id="verbatim-fieldset" style="margin-top:14px;">
-        <legend>How exact should the transcript be?</legend>
-        <label class="tier-option">
-          <input type="radio" name="instr_verbatim_level" value="clean_read" {% if form_values.get('instr_verbatim_level', 'clean_read') == 'clean_read' %}checked{% endif %}>
-          <div><strong>Clean read</strong><p>Fully cleaned up, grammatically readable text - the default, best for subtitles and dubbing.</p></div>
-        </label>
-        <label class="tier-option">
-          <input type="radio" name="instr_verbatim_level" value="verbatim_light" {% if form_values.get('instr_verbatim_level') == 'verbatim_light' %}checked{% endif %}>
-          <div><strong>Verbatim, lightly cleaned</strong><p>Keeps natural speech patterns, trims excessive filler words like "um".</p></div>
-        </label>
-        <label class="tier-option">
-          <input type="radio" name="instr_verbatim_level" value="verbatim" {% if form_values.get('instr_verbatim_level') == 'verbatim' %}checked{% endif %}>
-          <div><strong>Full verbatim</strong><p>Every false start, stutter and filler word, exactly as spoken - for legal/research use.</p></div>
-        </label>
-      </fieldset>
-      <p class="muted" id="verbatim-note" style="font-size:0.82rem; margin-top:-8px;"><a href="/formatting-standards" target="_blank" rel="noopener">See how we format by default &rarr;</a></p>
-
-      <details class="accordion" id="advanced-settings" {% if form_values.get('instr_transcribe_lyrics') or form_values.get('instr_use_italics') or form_values.get('instr_existing_subs', 'ignore') != 'ignore' or form_values.get('instr_no_audio', 'tag') != 'tag' or form_values.get('instr_wrong_language', 'tag') != 'tag' or form_values.get('instr_instrumental_only', 'tag') != 'tag' or form_values.get('instr_notes') %}open{% endif %}>
-        <summary>+ Advanced settings (optional)</summary>
-        <div class="accordion-body">
-          <div class="row">
-            <label class="checkbox"><input type="checkbox" name="instr_transcribe_lyrics" value="1" {% if form_values.get('instr_transcribe_lyrics') %}checked{% endif %}> Transcribe song lyrics if any appear</label>
-            <label class="checkbox"><input type="checkbox" name="instr_use_italics" value="1" {% if form_values.get('instr_use_italics') %}checked{% endif %}> Use italics for on-screen text / off-screen narration</label>
-          </div>
-
-          <label style="margin-top:14px;">If the video already has burned-in captions
-            <select name="instr_existing_subs">
-              <option value="ignore" {% if form_values.get('instr_existing_subs', 'ignore') == 'ignore' %}selected{% endif %}>Ignore them - transcribe the audio fresh</option>
-              <option value="match_existing" {% if form_values.get('instr_existing_subs') == 'match_existing' %}selected{% endif %}>Try to match the existing wording</option>
-              <option value="flag_discrepancy" {% if form_values.get('instr_existing_subs') == 'flag_discrepancy' %}selected{% endif %}>Flag any place our transcript disagrees with them</option>
-            </select>
-          </label>
-
-          <div class="row" style="margin-top:4px;">
-            <label>If a file has no audio
-              <select name="instr_no_audio">
-                <option value="tag" {% if form_values.get('instr_no_audio', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue with what's usable</option>
-                <option value="return" {% if form_values.get('instr_no_audio') == 'return' %}selected{% endif %}>Return it to me instead</option>
-              </select>
-            </label>
-            <label>If the language isn't what I selected above
-              <select name="instr_wrong_language">
-                <option value="tag" {% if form_values.get('instr_wrong_language', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue</option>
-                <option value="return" {% if form_values.get('instr_wrong_language') == 'return' %}selected{% endif %}>Return it to me instead</option>
-              </select>
-            </label>
-          </div>
-          <label>If a file is instrumental music or sound effects only, with no speech
-            <select name="instr_instrumental_only">
-              <option value="tag" {% if form_values.get('instr_instrumental_only', 'tag') == 'tag' %}selected{% endif %}>Tag it and continue</option>
-              <option value="return" {% if form_values.get('instr_instrumental_only') == 'return' %}selected{% endif %}>Return it to me instead</option>
-            </select>
-          </label>
-
-          <label style="margin-top:4px;">Style guide or reference file (optional)
-            <input type="file" name="style_guide">
-          </label>
-          <p class="muted" style="margin-top:-8px;">Terminology, names, brand standards. We follow it over our <a href="/formatting-standards" target="_blank" rel="noopener">defaults</a>.</p>
-
-          <label>Anything else we should know?
-            <textarea name="instr_notes" rows="2"
-                      placeholder="e.g. a Spanish section around the 4-minute mark in this otherwise-English video">{{ form_values.get('instr_notes', '') }}</textarea>
-          </label>
-          <p class="muted" style="margin-top:-8px;">If the file mixes languages, say where, so the editor expects the switch.</p>
-        </div>
-      </details>
-      </details>
     </div>
 
     <script>
@@ -547,9 +542,15 @@
         });
       })();
     </script>
-    <div class="wizard-upload-progress" id="wizard-upload-progress" hidden>
-      <div class="wizard-upload-progress-label" id="wizard-upload-progress-label">Uploading… 0%</div>
-      <div class="wizard-upload-progress-bar"><div class="wizard-upload-progress-fill" id="wizard-upload-progress-fill"></div></div>
+    <div class="wizard-upload-progress wup" id="wizard-upload-progress" hidden>
+      <div class="wup-window" role="dialog" aria-modal="true" aria-labelledby="wup-title">
+        <button type="button" class="wup-close" id="wup-close" aria-label="Close">&times;</button>
+        <svg class="wup-wave" viewBox="0 0 120 44" width="96" height="36" aria-hidden="true"><g fill="currentColor"><rect x="4" y="14" width="6" height="16" rx="3"/><rect x="16" y="6" width="6" height="32" rx="3"/><rect x="28" y="16" width="6" height="12" rx="3"/><rect x="40" y="2" width="6" height="40" rx="3"/><rect x="52" y="12" width="6" height="20" rx="3"/><rect x="64" y="4" width="6" height="36" rx="3"/><rect x="76" y="14" width="6" height="16" rx="3"/><rect x="88" y="8" width="6" height="28" rx="3"/><rect x="100" y="16" width="6" height="12" rx="3"/></g></svg>
+        <h2 id="wup-title">Your order is being set up</h2>
+        <p class="wup-sub">We are getting your file ready. Your order opens on its own when this is done.</p>
+        <div class="wizard-upload-progress-label" id="wizard-upload-progress-label">Uploading… 0%</div>
+        <div class="wizard-upload-progress-bar"><div class="wizard-upload-progress-fill" id="wizard-upload-progress-fill"></div></div>
+      </div>
     </div>
     <div class="wizard-actions" id="wizard-actions">
       <button type="button" class="secondary" id="wizard-back" hidden>&larr; Back</button>
@@ -655,6 +656,7 @@
 
 <script src="/static/cloud_import.js?v={{ static_version('cloud_import.js') }}" defer></script>
 <script src="/static/client_wizard.js?v={{ static_version('client_wizard.js') }}"></script>
+<script src="/static/order_follow.js?v={{ static_version('order_follow.js') }}" defer></script>
 <script src="/static/recorder.js?v={{ static_version('recorder.js') }}" defer></script>
 <script src="/static/order_window.js?v={{ static_version('order_window.js') }}" defer></script>
 {% if show_tour %}

@@ -9080,3 +9080,46 @@ html[data-theme="dark"] .pl-ribbon { background: #2a2354; color: #cfc4ff; }
 .ds-billing-top > .ds-card { margin-top: 0; }
 .pl-section .pl-cards { grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px; }
 .pl-section .pl-cards > .pl-card { margin-top: 0; }
+
+/* An order that is not unlocked yet: the whole page is there, the tools are greyed out and cannot be clicked, and the lines after
+   the first 30 minutes are scrambled by the server and blurred here (the blur is only presentation). */
+.order-workspace-grid [inert], .order-workspace-extras[inert] { opacity: .5; filter: grayscale(.35); cursor: not-allowed; user-select: none; }
+.tx-tools-locked { display: flex; flex-wrap: wrap; gap: 8px; }
+.tx-tools-locked .tx-tool { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--border-subtle, #dbe5f5); border-radius: 999px; font-weight: 600; font-size: 0.92rem; background: var(--surface, #fff); }
+.tx-locked-note { margin: 6px 0 10px; font-size: 0.82rem; }
+#order-transcript-table tr.tx-blurred { pointer-events: none; }
+#order-transcript-table tr.tx-blurred td.teaser-hidden { filter: blur(7px); user-select: none; }
+#order-transcript-table tr.tx-unlock-row td { padding: 12px 8px; text-align: center; }
+#order-transcript-table tr.tx-unlock-row .teaser-unlock { margin: 0 auto; }
+
+/* The order's progress opens in its own window (not squeezed into the form): waveform, title, percent, bar and the steps. */
+.wup { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; margin: 0 !important; padding: 20px !important; background: rgba(8, 18, 38, .62); backdrop-filter: blur(3px); }
+.wup[hidden] { display: none; }
+.wup-window { position: relative; width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 38px 40px 32px; border-radius: 22px; text-align: center; background: var(--surface, #fff); color: var(--heading-ink, #0b2a55); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55); }
+.wup-wave { color: var(--brand-blue, #1769d3); margin: 0 auto 12px; }
+.wup-window h2 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -.01em; }
+.wup-sub { margin: 0 0 22px; color: var(--muted); font-size: 1rem; }
+.wup .wizard-upload-progress-label { font-size: 1rem; font-weight: 700; color: var(--heading-ink, #0b2a55); margin-bottom: 8px; }
+.wup .wizard-upload-progress-bar { height: 12px; border-radius: 999px; }
+.wup .wizard-steps { margin: 26px 0 0; gap: 18px; text-align: left; }
+.wup .wizard-steps li { padding-left: 40px; font-size: 1.05rem; }
+.wup .wizard-steps li::before { width: 26px; height: 26px; top: -1px; }
+.wup .wizard-steps li.is-done::after { content: ""; position: absolute; left: 9px; top: 4px; width: 6px; height: 12px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.wup-close { position: absolute; top: 10px; right: 14px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.wup-close:hover { background: rgba(120, 140, 175, .18); }
+
+/* The transcript's round play button: two bars on the line that is playing, a triangle everywhere else. */
+#order-transcript-table.is-playing tr.order-transcript-active .tx-time::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M7 5h4v14H7zM13 5h4v14h-4z'/%3E%3C/svg%3E"); }
+#order-transcript-table tr[data-start-ms] .tx-time::before { cursor: pointer; }
+
+/* The payment window of a running order: a button when the browser would not open it. */
+.wup-pay { margin-top: 22px; text-align: center; }
+.wup-pay button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 12px; background: var(--brand-blue, #1769d3); color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; }
+.wup-pay p { margin: 10px 0 0; font-size: 0.86rem; }
+
+/* The message under a transcript action ("Copied to the clipboard."): green when it worked, red when it did not. */
+.tx-msg.is-success, .tx-msg.is-error { display: block; margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-weight: 600; }
+.tx-msg.is-success { color: #11753d; background: #e1f6e9; border: 1px solid #9fd9b5; }
+.tx-msg.is-error { color: #b3261e; background: #fde8e6; border: 1px solid #f1b3ae; }
+html[data-theme="dark"] .tx-msg.is-success { color: #7fe3a5; background: #123a24; border-color: #1f6b41; }
+html[data-theme="dark"] .tx-msg.is-error { color: #ffb4ad; background: #3d1714; border-color: #7a2b26; }

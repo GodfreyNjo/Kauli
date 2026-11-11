@@ -552,6 +552,9 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // are hidden for it (the server ignores them too) and shown again when Human review is chosen.
     ["verbatim-fieldset", "verbatim-note", "advanced-settings", "speaker-label-field"].forEach((id) => { const el = $("#" + id); if (el) el.hidden = isAiTier; });
     if (isAiTier) { const spk = $('input[name="instr_speaker_ids"]'); if (spk) spk.checked = false; }     // speaker labels are an editor's work
+    // Choosing Human review opens its options (speaker labels, how exact the transcript is) right under the choice; Instant AI closes them.
+    const hrOptions = $("#hr-options");
+    if (hrOptions && hrOptions.dataset.tier !== tier) { hrOptions.dataset.tier = tier; hrOptions.open = !isAiTier; }
     const cleanNote = $("#ai-clean-note");
     if (cleanNote) cleanNote.hidden = !isAiTier;
     if (isAiTier) { const clean = $('input[name="instr_verbatim_level"][value="clean_read"]'); if (clean) clean.checked = true; }
@@ -860,6 +863,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const progressFill = $("#wizard-upload-progress-fill");
     const submitBtn = $("#wizard-submit");
     if (!form || !progressWrap || !window.XMLHttpRequest) return;
+    const wupClose = $("#wup-close");
+    if (wupClose) wupClose.addEventListener("click", () => { progressWrap.hidden = true; });
 
     // After the bytes are up, the server still has real work to do before the order page can open. Show it as steps so
     // nobody thinks the page has frozen. For a file the steps move on a timer; for a YouTube link the first step (the
@@ -879,7 +884,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       if (!list) {
         list = document.createElement("ol");
         list.id = "wizard-finalize-steps"; list.className = "wizard-steps";
-        progressWrap.appendChild(list);
+        (progressWrap.querySelector(".wup-window") || progressWrap).appendChild(list);
       }
       const labels = [first, kT("Checking your audio"), kT("Working out your price"), finalStepLabel()];
       let i = auto ? 1 : 0;
@@ -975,6 +980,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           // Success: the order exists and its page (the payment page, or the order itself) is an ordinary address. Go there the normal way, so this page
           // stays exactly as it is until the next one is ready. Rewriting the whole document in place dropped the styles for a moment and let
           // unsized icons fill the screen.
+          // The progress window stays and follows the order (a payment pops up on top of it when one is due); anything else goes there.
+          if (window.kauliFollowOrder && window.kauliFollowOrder({ url: landedUrl, wrap: progressWrap, label: progressLabel, fill: progressFill, stop: stopFinalizeSteps })) return;
           window.location.replace(landedUrl);
           return;
         }

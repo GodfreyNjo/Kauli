@@ -161,7 +161,8 @@ def test_the_order_is_one_screen_not_three_windows(env):
     for heading in (">Files</h2>", ">Review</h2>", "Delivery speed", "Service</legend>", "Order summary"):
         assert heading in page, heading
     assert 'id="rv-delivery"' in page                                       # the review table says the delivery
-    assert 'class="ow-more"' in page and "More options (optional)" in page   # rarely used options: folded away
+    assert 'class="ow-more" id="hr-options"' in page and "Human review options" in page  # opens for Human review
+    assert page.index('id="review-tier-fieldset"') < page.index('id="hr-options"') < page.index('id="tier-fieldset"')
 
 
 def test_the_script_shows_every_part_at_once_and_follows_every_change():
@@ -191,3 +192,39 @@ def test_the_layout_puts_files_beside_the_options_and_the_review_beside_the_pric
     three = '#new-project.ow-open .wizard-pane[data-pane="3"] { display: block !important; grid-column: 1; grid-row: 2;'
     assert three in CSS
     assert "#new-project.ow-open #wizard-next, #new-project.ow-open #wizard-back" in CSS   # Submit is the way on
+
+
+def test_the_service_cards_carry_no_prices_and_the_progress_has_its_own_window(env):
+    page = env.client.get("/account").text
+    cards = page.split('id="tier-fieldset"')[1].split("</fieldset>")[0]
+    assert "tier-price" not in cards and "/min" not in cards and "Transcription + Translation" in cards
+    window = page.split('id="wizard-upload-progress"')[1][:300]
+    assert 'class="wizard-upload-progress wup"' in page and 'role="dialog"' in window
+    assert "Your order is being set up" in page and 'id="wup-close"' in page
+    js = (Path(__file__).parent.parent / "webapp" / "static" / "client_wizard.js").read_text(encoding="utf-8")
+    assert '.wup-window' in js and 'progressWrap.hidden = true' in js
+
+
+def test_the_progress_window_follows_the_order_and_pops_the_payment_over_it(env):
+    follow = (STATIC / "order_follow.js").read_text(encoding="utf-8")
+    assert "/progress" in follow and "pending_payment" in follow and '"kauli-pay"' in follow
+    assert 'kT("Waiting for your payment")' in follow
+    assert 'kT("Open the payment window")' in follow                    # a button when pop-ups are blocked
+    assert "window.location.replace(orderUrl)" in follow and "payWin.close()" in follow
+    assert "wrap.hidden" in follow                                      # closing it stops the watching, not the order
+    wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert "window.kauliFollowOrder(" in wizard
+    assert wizard.index("kauliFollowOrder") < wizard.index("window.location.replace(landedUrl)")
+    page = env.client.get("/account").text
+    assert "/static/order_follow.js" in page and "/static/pay_popup.js" in page
+    closer = (STATIC / "pay_popup.js").read_text(encoding="utf-8")
+    assert 'window.name !== "kauli-pay"' in closer and "kauliPaid" in closer and "window.close()" in closer
+    assert "order_follow.js" in js_strings._FILES                       # its words are translated like the rest
+
+
+def test_the_transcript_play_button_shows_pause_while_its_line_plays():
+    html = (Path(__file__).parent.parent / "webapp" / "templates" / "order_detail.html").read_text(encoding="utf-8")
+    assert "function syncPlaying()" in html and 'txTable.classList.toggle("is-playing", on)' in html
+    assert '["play", "pause", "ended"].forEach' in html and "media.pause(); syncPlaying();" in html
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    assert "#order-transcript-table.is-playing tr.order-transcript-active .tx-time::before" in css

@@ -159,3 +159,12 @@ def test_a_human_reviewed_order_still_gets_download_and_share_but_not_the_edit_t
     conn.close()
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert 'id="tx-tools"' in page and 'id="tx-undo"' not in page and 'id="tx-replace-all"' not in page
+
+
+def test_the_message_under_an_action_turns_green_when_it_worked_and_red_when_it_did_not():
+    root = Path(__file__).parent.parent / "webapp" / "static"
+    js = (root / "transcript_tools.js").read_text(encoding="utf-8")
+    assert 'el.classList.toggle("is-success", !!text && kind === "success")' in js
+    assert 'el.classList.toggle("is-error", !!text && kind === "error")' in js
+    css = (root / "style.css").read_text(encoding="utf-8")
+    assert ".tx-msg.is-success { color: #11753d; background: #e1f6e9;" in css and ".tx-msg.is-error" in css

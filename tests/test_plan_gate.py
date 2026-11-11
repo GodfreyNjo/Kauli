@@ -192,64 +192,72 @@ def test_the_migration_grandfathers_existing_accounts_only(env):
     assert env.db.get_user("new1")["plan_chosen_at"] == first
 
 
-# ------------------------------------------------------------ transcript teaser
-from types import SimpleNamespace  # noqa: E402
+# ------------------------------------------------------------ the preview of a locked transcript
+from kauli.models import Job, Segment  # noqa: E402
+from webapp import locked_preview  # noqa: E402
 
 _SENTENCES = ["The harvest started early this year.", "Farmers gathered near the river at dawn.",
               "Zebra herds crossed the valley slowly.", "Nobody expected such abundant rainfall.",
               "Quetzal feathers decorated the market stalls."]
 
 
-def _fake_job(sentences=_SENTENCES):
-    return SimpleNamespace(segments=[SimpleNamespace(segment_type="speech", source_final_text=s) for s in sentences]
-                           + [SimpleNamespace(segment_type="music", source_final_text="")])
+def _fake_job(sentences=_SENTENCES, minutes_apart=15):
+    """One line every `minutes_apart` minutes: at 15 minutes apart the first two lines come before minute 30."""
+    return Job(segments=[Segment(segment_id=f"s{i}", index=i, start_ms=i * minutes_apart * 60000,
+                                 end_ms=i * minutes_apart * 60000 + 5000, source_transcript=t, spoken=t)
+                         for i, t in enumerate(sentences)])
 
 
-def test_teaser_shows_the_first_part_and_scrambles_the_rest(env):
-    out = env.app._transcript_teaser(_fake_job(), "abc123")
-    real = " ".join(out["visible"])
-    assert real.startswith("The harvest") and "Quetzal" not in real and "Zebra" not in real
-    hidden = " ".join(out["hidden"])
-    for word in ("Zebra", "Quetzal", "abundant", "rainfall", "market"):
-        assert word.lower() not in hidden.lower()                    # nothing real survives in what is sent
-    assert len(out["hidden"]) >= 2 and 40 <= out["hidden_pct"] <= 80
-    # same shape as the text it stands in for, and stable between page loads
-    assert [len(p) for p in out["hidden"]] == [len(p) for p in _SENTENCES[-len(out["hidden"]):]]
-    assert out == env.app._transcript_teaser(_fake_job(), "abc123")
-    assert out["hidden"] != env.app._transcript_teaser(_fake_job(), "other")["hidden"]
+def test_the_lines_after_the_first_30_minutes_are_scrambled_and_the_rest_is_untouched():
+    job = _fake_job()
+    masked = locked_preview.mask(job, "abc123")
+    assert [s.source_final_text for s in masked.segments[:2]] == _SENTENCES[:2]
+    assert [s.final_text for s in masked.segments[:2]] == _SENTENCES[:2]
+    hidden = " ".join(s.source_final_text + " " + s.final_text for s in masked.segments[2:]).lower()
+    for word in ("zebra", "quetzal", "abundant", "rainfall", "market"):
+        assert word not in hidden                                       # nothing real survives in what is sent
+    assert [len(s.source_final_text) for s in masked.segments[2:]] == [len(t) for t in _SENTENCES[2:]]   # same shape
+    again = locked_preview.mask(job, "abc123")
+    assert [s.source_final_text for s in again.segments] == [s.source_final_text for s in masked.segments]
+    assert masked.segments[2].source_final_text != locked_preview.mask(job, "other").segments[2].source_final_text
+    assert job.segments[2].source_final_text == _SENTENCES[2]            # the stored job is not changed
+    assert locked_preview.hidden_share(job) == 60
 
 
-def test_teaser_splits_a_single_long_segment_on_a_word_boundary(env):
-    text = "alpha bravo charlie delta echo foxtrot golf hotel india juliet kilo lima mike november oscar papa"
-    out = env.app._transcript_teaser(_fake_job([text]), "x")
-    assert out["visible"] and out["hidden"]
-    assert text.startswith(out["visible"][0]) and "papa" not in " ".join(out["hidden"])
-    assert out["visible"][0].split()[-1] in text.split()               # no half-words
+def test_a_short_recording_has_nothing_hidden():
+    job = _fake_job(minutes_apart=1)
+    assert [s.source_final_text for s in locked_preview.mask(job, "x").segments] == _SENTENCES
+    assert locked_preview.hidden_share(job) == 0 and locked_preview.hidden_share(None) == 0
 
 
-def test_teaser_with_nothing_to_show(env):
-    assert env.app._transcript_teaser(None, "x") == {"visible": [], "hidden": [], "hidden_pct": 0}
-
-
-def test_order_page_never_sends_the_hidden_text_before_a_plan_is_chosen(env, wav_bytes):
+def test_the_job_is_only_masked_while_the_order_is_locked(env, wav_bytes):
     order = _ready_order(env, wav_bytes)
-    env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
-    _unchoose(env)
-    page = env.client.get(f"/account/orders/{order['id']}").text
-    assert "The harvest started early" in page and "transcript-teaser" in page
-    assert "Quetzal" not in page and "Zebra herds" not in page and "abundant" not in page   # not in the HTML at all
-    assert "Unlock whole transcript" in page and "Subscribe to the Free plan" in page
-    assert "pay as you go" in page.lower() and "$1 card" not in page
+    job = _fake_job()
+    assert locked_preview.shown(job, order, lambda o: False) is job
+    assert locked_preview.shown(None, order, lambda o: True) is None
+    assert locked_preview.shown(job, order, lambda o: True) is not job
 
 
-def test_a_locked_order_shows_the_readable_part_and_an_unlock_bar_that_opens_a_choice(env, wav_bytes):
+def test_a_locked_order_shows_the_whole_page_with_the_tools_greyed_out_and_the_late_lines_blurred(env, wav_bytes):
     order = _ready_order(env, wav_bytes)
     env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
     _unchoose(env)
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert "Your results are ready to read" not in page                      # the long warning banner is gone
-    first, bar = page.index("The harvest started early"), page.index("Unlock whole transcript")
+    assert 'class="order-workspace-grid"' in page and 'id="order-transcript-table"' in page and "tx-unlock-row" in page
+    assert "The harvest started early" in page and "Farmers gathered" in page
+    assert "Quetzal" not in page and "Zebra herds" not in page and "abundant" not in page   # not in the HTML at all
+    first, bar = page.index("Farmers gathered"), page.index("Unlock whole transcript")
     assert first < bar < page.index('class="teaser-hidden"')
+    assert page.count("tx-blurred") >= 3 and "60% more" in page
+    assert 'class="tx-tools tx-tools-locked" inert' in page                  # there, but cannot be clicked
+    assert 'class="mk-quick" inert' in page
+    assert 'class="order-workspace-extras" inert' in page and 'id="tx-find-panel"' not in page
+    assert 'data-open="tx-share-dialog"' not in page
+    assert "Unlock this transcript to share, download, search or edit it" in page
+    assert "Read the first 30 minutes now." in page
+    cues = page.split('id="order-cues">')[1].split("</script>")[0]
+    assert "harvest" in cues and "Quetzal" not in cues and "Zebra" not in cues      # the captions stop at minute 30 too
     assert 'data-unlock-open' in page and 'id="unlock-modal"' in page and "/static/unlock_dialog.js" in page
     window = page.split('id="unlock-modal"')[1].split("</dialog>")[0]
     assert "Pay as you go" in window and "Choose a plan" in window
@@ -257,6 +265,26 @@ def test_a_locked_order_shows_the_readable_part_and_an_unlock_bar_that_opens_a_c
     assert 'href="/account/billing?choose_plan=1"' in window          # a plan: its page; paying opens every transcript
     for name, price in (("Pro", "$19"), ("Premium", "$49")):
         assert name in window and price in window
+
+
+def test_a_short_locked_recording_is_fully_readable_but_still_not_clickable(env, wav_bytes):
+    order = _ready_order(env, wav_bytes)
+    env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job(minutes_apart=1))
+    _unchoose(env)
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert "Quetzal feathers" in page and "tx-unlock-row" not in page and 'class="teaser-hidden"' not in page
+    assert 'class="tx-tools tx-tools-locked" inert' in page and "Read the first" not in page
+    assert 'class="od-dl" data-unlock-open' in page                      # the Download button still opens the choice
+
+
+def test_an_unlocked_order_has_working_tools_and_nothing_blurred(env, wav_bytes):
+    order = _ready_order(env, wav_bytes)
+    env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
+    env.db.set_order_free_preview(order["id"], False)
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert "Quetzal feathers" in page and "tx-unlock-row" not in page
+    assert "inert" not in page.split('id="order-transcript-table"')[0]
+    assert 'data-open="tx-share-dialog"' in page and 'id="tx-find-panel"' in page
 
 
 def test_the_download_button_of_a_locked_order_opens_the_same_choice(env, wav_bytes):

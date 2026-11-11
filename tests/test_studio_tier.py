@@ -250,7 +250,9 @@ def test_extra_language_review_is_refused_where_it_would_lose_money(extras, monk
 
 def test_the_wizard_lists_the_extra_languages_for_human_review_when_on(extras):
     html = extras.client.get("/account").text
-    assert 'label="Human review by language specialists"' in html and 'data-extra-review-langs="de,es,zh"' in html
+    assert 'label="Human review by language specialists"' not in html and 'data-extra-review-langs="de,es,zh"' in html
+    full = html.split('label="Full service - translation, dubbing, human review"')[1].split("</optgroup>")[0]
+    assert all(f'value="{c}"' in full for c in ("sw", "en", "ki", "de", "es", "zh"))   # full service for all
     assert 'data-premium-langs="de,en,es,sw,zh"' in html
     ai_group = html.split('label="Instant AI transcription only"')[1].split("</optgroup>")[0]
     assert 'value="zh"' not in ai_group and 'value="fr"' in ai_group                          # moved out of the AI-only group

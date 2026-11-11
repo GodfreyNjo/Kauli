@@ -45,7 +45,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
 from . import web_security  # noqa: E402
-from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory, pricing_engine, unlock_payments  # noqa: E402
+from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory, pricing_engine, unlock_payments, locked_preview  # noqa: E402
 from kauli import caption_formats, timing  # noqa: E402
 from kauli.models import Job, Segment, Word, apply_speaker_paragraphs, label_speakers, split_off_speaker_tag  # noqa: E402
 from kauli.mixer import build_timeline, write_wav_mono, extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
@@ -6977,7 +6977,7 @@ def client_order_detail(request: Request, order_id: str, error: str | None = Non
             "failed": order["status"] in ("failed", "dead_letter"), "error": error, "notice": notice,
             "max_minutes": int(GUEST_TRIAL_MAX_MINUTES), "minutes": round(order["duration_minutes"] or 0.0, 1)})
 
-    job = _load_job(order)
+    job = locked_preview.shown(_load_job(order), order, _order_locked)
     # include_internal=False here is load-bearing, not decorative - this is
     # the one line standing between a client and staff-only notes.
     messages = db.list_messages(order_id, include_internal=False)
@@ -7033,56 +7033,10 @@ def client_order_detail(request: Request, order_id: str, error: str | None = Non
         "upsell": _order_upsell_prices(order),
         "human_check": _human_check_offer(order),
         "paystack_configured": billing.paystack_configured(),
-        "transcript_teaser": (_transcript_teaser(job, order["id"])
-                              if job and order["status"] in db.TERMINAL_OK_STATUSES
-                              and _order_locked(order) else None),
+        "preview_limit_ms": locked_preview.LIMIT_MS, "hidden_share": locked_preview.hidden_share(job),
         "notion_row": db.get_client_notion(user["client_scope_id"]),
         "notion_export": db.get_notion_export(order["id"]),
     })
-
-
-def _scramble_like(text: str, rng) -> str:
-    """Same length and word shapes as `text`, but random letters: nothing of the
-    real words survives, so it is safe to put in a page that is then blurred."""
-    return "".join(rng.choice("abcdefghijklmnopqrstuvwxyz") if ch.isalpha() else ch for ch in text)
-
-
-def _transcript_teaser(job, order_id: str,
-                       fraction: float = billing.TRANSCRIPT_TEASER_VISIBLE_FRACTION) -> dict:
-    """What an account that has not chosen a plan may read of a finished
-    transcript: the first `fraction` of it as real text, and the remainder as
-    scrambled placeholder text of the same shape. The hidden part is replaced
-    HERE, on the server - blurring the real text with CSS would leave it in the
-    page for anyone to read."""
-    import random
-    paras = []
-    for seg in (job.segments if job else []):
-        if getattr(seg, "segment_type", "speech") != "speech":
-            continue
-        text = (getattr(seg, "source_final_text", "") or "").strip()
-        if text:
-            paras.append(text)
-    total = sum(len(p) for p in paras)
-    if not total:
-        return {"visible": [], "hidden": [], "hidden_pct": 0}
-    budget = total * fraction
-    visible, hidden_real, used = [], [], 0
-    for p in paras:
-        if hidden_real:
-            hidden_real.append(p)
-        elif used + len(p) <= budget:
-            visible.append(p)
-            used += len(p)
-        else:
-            cut = p.rfind(" ", 0, max(int(budget - used), 0) + 1)   # split on a word boundary
-            head, tail = (p[:cut].strip(), p[cut:].strip()) if cut > 0 else ("", p)
-            if head:
-                visible.append(head)
-                used += len(head)
-            hidden_real.append(tail)
-    rng = random.Random(f"{order_id}:teaser")
-    return {"visible": visible, "hidden": [_scramble_like(p, rng) for p in hidden_real],
-            "hidden_pct": round(100 * (total - used) / total)}
 
 
 def _transcript_text_for_order(job, order_level: dict) -> str:
