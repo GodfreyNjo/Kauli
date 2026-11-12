@@ -5431,48 +5431,10 @@ def avatar(request: Request, user_id: str):
 
 
 # -------------------------------------------------------------- client ----
-@app.get("/account/files", response_class=HTMLResponse)
-def client_files(request: Request, type: str = "", q: str = "", page: int = 1):
-    """A real cross-order file view - every order's source file plus
-    whatever's actually deliverable for it, in one place, instead of
-    having to open each order individually to find a download link.
-    Reuses the exact same /account/orders/{id}/download/{kind} routes and
-    the same real gating order_detail.html already uses (free-preview
-    orders and anything not yet delivered get no download links here
-    either) - no new file-serving logic, purely an aggregated view over
-    what already exists per order."""
-    user = current_user(request)
-    if not user or user["role"] != "client":
-        return RedirectResponse(f"/login?next={quote(request.url.path)}")
-    rows = []
-    for o in db.list_orders_for_client(user["client_scope_id"]):
-        deliverables = []
-        if o["status"] in ("ready_for_delivery", "delivered") and not _order_locked(o):
-            outdir = Path(o["outdir"]) if o["outdir"] else None
-            deliverables = [
-                {"kind": "audio", "label": "Dubbed audio (.wav)"},
-                {"kind": "srt", "label": "Subtitles (.srt)"},
-                {"kind": "vtt", "label": "Subtitles (.vtt)"},
-                {"kind": "transcript", "label": "Source transcript (.srt)"},
-            ]
-            if outdir and (outdir / f"burned_captions_{o['target_lang']}.mp4").exists():
-                deliverables.append({"kind": "burned", "label": "Video with burned-in captions"})
-            if outdir and (outdir / f"dubbed_video_{o['target_lang']}.mp4").exists():
-                deliverables.append({"kind": "dubbed", "label": "Dubbed video"})
-        source_size = None
-        if o["audio_path"] and Path(o["audio_path"]).exists():
-            source_size = Path(o["audio_path"]).stat().st_size
-        ext = (o["original_filename"] or "").rsplit(".", 1)[-1].lower() if "." in (o["original_filename"] or "") else ""
-        kind = "video" if ext in ("mp4", "mov", "mkv", "webm", "avi", "m4v", "mpeg", "mpg", "3gp") or o["source_youtube_id"] else \
-            "audio" if ext in ("mp3", "wav", "m4a", "flac", "ogg", "opus", "aac", "wma") else "other"
-        rows.append({"order": o, "deliverables": deliverables, "source_size": source_size, "kind": kind})
-    counts = {"": len(rows), **{k: sum(1 for r in rows if r["kind"] == k) for k in ("audio", "video", "other")}}
-    type = type if type in ("audio", "video", "other") else ""
-    needle = (q or "").strip().lower()[:100]
-    shown = [r for r in rows if (not type or r["kind"] == type) and (not needle or needle in (r["order"]["original_filename"] or "").lower())]
-    page, pages, shown = _paginate(shown, page, LIST_PAGE_SIZE)
-    return templates.TemplateResponse(request, "client_files.html", {"user": user, "rows": shown, "counts": counts, "type": type, "q": needle,
-                                                                      "all_count": len(rows), "page": page, "pages": pages})
+@app.get("/account/files")
+def client_files(request: Request):
+    """The Files tab was folded into Orders (every file is on its order): an old link or bookmark lands there."""
+    return RedirectResponse("/account", status_code=301)
 
 
 @app.get("/account/messages", include_in_schema=False)

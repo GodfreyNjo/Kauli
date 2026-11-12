@@ -16,18 +16,20 @@ def _nav(html: str) -> str:
 def test_the_customer_menu_follows_the_design_and_keeps_every_page_reachable(env):
     nav = _nav(env.client.get("/account/home").text)
     labels = re.findall(r'<span class="label">([^<]+)</span>', nav)
-    top = [x for x in labels if x in ("Home", "Orders", "Attention", "Files", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings")]
-    assert top == ["Home", "Orders", "Attention", "Files", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings"], top
-    for href in ("/account/home", "/account", "/account/pending", "/account/files", "/account/notes", "/account/billing", "/account/analytics", "/account/workspace",
+    top = [x for x in labels if x in ("Home", "Orders", "Attention", "Notes", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings")]
+    assert top == ["Home", "Orders", "Attention", "Notes", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings"], top
+    for href in ("/account/home", "/account", "/account/pending", "/account/notes", "/account/billing", "/account/analytics", "/account/workspace",
                  "/account/vocabulary", "/account/resources", "/account/integrations", "/account/rewards", "/help", "/settings"):
         assert f'href="{href}"' in nav, href
     assert nav.count('class="sidebar-divider"') == 2
 
 
-def test_the_page_you_are_on_is_marked_and_its_group_is_open(env):
+def test_the_page_you_are_on_is_marked_and_there_is_no_files_tab(env):
     nav = _nav(env.client.get("/account/notes").text)
-    files_group = nav.split('data-nav-grp="/account/files"')[1].split("</div>\n          </div>")[0]
-    assert "is-open" in nav.split('data-nav-grp="/account/files"')[0][-60:] and 'href="/account/notes" class="active"' in files_group
+    assert 'href="/account/notes" class="active"' in nav
+    assert 'href="/account/files"' not in nav                                      # every file is on its order
+    old = env.client.get("/account/files")
+    assert old.status_code == 301 and old.headers["location"] == "/account"       # old links land on Orders
 
 
 def test_customers_get_the_navy_menu_and_staff_still_do(env):

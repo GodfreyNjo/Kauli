@@ -235,12 +235,7 @@ def test_the_order_rows_are_short(env, wav_bytes):
 
 
 # ------------------------------------------------------------------------------------------------ six to a page everywhere in the account
-def test_files_notes_and_words_show_six_to_a_page_with_numbered_pages(env, wav_bytes):
-    for _ in range(14):
-        env.order_from(env.place(wav_bytes))
-    page = env.client.get("/account/files").text
-    assert page.count('class="ds-file"') == 6 and 'href="/account/files?page=3"' in page
-    assert env.client.get("/account/files?page=3").text.count('class="ds-file"') == 2
+def test_notes_and_words_show_six_to_a_page_with_numbered_pages(env, wav_bytes):
     for _ in range(8):
         env.client.post("/account/notes/new")
     notes = env.client.get("/account/notes").text

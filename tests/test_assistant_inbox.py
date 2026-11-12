@@ -164,7 +164,7 @@ def test_the_order_page_opens_the_assistant_instead_of_a_separate_message_box(en
     html = env.client.get(f"/account/orders/{order['id']}").text
     assert 'id="ask-assistant"' in html and "Questions or changes?" in html and 'id="message-body"' not in html and "Write a message" not in html
     page = env.client.get("/account/home").text
-    assert 'id="as-count"' in page and 'id="as-feed"' in page and 'id="as-toast"' in page and ">Inbox" in page and 'id="notif-bell"' in page   # the bell stays
+    assert 'id="as-count"' in page and 'id="as-feed"' in page and 'id="as-toast"' in page and ">Inbox" in page and 'id="notif-bell"' not in page   # customers read notifications in the inbox, not a bell
 
 
 def test_an_instant_ai_order_has_no_questions_or_revision_requests(env, wav_bytes):

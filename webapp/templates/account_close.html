@@ -38,7 +38,7 @@
             <strong>Your files are yours: take them with you.</strong>
             <p>Download your transcripts and subtitles first. Which service are you moving to? It helps us see where we fall short.</p>
             <label class="cl-field">Service (optional)<input type="text" name="competitor" maxlength="80" placeholder="For example, Otter, Rev, Descript"></label>
-            <div class="cl-actions"><a class="ds-btn small ghost" href="/account/files">Download my files</a></div>
+            <div class="cl-actions"><a class="ds-btn small ghost" href="/account">Download my files</a></div>
           </div>
           <div class="cl-panel" data-for="finished" hidden>
             <strong>Projects finish. You do not have to close anything.</strong>
@@ -72,7 +72,7 @@
           <li>You are signed out everywhere, and cannot sign in with this account unless we reopen it.</li>
           <li>{% if facts.paid %}Your <strong>{{ facts.plan_name }}</strong> plan stops renewing straight away and you will not be charged again{% if facts.period_end %}. What you already paid for ran until {{ facts.period_end }}{% endif %}.{% else %}You are on Pay as you go, so there is nothing to cancel and nothing more to pay.{% endif %}</li>
           <li>Your orders and payment records are kept for accounting. To have your files deleted as well, <a href="/settings?tab=security">request deletion in Settings</a>.</li>
-          <li>Want a copy first? <a href="/account/files">Download your files</a> before you close.</li>
+          <li>Want a copy first? <a href="/account">Download your files</a> before you close.</li>
           <li>We email you a confirmation with all of this.</li>
           <li><strong>Changed your mind?</strong> Reply to that email and we will reopen your account with everything as it was.</li>
         </ul>

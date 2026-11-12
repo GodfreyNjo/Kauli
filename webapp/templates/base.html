@@ -122,6 +122,7 @@
     </form>
     {% endif %}
     <div class="topbar-right">
+    {% if not user or user["role"] != "client" %}{# customers read their notifications in the inbox at the bottom right #}
     <div class="notif-bell" id="notif-bell">
       <button type="button" class="notif-bell-trigger" id="notif-bell-trigger" aria-haspopup="true" aria-expanded="false" title="{{ t('menu_notifications') }}">
         <svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true">
@@ -139,6 +140,7 @@
         <div id="notif-bell-list"></div>
       </div>
     </div>
+    {% endif %}
     <div class="account-menu" id="account-menu">
       <button type="button" class="account-menu-trigger" id="account-menu-trigger" aria-haspopup="true" aria-expanded="false">
         {% if user['avatar_path'] %}
@@ -247,7 +249,7 @@
         {{ snav('/account/home', t('nav_dashboard'), 'grid', ['=/account/home']) }}
         {{ snav('/account', t('nav_orders'), 'checklist', ['=/account', '/account/order'], ([('/account/meetings', t('nav_meetings'), 'mic', '/account/meetings')] if meetings_enabled() else [])) }}
         <a href="/account/pending" class="{{ 'active' if request.url.path == '/account/pending' else '' }}">{{ nav_icon('bell') }}<span class="label">{{ t('nav_pending') }}</span>{% if pending %}<span class="nav-badge" aria-label="{{ pending }} pending">{{ pending }}</span>{% endif %}</a>
-        {{ snav('/account/files', t('nav_files'), 'paper', ['/account/files'], [('/account/notes', t('nav_notes'), 'message', '/account/notes')]) }}
+        {{ snav('/account/notes', t('nav_notes'), 'message', ['/account/notes']) }}
         {{ snav('/account/billing', t('nav_billing'), 'card', ['/account/billing']) }}
         <div class="sidebar-divider"></div>
         {{ snav('/account/analytics', t('nav_analytics'), 'bars', ['/account/analytics']) }}

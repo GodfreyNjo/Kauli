@@ -392,4 +392,4 @@ def test_the_upload_steps_do_not_say_starting_when_payment_comes_first_and_the_p
     assert js.count('kT("Starting your order")') == 1                                       # only inside the one function that decides the label
     assert "window.location.replace(landedUrl)" in js                                       # success is an ordinary navigation, so no flash of unstyled icons
     page = env.client.get("/account/home").text
-    assert re.search(r'<svg class="icon" viewBox="0 0 24 24" width="22" height="22"', page)  # the header bell does not depend on the stylesheet for its size
+    assert 'id="notif-bell"' not in page      # customers read notifications in the inbox, not a bell

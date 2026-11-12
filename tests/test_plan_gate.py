@@ -67,14 +67,6 @@ def test_order_page_and_banner_tell_the_user_what_to_do(env, wav_bytes):
     assert "download/docx" in page and "plan-banner" not in page
 
 
-def test_files_page_lists_nothing_until_a_plan_is_chosen(env, wav_bytes):
-    _ready_order(env, wav_bytes, review_tier="human")
-    _unchoose(env)
-    assert "download/" not in env.client.get("/account/files").text
-    env.db.set_plan_chosen("u1")
-    assert "download/" in env.client.get("/account/files").text
-
-
 def test_billing_page_offers_the_free_plan_until_it_is_chosen(env):
     _unchoose(env)
     page = env.client.get("/account/billing?choose_plan=1").text
