@@ -55,7 +55,7 @@
       <h3 id="tx-dl-title" class="dl-title">Download</h3>
       <div class="dl-scroll">
         <div class="dl-head"><span class="dl-label">Formats</span>
-          {% if has_video_source %}<button type="button" class="dl-more" id="dl-more" aria-expanded="false" aria-controls="dl-more-formats">More <i aria-hidden="true"></i></button>{% endif %}</div>
+          {% if has_video_source %}<button type="button" class="dlg-more" id="dl-more" aria-expanded="false" aria-controls="dl-more-formats">More <i aria-hidden="true"></i></button>{% endif %}</div>
         <div class="dl-formats" role="radiogroup" aria-label="Formats">
           <label class="dl-fmt"><input type="radio" name="tx-fmt" value="pdf"><span class="dl-ic" data-k="PDF"></span><b>PDF</b><i class="dl-dot" aria-hidden="true"></i></label>
           <label class="dl-fmt"><input type="radio" name="tx-fmt" value="docx" checked><span class="dl-ic" data-k="DOC"></span><b>Word</b><i class="dl-dot" aria-hidden="true"></i></label>
@@ -81,11 +81,13 @@
         </div>
         {% endif %}
         <div class="dl-group" id="tx-split-set"><span class="dl-label">Split options: choose how you want the text to be divided.</span>
-          <label class="dl-opt"><input type="radio" name="tx-split" value="line" checked><span>One paragraph per line</span><i class="dl-dot" aria-hidden="true"></i></label>
-          <label class="dl-opt"><input type="radio" name="tx-split" value="single"><span>Don't split (single paragraph)</span><i class="dl-dot" aria-hidden="true"></i></label>
-          <label class="dl-opt"><input type="radio" name="tx-split" value="speaker"><span>Split by speaker names</span><i class="dl-dot" aria-hidden="true"></i></label>
+          <div class="dl-three">
+            <label class="dl-opt" title="One paragraph per line"><input type="radio" name="tx-split" value="line" checked><span>Per line</span><i class="dl-dot" aria-hidden="true"></i></label>
+            <label class="dl-opt" title="Don't split: one paragraph"><input type="radio" name="tx-split" value="single"><span>One paragraph</span><i class="dl-dot" aria-hidden="true"></i></label>
+            <label class="dl-opt" title="Split by speaker names"><input type="radio" name="tx-split" value="speaker"><span>By speaker</span><i class="dl-dot" aria-hidden="true"></i></label>
+          </div>
         </div>
-        <div class="dl-group" id="tx-extra-set">
+        <div class="dl-group dl-pair" id="tx-extra-set">
           <label class="dl-sw"><span>Timestamps</span><input type="checkbox" id="tx-opt-time" checked><i aria-hidden="true"></i></label>
           <label class="dl-sw"><span>Speaker labels</span><input type="checkbox" id="tx-opt-speaker" checked><i aria-hidden="true"></i></label>
         </div>
