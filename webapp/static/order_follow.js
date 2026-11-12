@@ -56,7 +56,8 @@
     }
 
     function render(state) {
-      var base = [kT("Upload complete"), kT("Checking your audio"), kT("Working out your price")].map(function (t) { return { label: t, state: "done" }; });
+      var priceStep = window.kauliPriceStepLabel ? window.kauliPriceStepLabel() : kT("Working out your price");
+      var base = [kT("Upload complete"), kT("Checking your audio"), priceStep].map(function (t) { return { label: t, state: "done" }; });
       if (state.status === "pending_payment") {
         paint(base.concat([{ label: kT("Waiting for your payment"), state: "current" }, { label: kT("Starting your order"), state: "" }]), 75,
               kT("One payment, then we start"),

@@ -388,7 +388,7 @@ def test_the_payment_page_offers_mobile_money_only_in_kenya(env, wav_bytes):
 def test_the_upload_steps_do_not_say_starting_when_payment_comes_first_and_the_page_is_not_rewritten(env):
     js = env.client.get("/static/client_wizard.js").text
     assert 'kT("Preparing your payment")' in js and 'kT("Confirming your order")' in js and "finalStepLabel()" in js
-    assert 'labels = [first, kT("Checking your audio"), kT("Working out your price"), finalStepLabel()]' in js
+    assert 'labels = [first, kT("Checking your audio"), priceStepLabel(), finalStepLabel()]' in js
     assert js.count('kT("Starting your order")') == 1                                       # only inside the one function that decides the label
     assert "window.location.replace(landedUrl)" in js                                       # success is an ordinary navigation, so no flash of unstyled icons
     page = env.client.get("/account/home").text

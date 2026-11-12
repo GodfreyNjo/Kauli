@@ -879,6 +879,15 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       const amount = parseFloat(text.replace(/[^0-9.]/g, ""));
       return amount > 0.004 ? kT("Preparing your payment") : kT("Starting your order");
     }
+    // An Instant AI order that the free minutes can cover has no price to work out: it is the free minutes that get checked.
+    // (Mirrors freeMinutesEligible in updatePricing; order_follow.js asks for the same wording.)
+    function priceStepLabel() {
+      const data = $("#pricing-data"), tier = $('input[name="review_tier"]:checked'), svc = $('input[name="service_level"]:checked');
+      const covered = !!data && !!tier && tier.value === "ai" && !!svc && (Number(data.dataset.freeMinutes) || 0) > 0
+        && (svc.value === "transcribe" || (data.dataset.allowanceTranslate === "1" && svc.value === "translate"));
+      return covered ? kT("Checking your free minutes") : kT("Working out your price");
+    }
+    window.kauliPriceStepLabel = priceStepLabel;
     function startFinalizeSteps(first, auto) {
       let list = $("#wizard-finalize-steps");
       if (!list) {
@@ -886,7 +895,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         list.id = "wizard-finalize-steps"; list.className = "wizard-steps";
         (progressWrap.querySelector(".wup-window") || progressWrap).appendChild(list);
       }
-      const labels = [first, kT("Checking your audio"), kT("Working out your price"), finalStepLabel()];
+      const labels = [first, kT("Checking your audio"), priceStepLabel(), finalStepLabel()];
       let i = auto ? 1 : 0;
       function paint() {
         list.textContent = "";
