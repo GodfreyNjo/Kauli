@@ -21,6 +21,7 @@
       if (target.tagName === "DIALOG") {
         if (!target.open) target.showModal();
         if (target.id === "tx-share-dialog") startShare();
+        if (target.id === "tx-download-dialog") renderPreview();
       } else { openFind(); }
     });
   });
@@ -59,11 +60,69 @@
   function syncDownloadOptions() {
     var fmt = radio("tx-fmt");
     var bare = fmt === "srt";                       // subtitle files have their own layout
-    $("tx-split-set").hidden = bare || fmt === "csv";
+    $("tx-split-set").hidden = bare || fmt === "csv" || fmt === "video";
     $("tx-opt-time").disabled = $("tx-opt-speaker").disabled = bare;
   }
   [].forEach.call(document.querySelectorAll('input[name="tx-fmt"]'), function (r) { r.addEventListener("change", syncDownloadOptions); });
   syncDownloadOptions();
+
+  // ---- the preview beside the download options: the first lines of this transcript, laid out the way the options say
+  var preview = $("dl-preview");
+  function clock(ms, sep) {
+    var s = Math.floor(ms / 1000), p = function (n, w) { return String(n).padStart(w || 2, "0"); };
+    return p(Math.floor(s / 3600)) + ":" + p(Math.floor(s / 60) % 60) + ":" + p(s % 60) + (sep ? sep + p(ms % 1000, 3) : "");
+  }
+  function previewLines() {
+    var side = radio("tx-side") === "target" ? "target" : "source";
+    return [].slice.call(document.querySelectorAll("#order-transcript-table tr[data-start-ms]:not(.tx-blurred)"), 0, 5).map(function (tr) {
+      var cell = tr.querySelector('td[data-edit="' + side + '"]') || tr.querySelector("td[data-edit]");
+      var who = tr.querySelector(".meta-pill");
+      return { start: Number(tr.dataset.startMs), end: Number(tr.dataset.endMs), who: who ? who.textContent.trim() : "",
+               text: cell ? cell.textContent.replace(/\s+/g, " ").trim() : "" };
+    }).filter(function (l) { return l.text; });
+  }
+  function renderPreview() {
+    if (!preview) return;
+    var fmt = radio("tx-fmt"), split = radio("tx-split") || "line", lines = previewLines();
+    var time = $("tx-opt-time").checked, who = $("tx-opt-speaker").checked;
+    preview.textContent = "";
+    preview.classList.toggle("is-single", split === "single");
+    var brand = document.createElement("p"); brand.className = "dl-brand"; brand.textContent = "Kauli"; preview.appendChild(brand);
+    if (!lines.length) {                                              // nothing to show yet: the shape of the page
+      for (var n = 0; n < 3; n++) {
+        var ph = document.createElement("div"); ph.className = "dl-line"; ph.innerHTML = "<time>00:00:0" + (n * 3) + "</time>";
+        var bars = document.createElement("div"); bars.className = "dl-bars";
+        [70, 120, 90, 150, 80, 110].forEach(function (w) { var b = document.createElement("i"); b.style.width = w + "px"; bars.appendChild(b); });
+        ph.appendChild(bars); preview.appendChild(ph);
+      }
+      return;
+    }
+    function line(head, label, text, mono) {
+      var d = document.createElement("div"); d.className = "dl-line";
+      if (mono) d.style.fontFamily = "ui-monospace, Menlo, Consolas, monospace";
+      if (head) { var t = document.createElement("time"); t.textContent = head; d.appendChild(t); }
+      if (label) { var b = document.createElement("b"); b.textContent = label; d.appendChild(b); }
+      d.appendChild(document.createTextNode(text)); preview.appendChild(d);
+    }
+    if (fmt === "srt") { lines.forEach(function (l, i) { line(clock(l.start, ",") + " --> " + clock(l.end, ","), "", (i + 1) + "  " + l.text); }); return; }
+    if (fmt === "csv") { lines.forEach(function (l) { line("", "", [clock(l.start), clock(l.end), l.who, '"' + l.text.replace(/"/g, '""') + '"'].join(","), true); }); return; }
+    if (fmt === "video") { lines.slice(0, 3).forEach(function (l) { line("", "", l.text); }); return; }
+    if (split === "single") { line(time ? clock(lines[0].start) : "", "", lines.map(function (l) { return l.text; }).join(" ")); return; }
+    var last = null;
+    lines.forEach(function (l) {
+      var same = split === "speaker" && l.who && l.who === last;
+      last = l.who;
+      line(time && !same ? clock(l.start) : "", who && l.who && !same ? l.who + ":" : "", l.text);
+    });
+  }
+  var more = $("dl-more");
+  if (more) more.addEventListener("click", function () {
+    var open = more.getAttribute("aria-expanded") !== "true";
+    more.setAttribute("aria-expanded", open ? "true" : "false"); $("dl-more-formats").hidden = !open;
+  });
+  var dlDialog = $("tx-download-dialog");
+  if (dlDialog) dlDialog.addEventListener("change", function () { syncDownloadOptions(); renderPreview(); });
+  renderPreview();
 
   function exportUrl(fmt) {
     var q = ["format=" + encodeURIComponent(fmt === "clip" ? "txt" : fmt),
@@ -77,11 +136,12 @@
     el.textContent = text || "";
     el.classList.toggle("is-success", !!text && kind === "success");                 // green when it worked, red when it did not
     el.classList.toggle("is-error", !!text && kind === "error");
-    if (text && window.kpToast && kind) window.kpToast(text, kind);                // the result of an action is also shown as a clear, coloured message
+    el.classList.toggle("is-busy", !!text && kind === "busy");                       // a throbber beside the words while it works
+    if (text && window.kpToast && kind && kind !== "busy") window.kpToast(text, kind);   // the result of an action is also shown as a clear, coloured message
   }
   $("tx-dl-go").addEventListener("click", function () {
     var fmt = radio("tx-fmt"), msg = $("tx-dl-msg"), go = $("tx-dl-go");
-    go.disabled = true; say(msg, "Preparing...");
+    go.disabled = true; say(msg, "Preparing...", "busy");
     fetch(exportUrl(fmt), { credentials: "same-origin" }).then(function (r) {
       if (!r.ok) return r.json().then(function (d) { throw new Error(d.error || "Could not prepare that file."); });
       if (fmt === "clip") {
@@ -127,7 +187,7 @@
   $("tx-share-send").addEventListener("click", function () {
     var to = $("tx-share-email").value.trim(), msg = $("tx-share-msg");
     if (!to) { say(msg, "Enter an email address.", "warning"); return; }
-    say(msg, "Sending...");
+    say(msg, "Sending...", "busy");
     post("email", { to: to }).then(function () { say(msg, "Sent to " + to + ".", "success"); $("tx-share-email").value = ""; })
       .catch(function (e) { say(msg, e.message, "error"); });
   });

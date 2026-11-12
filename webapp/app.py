@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -5863,7 +5863,7 @@ def _client_dashboard_error(request: Request, user, error: str, form_values: dic
     trigger under the error - only set it for limits a staff-granted
     exception can actually lift (see grant_trusted_submitter), not for
     every error message on this page."""
-    if getattr(request.state, "api_user", None) is not None:
+    if getattr(request.state, "api_user", None) is not None or intake.running():
         raise ApiOrderError(error)
     subscription = db.get_subscription_current(user["client_scope_id"])
     plan = billing.effective_plan(user, subscription)
@@ -6145,17 +6145,14 @@ def create_order(
     review_tier: str = Form(""),
     reuse_order_id: str = Form(""),
 ):
+    fields = dict(locals())                  # every form field: kept for a background set-up (see intake.py)
     user = current_user(request)
     if not user or user["role"] != "client":
         return RedirectResponse("/login")
-    # Every rejection below re-renders this same form (see
-    # _client_dashboard_error) - without this, a client who filled out all
-    # three steps and hit a validation error on the last one got bounced
-    # back to a totally blank step 1, language/service/instructions and
-    # all, and had to redo the whole wizard just to fix the one thing that
-    # was wrong. The uploaded file itself can't be restored this way
-    # (browsers won't let a server pre-fill a file input) - that's the one
-    # real re-do left after this.
+    if (background := intake.defer(request, user, fields)) is not None:   # set up out of the request
+        return background
+    # Every rejection below re-renders this form (see _client_dashboard_error) with what was filled in. A browser cannot
+    # pre-fill a file input, so the file itself is the one thing to choose again.
     form_values = {
         "youtube_url": youtube_url, "source_lang": source_lang, "target_lang": target_lang,
         "service_level": service_level, "addon_video_deliverables": addon_video_deliverables,
@@ -6736,7 +6733,7 @@ _STEP_FOR_STATUS = {
 _PROC_STAGES = [
     ("prepare", "Preparing your file"), ("clean", "Cleaning up the audio"), ("transcribe", "Turning speech into text"),
     ("translate", "Translating the text"), ("voice", "Creating the dubbed voice"), ("mix", "Mixing the final audio"),
-    ("finalize", "Getting your files ready"),
+    ("finalize", "Getting your file ready"),
 ]
 
 
@@ -12390,6 +12387,7 @@ calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on
 staff_integrations.register(sys.modules[__name__])
 account_closure.register(sys.modules[__name__])
 winback.register(sys.modules[__name__])
+intake.register(sys.modules[__name__])      # order set-up in the background (see intake.py)
 dunning.register(sys.modules[__name__])
 engagement.register(sys.modules[__name__])
 onboarding.register(sys.modules[__name__])

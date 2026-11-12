@@ -333,24 +333,47 @@
     a.play();
   }
 
+  // The cell of the word being spoken is the lit one, in each step (the source words and the translated words). A cell stays lit through the
+  // short pause before the next word starts, so the highlight does not flicker between words; the next word's cell takes it over.
+  const HOLD_MS = 200;
+  const lit = { s: null, t: null };
+  let followedCell = null;
   function onTimeUpdate() {
     const t = currentAudio().currentTime * 1000;
-    let active = null;
+    const best = { s: null, t: null };
     for (const c of allCells) {
-      const isPlaying = t >= c.startMs && t < c.endMs;
-      c.el.classList.toggle("playing", isPlaying);
-      if (isPlaying && c.el.offsetParent !== null) active = c.el; // only auto-scroll visible cells
+      if (t < c.startMs || t >= c.endMs + HOLD_MS) continue;
+      const f = c.flow || (c.flow = c.el.closest("#flow-target") ? "t" : "s");
+      if (!best[f] || c.startMs >= best[f].startMs) best[f] = c;
     }
+    for (const f of ["s", "t"]) {
+      const was = lit[f], now = best[f] ? best[f].el : null;
+      if (was === now) continue;
+      if (was) was.classList.remove("playing");
+      if (now) now.classList.add("playing");
+      lit[f] = now;
+    }
+    const active = [best.t, best.s].map((c) => c && c.el).find((el) => el && el.offsetParent !== null) || null;   // only auto-scroll visible cells
     // Don't yank the view away from a cell someone's actively typing in -
     // playback-follow only applies while nothing is focused for editing.
     // Playback itself never stops or is affected by editing a cell (nothing
     // here calls audio.pause()) - this only controls whether the page
     // scrolls to chase the currently-playing cell while you're elsewhere
     // fixing something.
-    if (active && !isEditingCell(document.activeElement)) {
+    if (active && active !== followedCell && !isEditingCell(document.activeElement)) {
       active.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
+    followedCell = active;
   }
+
+  // timeupdate only fires about four times a second, which skips short words. While something plays, the playhead is read on every frame.
+  let frameId = 0;
+  function followPlayhead() {
+    onTimeUpdate();
+    const a = currentAudio();
+    frameId = a && a.paused === false && !a.ended ? requestAnimationFrame(followPlayhead) : 0;
+  }
+  function startFollowing() { if (!frameId) frameId = requestAnimationFrame(followPlayhead); }
 
   function setRate(delta) {
     const a = currentAudio();
@@ -2355,6 +2378,8 @@
       ? createYouTubeAdapter("editor-media", youtubeVideoId)
       : $("#editor-media"); // native <audio>/<video> - same interface either way
     audio.addEventListener("timeupdate", onTimeUpdate);
+    audio.addEventListener("play", startFollowing);
+    if (!youtubeVideoId) audio.addEventListener("seeked", onTimeUpdate);
     audio.addEventListener("ended", showEndBurner);
     audio.addEventListener("play", hideEndBurner);
     if (!youtubeVideoId) audio.addEventListener("seeked", hideEndBurner); // native only - dragging the seek bar while paused
@@ -2375,7 +2400,7 @@
     // needs cell-highlighting wired up, same callback the original media
     // uses, so scrubbing through the dub still lights up the right cell.
     const voiceTrack = $("#voice-track-media");
-    if (voiceTrack) voiceTrack.addEventListener("timeupdate", onTimeUpdate);
+    if (voiceTrack) { voiceTrack.addEventListener("timeupdate", onTimeUpdate); voiceTrack.addEventListener("play", startFollowing); }
 
     renderAllSegments(segments);
 

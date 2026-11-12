@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12400 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12398 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -39,6 +39,7 @@ docstring instead, then run the script.
 | `ga_events.py` | 97 | Server-side GA4 event tracking via Measurement Protocol |
 | `ga_reports.py` | 219 | Reads this site's Google Analytics 4 numbers through the GA4 Data API so staff can see how the website is doing inside Kauli (Staff > Site analytics), next to what Kauli itself knows (orders, payments... |
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
+| `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
@@ -101,7 +102,7 @@ docstring instead, then run the script.
 
 | Module | Lines | What it is for |
 |---|---:|---|
-| `caption_formats.py` | 170 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
+| `caption_formats.py` | 172 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
 | `models.py` | 348 | Core data model |
@@ -114,7 +115,7 @@ docstring instead, then run the script.
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 143 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
-| `subtitles.py` | 236 | SRT / WebVTT writers |
+| `subtitles.py` | 285 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
 
 ## Command-line tools (`scripts/`)

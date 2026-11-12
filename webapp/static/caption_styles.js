@@ -14,19 +14,23 @@
   var busy = false;
 
   // The Social look: the words are white and only the one being spoken is lit, timed the way the burned-in video times it
-  // (by word length, over most of the caption), so the preview and the downloaded video agree.
+  // (by the real word times, else by word length), so the preview and the downloaded video agree.
   window.kauliWords = function (el, cue, nowMs) {
     var lines = String(cue.t).split("\n").map(function (l) { return l.split(/\s+/).filter(Boolean); });
     var flat = [].concat.apply([], lines);
     if (!flat.length) { el.textContent = cue.t; return; }
-    var weights = flat.map(function (w) { return w.length + 1; });
-    var sum = weights.reduce(function (a, b) { return a + b; }, 0);
-    var totalCs = Math.max(Math.floor((cue.e - cue.s) * 0.85 / 10), flat.length);
     var starts = [], ends = [], at = 0;
-    flat.forEach(function (w, i) {
-      var ms = Math.max(1, Math.round(totalCs * weights[i] / sum)) * 10;
-      starts.push(at); at += ms; ends.push(at);
-    });
+    if (cue.w && cue.w.length === flat.length) {                     // the real time each word is spoken, from the recogniser
+      cue.w.forEach(function (w) { starts.push(w[0] - cue.s); ends.push(w[1] - cue.s); });
+    } else {
+      var weights = flat.map(function (w) { return w.length + 1; });
+      var sum = weights.reduce(function (a, b) { return a + b; }, 0);
+      var totalCs = Math.max(Math.floor((cue.e - cue.s) * 0.85 / 10), flat.length);
+      flat.forEach(function (w, i) {
+        var ms = Math.max(1, Math.round(totalCs * weights[i] / sum)) * 10;
+        starts.push(at); at += ms; ends.push(at);
+      });
+    }
     var t = nowMs - cue.s, on = -1;
     for (var i = 0; i < flat.length; i++) { if (t >= starts[i] && t < ends[i]) { on = i; break; } }
     var key = cue.s + ":" + on + ":" + cue.t;
@@ -55,6 +59,7 @@
     msg.textContent = text || "";
     msg.classList.toggle("is-success", !!text && kind === "success");
     msg.classList.toggle("is-error", !!text && kind === "error");
+    msg.classList.toggle("is-busy", !!text && kind === "busy");
   }
   function videoSelected() {
     var r = dialog ? dialog.querySelector('input[name="tx-fmt"]:checked') : null;
@@ -64,8 +69,8 @@
   function syncDialog() {
     if (!dialog) return;
     var video = videoSelected();
-    ["tx-side-set", "tx-split-set", "tx-extra-set"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = video; });
-    if (label) label.textContent = video ? kT("Download video") : kT("Download Transcript");
+    ["tx-side-set", "tx-split-set", "tx-extra-set", "tx-media-set"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = video; });
+    if (label) label.textContent = video ? kT("Download video") : kT("Download");
     if (busy) return;
     say(video ? kT("Captions in the {style} style, burned into the video.", { style: chosen() }) : "", "");
   }
@@ -103,7 +108,7 @@
       .then(function (d) {
         if (d.state === "ready") { download(style); return; }
         if (d.state === "failed") { finish(kT("The video could not be made. Please try again."), "error"); return; }
-        say(kT("Creating your captioned video…") + (d.pct ? " " + d.pct + "%" : ""), "");
+        say(kT("Creating your captioned video…") + (d.pct ? " " + d.pct + "%" : ""), "busy");
         setTimeout(function () { follow(style); }, 2500);
       })
       .catch(function () { finish(kT("Could not check on your video. Check your connection."), "error"); });
@@ -112,7 +117,7 @@
     var style = select.value;
     busy = true;
     if (go) go.disabled = true;
-    say(kT("Starting your captioned video…"), "");
+    say(kT("Starting your captioned video…"), "busy");
     fetch("/account/orders/" + orderId + "/captioned-video", { method: "POST", credentials: "same-origin",
       headers: { "Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded" }, body: "style=" + encodeURIComponent(style) })
       .then(function (r) { return r.json(); })

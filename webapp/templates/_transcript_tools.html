@@ -49,44 +49,58 @@
 </dialog>
 
 <dialog class="tx-dialog tx-dl" id="tx-download-dialog" aria-labelledby="tx-dl-title">
-  <form method="dialog" class="tx-dialog-head"><h3 id="tx-dl-title">Download the transcript</h3><button class="tx-x" aria-label="Close">&times;</button></form>
-  <p class="muted tx-dl-sub">Select a format and configure the output options.</p>
-  <fieldset class="tx-fieldset"><legend>File Format</legend>
-    <div class="tx-rows">
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="docx" checked><b>Word</b><span>.docx, best for editing</span></label>
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="pdf"><b>PDF</b><span>.pdf, ideal for sharing</span></label>
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="txt"><b>Text</b><span>.txt, simple and lightweight</span></label>
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="srt"><b>SRT</b><span>.srt, for subtitles</span></label>
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="csv"><b>CSV</b><span>.csv, good for data analysis</span></label>
-      <label class="tx-row"><input type="radio" name="tx-fmt" value="clip"><b>Copy to clipboard</b><span>paste it anywhere</span></label>
-      {% if has_video_source %}<label class="tx-row"><input type="radio" name="tx-fmt" value="video"><b>Video with captions</b><span>.mp4, in the caption style chosen under the video</span></label>{% endif %}
-    </div>
-  </fieldset>
-  {% if not same_language %}
-  <fieldset class="tx-fieldset" id="tx-side-set"><legend>Language</legend>
-    <div class="tx-rows">
-      <label class="tx-row"><input type="radio" name="tx-side" value="source" checked><b>Original ({{ order['source_lang']|upper }})</b><span>the words as spoken</span></label>
-      <label class="tx-row"><input type="radio" name="tx-side" value="target"><b>Translation ({{ order['target_lang']|upper }})</b><span>in the language you asked for</span></label>
-    </div>
-  </fieldset>
-  {% endif %}
-  <fieldset class="tx-fieldset" id="tx-split-set"><legend>Output Layout</legend>
-    <div class="tx-rows">
-      <label class="tx-row"><input type="radio" name="tx-split" value="line" checked><b>One paragraph per line</b><span>Split by speaker or time (if available)</span></label>
-      <label class="tx-row"><input type="radio" name="tx-split" value="speaker"><b>Split by speaker</b><span>Group lines by speaker</span></label>
-      <label class="tx-row"><input type="radio" name="tx-split" value="single"><b>Don't split (one paragraph)</b><span>Keep the entire transcript in one paragraph</span></label>
-    </div>
-  </fieldset>
-  <fieldset class="tx-fieldset" id="tx-extra-set"><legend>Additional Options</legend>
-    <div class="tx-toggles">
-      <label class="tx-switch"><input type="checkbox" id="tx-opt-time" checked> Include timestamps</label>
-      <label class="tx-switch"><input type="checkbox" id="tx-opt-speaker" checked> Include speaker labels</label>
-      {% if source_media_ready %}<label class="tx-switch tx-media"><input type="checkbox" id="tx-opt-media"> <span>Also download the original {{ 'video' if source_is_video else 'audio' }}<small>{% if file_mb(order['audio_path']) %}{{ file_mb(order['audio_path']) }}{% endif %}</small></span></label>{% endif %}
-    </div>
-  </fieldset>
-  <p class="muted tx-msg" id="tx-dl-msg" role="status" aria-live="polite"></p>
-  <div class="tx-actions"><button type="button" id="tx-dl-go"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg> <span id="tx-dl-label">Download Transcript</span></button></div>
-  <form method="dialog" class="tx-cancel"><button class="tx-cancel-btn">Cancel</button></form>
+  <div class="dl-wrap">
+    <section class="dl-left">
+      <form method="dialog" class="dl-x dl-x-left"><button class="tx-x" aria-label="Close">&times;</button></form>
+      <h3 id="tx-dl-title" class="dl-title">Download</h3>
+      <div class="dl-scroll">
+        <div class="dl-head"><span class="dl-label">Formats</span>
+          {% if has_video_source %}<button type="button" class="dl-more" id="dl-more" aria-expanded="false" aria-controls="dl-more-formats">More <i aria-hidden="true"></i></button>{% endif %}</div>
+        <div class="dl-formats" role="radiogroup" aria-label="Formats">
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="pdf"><span class="dl-ic" data-k="PDF"></span><b>PDF</b><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="docx" checked><span class="dl-ic" data-k="DOC"></span><b>Word</b><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="txt"><span class="dl-ic" data-k="TXT"></span><b>TXT</b><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="srt"><span class="dl-ic" data-k="SRT"></span><b>SRT</b><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="csv"><span class="dl-ic" data-k="CSV"></span><b>CSV</b><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-fmt"><input type="radio" name="tx-fmt" value="clip"><span class="dl-ic dl-clip" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"/></svg></span><b>Clipboard</b><i class="dl-dot" aria-hidden="true"></i></label>
+        </div>
+        {% if has_video_source %}
+        <div class="dl-formats dl-extra" id="dl-more-formats" hidden>
+          <label class="dl-fmt dl-wide"><input type="radio" name="tx-fmt" value="video"><span class="dl-ic" data-k="MP4"></span><b>Video with captions</b><small>.mp4, in the caption style chosen under the video</small><i class="dl-dot" aria-hidden="true"></i></label>
+        </div>
+        {% endif %}
+        {% if source_media_ready %}
+        <label class="dl-sw" id="tx-media-set"><span>Download the original {{ 'video' if source_is_video else 'audio' }}{% if file_mb(order['audio_path']) %}<small>{{ file_mb(order['audio_path']) }}</small>{% endif %}</span><input type="checkbox" id="tx-opt-media"><i aria-hidden="true"></i></label>
+        {% endif %}
+        {% if not same_language %}
+        <div class="dl-group" id="tx-side-set"><span class="dl-label">Language</span>
+          <div class="dl-two">
+            <label class="dl-opt"><input type="radio" name="tx-side" value="source" checked><span>Original ({{ order['source_lang']|upper }})</span><i class="dl-dot" aria-hidden="true"></i></label>
+            <label class="dl-opt"><input type="radio" name="tx-side" value="target"><span>Translation ({{ order['target_lang']|upper }})</span><i class="dl-dot" aria-hidden="true"></i></label>
+          </div>
+        </div>
+        {% endif %}
+        <div class="dl-group" id="tx-split-set"><span class="dl-label">Split options: choose how you want the text to be divided.</span>
+          <label class="dl-opt"><input type="radio" name="tx-split" value="line" checked><span>One paragraph per line</span><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-opt"><input type="radio" name="tx-split" value="single"><span>Don't split (single paragraph)</span><i class="dl-dot" aria-hidden="true"></i></label>
+          <label class="dl-opt"><input type="radio" name="tx-split" value="speaker"><span>Split by speaker names</span><i class="dl-dot" aria-hidden="true"></i></label>
+        </div>
+        <div class="dl-group" id="tx-extra-set">
+          <label class="dl-sw"><span>Timestamps</span><input type="checkbox" id="tx-opt-time" checked><i aria-hidden="true"></i></label>
+          <label class="dl-sw"><span>Speaker labels</span><input type="checkbox" id="tx-opt-speaker" checked><i aria-hidden="true"></i></label>
+        </div>
+      </div>
+      <div class="dl-foot">
+        <p class="muted tx-msg" id="tx-dl-msg" role="status" aria-live="polite"></p>
+        <button type="button" id="tx-dl-go" class="dl-go"><span id="tx-dl-label">Download</span></button>
+      </div>
+    </section>
+    <aside class="dl-right" aria-label="Transcription preview">
+      <form method="dialog" class="dl-x"><button class="tx-x" aria-label="Close">&times;</button></form>
+      <h3 class="dl-title">Transcription preview</h3>
+      <div class="dl-preview" id="dl-preview" aria-live="polite"></div>
+    </aside>
+  </div>
 </dialog>
 
 <script src="/static/transcript_tools.js?v={{ static_version('transcript_tools.js') }}" defer></script>

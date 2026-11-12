@@ -167,8 +167,61 @@ def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
     return pieces
 
 
+def _word_times(seg, tokens: list[str]) -> list[list[int]]:
+    """When each spoken word of a caption is said, as [start_ms, end_ms] per word, so the word being spoken can be lit
+    at the right moment. They come from the recogniser's own word times. A word that was corrected or translated takes
+    the time of the word at the same place in the sentence; a segment with no word times is spread over its real speech
+    by word length."""
+    n = len(tokens)
+    if not n:
+        return []
+    words = [w for w in (getattr(seg, "words", None) or []) if w.end_ms >= w.start_ms]
+    if words:
+        m = len(words)
+        out = []
+        for k in range(n):
+            a, b = k * m / n, (k + 1) * m / n                     # this word's stretch of the recogniser's word axis
+            i, j = min(int(a), m - 1), min(max(math.ceil(b) - 1, 0), m - 1)
+            start = words[i].start_ms + (a - i) * (words[i].end_ms - words[i].start_ms)
+            end = words[j].start_ms + (b - j) * (words[j].end_ms - words[j].start_ms)
+            out.append([round(start), round(max(end, start + 1))])
+        return out
+    weights = [len(t) + 1 for t in tokens]
+    total, span, at = sum(weights), max(seg.end_ms - seg.start_ms, 1), 0
+    out = []
+    for w in weights:
+        out.append([round(seg.start_ms + span * at / total), round(seg.start_ms + span * (at + w) / total)])
+        at += w
+    return out
+
+
+def _hold(words: list[list[int]]) -> list[list[int]]:
+    """A short pause between two words keeps the first lit until the next starts, so the highlight does not flicker."""
+    return [[s, max(e, min(words[i + 1][0], e + 250)) if i + 1 < len(words) else e] for i, (s, e) in enumerate(words)]
+
+
+def _spread(seg, pieces: list[tuple[str, bool]]) -> list[list]:
+    """One segment's captions as [start, end, text, closed, word times], its time shared out by text length."""
+    span = max(seg.end_ms - seg.start_ms, MIN_CAPTION_MS)
+    weights = [max(1, len(g.replace("\n", ""))) for g, _ in pieces]
+    spoken = [not _TAG.fullmatch(g.strip()) for g, _ in pieces]
+    times = _word_times(seg, [tok for (g, _), s in zip(pieces, spoken, strict=True) for tok in (g.split() if s else [])])
+    rows, t, k = [], float(seg.start_ms), 0
+    for (g, closed), w, s in zip(pieces, weights, spoken, strict=True):
+        share = span * w / sum(weights)
+        n = len(g.split()) if s else 0
+        rows.append([round(t), round(t + share), g, closed, times[k:k + n]])
+        k, t = k + n, t + share
+    return rows
+
+
 def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
-    """The captions to deliver, as (start_ms, end_ms, text) in time order, following the rules in the module docstring.
+    """The captions to deliver, as (start_ms, end_ms, text) in time order, by the module's rules."""
+    return [(s, e, text) for s, e, text, _ in timed_cues(job, source)]
+
+
+def timed_cues(job: Job, source: bool = False) -> list[tuple[int, int, str, list[list[int]]]]:
+    """build_cues() with when each caption's words are spoken: (start_ms, end_ms, text, [[start, end], ...]).
 
     source_final_text, not source_transcript - a human's correction to the ASR output must win here too, same as
     final_text already does for the translated side."""
@@ -185,17 +238,11 @@ def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
         pieces = _pieces(paragraphs, break_after)
         if not pieces:
             continue
-        span = max(seg.end_ms - seg.start_ms, MIN_CAPTION_MS)
-        weights = [max(1, len(g.replace("\n", ""))) for g, _ in pieces]
-        t = float(seg.start_ms)
-        for (g, closed), w in zip(pieces, weights):
-            share = span * w / sum(weights)
-            raw.append([round(t), round(t + share), g, closed])
-            t += share
+        raw.extend(_spread(seg, pieces))
     raw.sort(key=lambda c: c[0])
     media_end = int(getattr(job, "source_duration_ms", 0) or 0)
-    cues: list[tuple[int, int, str]] = []
-    for i, (start, end, text, closed) in enumerate(raw):
+    cues: list[tuple[int, int, str, list[list[int]]]] = []
+    for i, (start, end, text, closed, words) in enumerate(raw):
         next_start = raw[i + 1][0] if i + 1 < len(raw) else None
         if closed:
             chars = len(text.replace("\n", ""))
@@ -208,15 +255,17 @@ def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
         end = min(end, start + MAX_CAPTION_DISPLAY_MS)                               # never past 6 seconds
         if media_end and start < media_end:
             end = min(end, media_end)                                                # and never past the end of the media
-        cues.append((start, max(end, start + 1), text))
+        cues.append((start, max(end, start + 1), text, _hold(words)))
     return cues
 
 
 def cue_dicts(job: Job, source: bool = False) -> list[dict]:
-    """The same captions for the live preview in the browser. A caption marked "top" moves to the top of the picture while the video has
-    its own text or a graphic at the bottom (see kauli/screen_text.py)."""
+    """The same captions for the live preview in the browser, with when each word is spoken ("w") for the Social look. A
+    caption marked "top" moves to the top of the picture while the video has its own text or a graphic at the bottom
+    (see kauli/screen_text.py)."""
     ranges = getattr(job, "top_ranges", None)
-    return [{"s": s, "e": e, "t": t, "top": is_top(s, e, ranges)} for s, e, t in build_cues(job, source)]
+    return [{"s": s, "e": e, "t": t, "top": is_top(s, e, ranges), **({"w": w} if w else {})}
+            for s, e, t, w in timed_cues(job, source)]
 
 
 def to_srt(job: Job, source: bool = False) -> str:

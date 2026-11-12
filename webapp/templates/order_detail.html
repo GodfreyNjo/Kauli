@@ -421,6 +421,7 @@
 
     function highlight(nowMs) {
       paintCue(nowMs);
+      if (activeRow && nowMs >= Number(activeRow.dataset.startMs) && nowMs < Number(activeRow.dataset.endMs)) return;   // still the same line
       var match = null;
       for (var i = 0; i < rows.length; i++) {
         var start = Number(rows[i].dataset.startMs), end = Number(rows[i].dataset.endMs);
@@ -465,6 +466,12 @@
       var stage = media.closest(".order-audio-stage");
       media.addEventListener("timeupdate", function () { highlight(media.currentTime * 1000); });
       media.addEventListener("seeked", function () { highlight(media.currentTime * 1000); });
+      // timeupdate only fires about four times a second, which is too coarse to light each spoken word: while the media plays, the
+      // playhead is read on every frame instead.
+      var frame = 0;
+      function follow() { highlight(media.currentTime * 1000); frame = media.paused || media.ended ? 0 : requestAnimationFrame(follow); }
+      media.addEventListener("play", function () { if (!frame) frame = requestAnimationFrame(follow); });
+      if (!media.paused && !media.ended) frame = requestAnimationFrame(follow);
       ["play", "pause", "ended"].forEach(function (name) { media.addEventListener(name, syncPlaying); });
       if (stage) {
         media.addEventListener("play", function () { stage.classList.add("is-playing"); });
@@ -596,54 +603,6 @@
       </li>
       {% endfor %}
     </ol>
-
-    <details class="od-more">
-      <summary>
-        {% if order['folder_name'] %}Folder: <strong>{{ order['folder_name'] }}</strong>{% else %}Not in a folder{% endif %} - move &raquo;
-      </summary>
-      <form method="post" action="/account/orders/{{ order['id'] }}/folder" style="margin-top:8px; max-width:320px;">
-        <label style="font-size:0.78rem;">Move to folder <span class="muted">(leave blank to remove from folders)</span>
-          <input type="text" name="folder_name" list="order-folder-list" value="{{ order['folder_name'] or '' }}"
-                 placeholder="e.g. Q3 campaign, NGO field reports">
-          <datalist id="order-folder-list">
-            {% for f in folders %}<option value="{{ f }}">{% endfor %}
-          </datalist>
-        </label>
-        <button type="submit" class="secondary">Save</button>
-      </form>
-    </details>
-
-    <details class="od-more">
-      <summary>
-        Your formatting instructions for this order &raquo;
-      </summary>
-      <div style="margin-top:10px; font-size:0.85rem;">
-        <dl style="margin:0;">
-          <dt>Transcript style</dt>
-          <dd>{{ {'clean_read': 'Clean read', 'verbatim_light': 'Verbatim, lightly cleaned', 'verbatim': 'Full verbatim'}.get(order['instr_verbatim_level'], order['instr_verbatim_level']) }}</dd>
-          <dt>Speaker labels</dt>
-          <dd>{{ 'Labeled' if order['instr_speaker_ids'] else 'Not labeled' }}</dd>
-          <dt>Italics</dt>
-          <dd>{{ 'Used for on-screen text / narration' if order['instr_use_italics'] else 'Not requested' }}</dd>
-          <dt>Song lyrics</dt>
-          <dd>{{ 'Transcribed' if order['instr_transcribe_lyrics'] else 'Skipped' }}</dd>
-          {% if order['style_guide_path'] %}
-          <dt>Your style guide</dt>
-          <dd>✓ Received - <a href="/orders/{{ order['id'] }}/style-guide">{{ order['style_guide_filename'] }} (re-download) →</a>. We follow this over our own defaults wherever the two disagree.</dd>
-          {% endif %}
-        </dl>
-        <p class="muted" style="margin:10px 0 0;">This is what was submitted with the order (<a href="/formatting-standards" target="_blank" rel="noopener">our defaults</a> cover anything left blank). To change it, say so in the messages below.</p>
-      </div>
-    </details>
-
-    <details class="od-more">
-      <summary>Translate or dub this in another language</summary>
-      {% if source_media_ready or order['source_youtube_id'] %}
-      <p><a href="/account/orders/{{ order['id'] }}/more">Do more with this file &rarr;</a> We already have it, so there is nothing to upload again.</p>
-      {% else %}
-      <p>Upload the file again on a new order and pick another target language.</p>
-      {% endif %}
-    </details>
   </details>
 
   {% if order['tts'] != 'stub' %}
@@ -1046,6 +1005,76 @@
   })();
 </script>
 {% endif %}
+
+{# What was chosen for this order, and the small things that can be changed after it: kept together at the end of the page, folded. #}
+<section class="card os-card" id="order-settings" aria-labelledby="os-title">
+  <h2 id="os-title">Order settings</h2>
+
+  <details class="os-row">
+    <summary>
+      <span class="os-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
+      <span class="os-name">Folder</span>
+      <span class="os-val">{% if order['folder_name'] %}{{ order['folder_name'] }}{% else %}Not in a folder{% endif %}</span>
+      <span class="os-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="os-body">
+      <form method="post" action="/account/orders/{{ order['id'] }}/folder" class="os-folder">
+        <label for="os-folder-name">Move to folder <span class="muted">(leave blank to remove from folders)</span></label>
+        <div class="os-folder-row">
+          <input type="text" id="os-folder-name" name="folder_name" list="order-folder-list" value="{{ order['folder_name'] or '' }}"
+                 placeholder="e.g. Q3 campaign, NGO field reports">
+          <datalist id="order-folder-list">
+            {% for f in folders %}<option value="{{ f }}">{% endfor %}
+          </datalist>
+          <button type="submit" class="secondary">Save</button>
+        </div>
+      </form>
+    </div>
+  </details>
+
+  <details class="os-row">
+    <summary>
+      <span class="os-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+      <span class="os-name">Formatting instructions</span>
+      <span class="os-val">{{ {'clean_read': 'Clean read', 'verbatim_light': 'Verbatim, lightly cleaned', 'verbatim': 'Full verbatim'}.get(order['instr_verbatim_level'], order['instr_verbatim_level']) }}</span>
+      <span class="os-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="os-body">
+      <dl class="os-facts">
+        <dt>Transcript style</dt>
+        <dd>{{ {'clean_read': 'Clean read', 'verbatim_light': 'Verbatim, lightly cleaned', 'verbatim': 'Full verbatim'}.get(order['instr_verbatim_level'], order['instr_verbatim_level']) }}</dd>
+        <dt>Speaker labels</dt>
+        <dd>{{ 'Labeled' if order['instr_speaker_ids'] else 'Not labeled' }}</dd>
+        <dt>Italics</dt>
+        <dd>{{ 'Used for on-screen text / narration' if order['instr_use_italics'] else 'Not requested' }}</dd>
+        <dt>Song lyrics</dt>
+        <dd>{{ 'Transcribed' if order['instr_transcribe_lyrics'] else 'Skipped' }}</dd>
+        {% if order['style_guide_path'] %}
+        <dt>Your style guide</dt>
+        <dd>&check; Received - <a href="/orders/{{ order['id'] }}/style-guide">{{ order['style_guide_filename'] }} (re-download) &rarr;</a>. We follow this over our own defaults wherever the two disagree.</dd>
+        {% endif %}
+      </dl>
+      <p class="muted os-note">This is what was submitted with the order (<a href="/formatting-standards" target="_blank" rel="noopener">our defaults</a> cover anything left blank). To change it, say so in the messages above.</p>
+    </div>
+  </details>
+
+  <details class="os-row">
+    <summary>
+      <span class="os-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 3.9 5.7 3.9 9s-1.3 6.3-3.9 9c-2.6-2.7-3.9-5.7-3.9-9S9.4 5.7 12 3z"/></svg></span>
+      <span class="os-name">Translate or dub this in another language</span>
+      <span class="os-val"></span>
+      <span class="os-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="os-body">
+      {% if source_media_ready or order['source_youtube_id'] %}
+      <p><a class="btn os-go" href="/account/orders/{{ order['id'] }}/more">Do more with this file &rarr;</a></p>
+      <p class="muted os-note">We already have it, so there is nothing to upload again.</p>
+      {% else %}
+      <p>Upload the file again on a new order and pick another target language.</p>
+      {% endif %}
+    </div>
+  </details>
+</section>
 <script>
   (function () {
     // On a phone the page shows the video, then the transcript, and keeps the rest out of the way until it is wanted.

@@ -869,7 +869,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // After the bytes are up, the server still has real work to do before the order page can open. Show it as steps so
     // nobody thinks the page has frozen. For a file the steps move on a timer; for a YouTube link the first step (the
     // download) can take minutes, so it stays on that step until the server answers.
-    let stepTimer = null;
+    let stepTimer = null, stepSetter = null;
     // What the last step honestly says. An order that has to be paid for first is not "started" yet: it goes to payment. One that is free or
     // covered by the plan does start. With a link whose length is not known yet there is no price to go by, so the step stays neutral.
     function finalStepLabel() {
@@ -898,6 +898,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         });
       }
       paint();
+      stepSetter = (n) => { if (n !== i) { i = n; paint(); } };       // a background set-up reports the real stage
       progressFill.classList.add("indeterminate");
       progressLabel.textContent = kT("Setting up your order");
       clearInterval(stepTimer);
@@ -947,11 +948,89 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       up.on(listener);
     }
 
+    // The server sets the order up in the background (fetching a link, scanning the file, reading its length) and answers at once with a
+    // job number. This follows that job: the real stage shows in the steps, Cancel works until the order is priced, and leaving this
+    // window, this page or even the browser does not stop it. The job number is kept so the window comes back after a reload.
+    const INTAKE_KEY = "kauliIntake";
+    function rememberIntake(id) { try { localStorage.setItem(INTAKE_KEY, id + "|" + Date.now()); } catch (e) { /* only not remembered */ } }
+    function forgetIntake() { try { localStorage.removeItem(INTAKE_KEY); } catch (e) { /* nothing to forget */ } }
+    function rememberedIntake() {
+      try {
+        const [id, at] = (localStorage.getItem(INTAKE_KEY) || "").split("|");
+        return id && Date.now() - Number(at) < 2 * 3600 * 1000 ? id : null;
+      } catch (e) { return null; }
+    }
+    function followIntake(id, isFile, resumed) {
+      rememberIntake(id);
+      clearInterval(stepTimer); stepTimer = null;
+      if (resumed) { progressWrap.hidden = false; startFinalizeSteps(kT("Upload complete"), false); }
+      kpUp({ active: true, label: kT("Setting up your order"), pct: 0, url: null, error: null });
+      const win = progressWrap.querySelector(".wup-window") || progressWrap;
+      const at = { waiting: isFile ? 1 : 0, fetch: isFile ? 1 : 0, check: 1, price: 2, finish: 3 };
+      let timer = null, failures = 0, cancel = null;
+      const dropCancel = () => { if (cancel) { cancel.remove(); cancel = null; } };
+      const stop = () => { clearTimeout(timer); dropCancel(); forgetIntake(); };
+      const problem = (text) => {
+        stop(); stopFinalizeSteps();
+        const heading = $("#wup-title"); if (heading) heading.textContent = kT("This could not be set up");
+        failUpload(text || kT("Your order could not be started."));
+      };
+      cancel = document.createElement("button");
+      cancel.type = "button"; cancel.className = "wup-cancel"; cancel.textContent = kT("Cancel");
+      cancel.addEventListener("click", () => {
+        cancel.disabled = true;
+        fetch("/account/intakes/" + id + "/cancel", { method: "POST", credentials: "same-origin" })
+          .then((r) => r.json())
+          .then((d) => {
+            if (!d.cancelled) { dropCancel(); return; }            // already priced: the order exists and carries on
+            stop(); stopFinalizeSteps(); progressWrap.hidden = true;
+            kpUp({ active: false, error: null, url: null });
+            if (submitBtn) submitBtn.disabled = false;
+          })
+          .catch(() => { cancel.disabled = false; });
+      });
+      win.appendChild(cancel);
+      const arrived = (url) => {
+        stop(); clearResumableUpload(); logWizardEvent("submitted"); clearStaged(); kpUp({ active: false, url: url });
+        if (!stillHere(form)) return;                              // they moved on: the tray tells them
+        progressWrap.hidden = false;                               // closed meanwhile: it opens again, a payment may be due
+        if (window.kauliFollowOrder && window.kauliFollowOrder({ url: url, wrap: progressWrap, label: progressLabel, fill: progressFill, stop: stopFinalizeSteps })) return;
+        window.location.replace(url);
+      };
+      const tick = () => {
+        fetch("/account/intakes/" + id, { credentials: "same-origin", cache: "no-store" })
+          .then((r) => (r.status === 404 ? { state: "lost" } : r.ok ? r.json() : Promise.reject(new Error("status"))))
+          .then((d) => {
+            failures = 0;
+            if (d.state === "working") { if (stepSetter && d.step in at) stepSetter(at[d.step]); timer = setTimeout(tick, 1500); return; }
+            if (d.state === "done") { arrived(d.url); return; }
+            if (d.state === "cancelled") { stop(); stopFinalizeSteps(); progressWrap.hidden = true; kpUp({ active: false }); if (submitBtn) submitBtn.disabled = false; return; }
+            problem(d.state === "lost" ? kT("We lost track of this one. Look in Your orders, or send the file again.") : d.message);
+          })
+          .catch(() => { failures += 1; timer = setTimeout(tick, Math.min(3000 * failures, 15000)); });   // offline for a moment: the set-up goes on without us
+      };
+      tick();
+    }
+    function resumeIntake() {
+      const id = rememberedIntake();
+      if (!id || (window.kpUploads && window.kpUploads.active)) return;
+      fetch("/account/intakes/" + id, { credentials: "same-origin", cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d && d.state === "working") followIntake(id, true, true); else forgetIntake(); })
+        .catch(() => {});
+    }
+
     function finalizeOrder(formData, first, auto) {
       startFinalizeSteps(first || kT("Upload complete"), auto !== false);
       const xhr = new XMLHttpRequest();
       xhr.open("POST", form.action, true);
+      xhr.setRequestHeader("X-Kauli-Intake", "1");              // set up in the background, if the server can (it says so with a 202)
       xhr.onload = function () {
+        if (xhr.status === 202) {
+          let job = null;
+          try { job = JSON.parse(xhr.responseText).intake; } catch (err) { job = null; }
+          if (job) { followIntake(job, auto !== false, false); return; }
+        }
         // Same final HTML the server would have sent a normal form
         // submission to (the order page on success, the dashboard with a
         // real error message if something went wrong) - just reached
@@ -1203,6 +1282,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
     offerResumableUploadIfAny();
     attachToRunningUpload();
+    resumeIntake();                       // the page was reloaded or reopened while an order was still being set up
   }
 
   // ------------------------------------------------ where they left off ----

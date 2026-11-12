@@ -16,7 +16,7 @@ from __future__ import annotations
 from xml.sax.saxutils import escape
 
 from .screen_text import is_top
-from .subtitles import build_cues
+from .subtitles import build_cues, timed_cues
 
 STYLES = {"default": "Default", "minimal": "Minimal", "highlight": "Highlight", "underline": "Underlined", "shadow": "Shadow",
           "social": "Social: words light up as they are spoken", "classic": "Classic", "box": "Bold on a dark box"}
@@ -79,25 +79,27 @@ def _clean(text: str) -> str:
     return text.replace("\\", "").replace("{", "(").replace("}", ")")
 
 
-def _karaoke(text: str, duration_ms: int) -> str:
+def _karaoke(text: str, duration_ms: int, words=None, start: int = 0) -> str:
     """The words are white, and only the word being spoken is lit in yellow: each word switches on as it starts and back
-    off as it ends. The timing is spread by word length over most of the caption, so the last word has been lit before
-    the caption goes."""
+    off as it ends. The times are the real ones when they are known (`words`: [start, end] in ms for each word, `start`:
+    where the caption begins); otherwise they are spread by word length over most of the caption."""
     lines = [ln.split() for ln in _clean(text).split("\n")]
-    words = [w for ln in lines for w in ln]
-    if not words:
+    flat = [w for ln in lines for w in ln]
+    if not flat:
         return ""
-    weights = [len(w) + 1 for w in words]
-    total_cs = max(int(duration_ms * 0.85 / 10), len(words))
-    shares = [max(1, round(total_cs * w / sum(weights))) for w in weights]
-    out, i, at = [], 0, 0
+    if words and len(words) == len(flat):
+        spans = [(max(0, int(a) - start), max(1, int(b) - start)) for a, b in words]
+    else:
+        weights = [len(w) + 1 for w in flat]
+        total_cs = max(int(duration_ms * 0.85 / 10), len(flat))
+        spans, at = [], 0
+        for share in (max(1, round(total_cs * w / sum(weights))) for w in weights):
+            spans.append((at, at + share * 10))
+            at += share * 10
+    out, i = [], 0
     for ln in lines:
-        parts = []
-        for j, w in enumerate(ln):
-            end = at + shares[i + j] * 10
-            parts.append(f"{{\\t({at},{at + 1},\\1c{_LIT})\\t({end},{end + 1},\\1c{_UNLIT})}}{w}")
-            at = end
-        out.append(" ".join(parts))
+        out.append(" ".join(f"{{\\t({a},{a + 1},\\1c{_LIT})\\t({b},{b + 1},\\1c{_UNLIT})}}{w}"
+                            for w, (a, b) in zip(ln, spans[i:i + len(ln)], strict=True)))
         i += len(ln)
     return "\\N".join(out)
 
@@ -159,10 +161,10 @@ def to_ass(job, style: str = "default", source: bool = False, width: int = 1280,
     )
     lines = []
     ranges = getattr(job, "top_ranges", None)
-    for s, e, text in build_cues(job, source):
+    for s, e, text, words in timed_cues(job, source):
         place = "Top" if is_top(s, e, ranges) else "Default"
         if style == "social":
-            body = "{\\fad(80,60)}" + _karaoke(text, e - s)
+            body = "{\\fad(80,60)}" + _karaoke(text, e - s, words, s)
         else:
             body = _clean(text).replace("\n", "\\N")
         if body:
