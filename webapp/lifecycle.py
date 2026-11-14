@@ -45,7 +45,10 @@ AUTOMATIONS = {
     "review": ("Review requests", "Asks customers for a Trustpilot review a few days after delivery.", False),
     "rebook": ("Come-back reminders", "Nudges a customer when their usual time between orders has passed.", False),
     "vip": ("Regulars", "Thanks customers with many orders and tells them what that means.", False),
+    "first_upload": ("First-upload reminder",
+                     "Emails a free sign-up about 3 days after they joined if they have not uploaded anything.", True),
 }
+FIRST_UPLOAD_AFTER_HOURS = 72.0
 AUTOMATED_NOTES = ("Recorded by Kauli", "Podcast episode")       # orders Kauli placed itself, not something a customer is waiting on
 
 
@@ -291,6 +294,74 @@ def send_vip(c: dict) -> bool:
                   "Open my account", f"{_base()}/account/home", unsubscribe=True)
 
 
+# ---------------------------------------------------------------------- 5. your free minutes are waiting
+FIRST_UPLOAD_LINES = [
+    "Noticed you signed up for Kauli but haven't uploaded anything yet - "
+    "your {free} free minutes are still sitting there unused.",
+    "No pressure at all, just wanted to check if anything's unclear or in the way. Happy to walk you through it - "
+    "just reply to this email.",
+]
+
+
+def first_upload_skip_reason(u) -> str:
+    """Why this sign-up must not get the first-upload reminder, or '' when they can. Someone who never answered the
+    marketing question is still reminded (it is about the account they just made, sent once); someone who
+    unsubscribed never is."""
+    keys = u.keys()
+    if u["role"] != "client":
+        return "not a customer"
+    if ("is_internal" in keys and u["is_internal"]) or ("is_guest" in keys and u["is_guest"]):
+        return "internal, test or guest account"
+    if "account_status" in keys and u["account_status"] == "closed":
+        return "account closed"
+    if _unsubscribed(u):
+        return "unsubscribed"
+    if db.has_onboarding_message(u["id"], "inactivity_nudge"):
+        return "already sent"
+    return ""
+
+
+def first_upload_candidates() -> list:
+    """Sign-ups past the waiting time with no order of any kind, who may be emailed."""
+    due = db.clients_needing_activation_nudge(threshold_hours=FIRST_UPLOAD_AFTER_HOURS)
+    return [u for u in due if not first_upload_skip_reason(u)]
+
+
+def send_first_upload(u, base_url: str = "") -> bool:
+    """The reminder, saved in the onboarding queue and the customer's Notes and sent from Kauli Customer Success with a
+    way to stop these emails. False when this person must not get it."""
+    if first_upload_skip_reason(u):
+        return False
+    base = (base_url or _base()).rstrip("/")
+    free = f"{A.billing.FREE_MINUTES_PER_MONTH:.0f}"
+    lines = [x.format(free=free) for x in FIRST_UPLOAD_LINES]
+    unsub = f"{base}/unsubscribe/{u['id']}"
+    text = (f"Hi {_name(u)},\n\n" + "\n\n".join(lines)
+            + f"\n\nTalk soon,\n{A.TEAM_NAME}\n\nNo more of these emails: {unsub}")
+    reply = f'<a href="mailto:{A.CONTACT_EMAIL}" style="color:{mailer.BRAND_ACCENT};">reply</a>'
+    inner = (f'<p style="margin:0 0 14px;">Hi {html.escape(_name(u))},</p>'
+             f'<p style="margin:0 0 14px;">{html.escape(lines[0])}</p>'
+             f'<p style="margin:0 0 14px;">{html.escape(lines[1]).replace("just reply", "just " + reply)}</p>'
+             f'<p style="margin:0;">Talk soon,<br>{A.TEAM_NAME}</p>')
+    page = mailer.wrap_email_html(inner, cta_text="Upload your first order for free", cta_url=f"{base}/account",
+                                  footer_note=f'<a href="{unsub}">Stop these emails</a>', base_url=base)
+    subject = "Still thinking it over?"
+    message_id = db.queue_onboarding_message(u["id"], "inactivity_nudge", subject, text)
+    if mailer.email_configured():
+        ok, detail = mailer.send_as("success", u["email"], subject, page, text, tags=["lifecycle-first-upload"])
+        db.set_onboarding_message_email_result(message_id, ok, detail)
+    db.set_onboarding_status(u["id"], "nudged")
+    db.append_client_staff_note(u["id"], "First-upload reminder emailed (nothing uploaded since joining): " + subject)
+    return True
+
+
+def sweep_first_upload(base_url: str = "") -> int:
+    """Run hourly, so a new sign-up never waits for the once-a-day sweep. Does nothing while staff have it off."""
+    if not enabled("first_upload"):
+        return 0
+    return sum(1 for u in first_upload_candidates()[:MAX_SENDS_PER_SWEEP] if send_first_upload(u, base_url))
+
+
 # ------------------------------------------------------------------------------------------------ the sweep
 def sweep_once() -> dict:
     sent = {"review": 0, "rebook": 0, "vip": 0}
@@ -327,7 +398,7 @@ def staff_page(request: Request):
     return A.templates.TemplateResponse(request, "staff_lifecycle.html", {
         "user": user, "theme": "dark", "automations": [{"key": k, "title": v[0], "text": v[1], "on": enabled(k)} for k, v in AUTOMATIONS.items()],
         "trustpilot": trustpilot_url(), "trustpilot_default": trustpilot_url() == DEFAULT_TRUSTPILOT, "senders": mailer.SENDERS,
-        "review_due": review_candidates(), "choices": all_review_choices(), "rebook_due": rebook_candidates(), "vip_due": vip_candidates(), "vips": vip_members(),
+        "first_upload_due": first_upload_candidates(), "review_due": review_candidates(), "choices": all_review_choices(), "rebook_due": rebook_candidates(), "vip_due": vip_candidates(), "vips": vip_members(),
         "log": log, "limits": {"after": REVIEW_AFTER_DAYS, "window": REVIEW_WINDOW_DAYS, "repeat": REVIEW_REPEAT_DAYS, "vip_orders": VIP_ORDERS, "vip_days": VIP_WINDOW_DAYS},
         "email_ready": mailer.email_configured(), "notice": request.query_params.get("notice"), "error": request.query_params.get("error")})
 
@@ -365,7 +436,11 @@ def staff_test(request: Request, kind: str = Form("review")):
     me["marketing_consent_at"], me["marketing_consent"] = None, 1
     me["display_name"] = me.get("display_name") or "there"
     sample = {"filename": "Sample recording.mp3", "id": "sample"}
-    if kind == "review":
+    if kind == "first_upload":
+        free = f"{A.billing.FREE_MINUTES_PER_MONTH:.0f}"
+        ok = _email("success", me, "Still thinking it over?", [x.format(free=free) for x in FIRST_UPLOAD_LINES],
+                    "Upload your first order for free", f"{_base()}/account", unsubscribe=True)
+    elif kind == "review":
         ok = _email("success", me, "How did we do?", [f"We delivered {sample['filename']} for you a few days ago, and we would love to know how it went.",
                                                      "If you have a minute, an honest review on Trustpilot helps other people decide whether Kauli is right for them, and tells us what to improve."],
                     "Review Kauli on Trustpilot", trustpilot_url(), unsubscribe=True,
@@ -416,6 +491,8 @@ def staff_send_due(request: Request, kind: str = Form("review")):
         n = sum(1 for c in rebook_candidates()[:MAX_SENDS_PER_SWEEP] if send_rebook(c))
     elif kind == "vip":
         n = sum(1 for c in vip_candidates()[:MAX_SENDS_PER_SWEEP] if send_vip(c))
+    elif kind == "first_upload":
+        n = sum(1 for u in first_upload_candidates()[:MAX_SENDS_PER_SWEEP] if send_first_upload(u))
     else:
         return _back("error", "Unknown message.")
     return _back("notice", f"Sent {n} message(s).")

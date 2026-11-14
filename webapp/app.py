@@ -3850,7 +3850,7 @@ def _magic_redirect(request: Request, next_url: str) -> str:
 
 
 @app.post("/login/magic")
-def login_magic(request: Request, email: str = Form(...), next: str = Form("")):
+def login_magic(request: Request, email: str = Form(...), next: str = Form(""), marketing_consent: str = Form("")):
     """One email field: we send a link that signs them in (or makes the account). The answer is the same whether or not the address has an account."""
     email = email.strip().lower()
     ip = rate_limit.client_ip(request)
@@ -3860,6 +3860,9 @@ def login_magic(request: Request, email: str = Form(...), next: str = Form("")):
         return templates.TemplateResponse(request, "login.html", {"error": "Too many requests - try again in a few minutes.", "notice": None, "mode": "signin",
                                                                   "next": _safe_next(next)}, status_code=429)
     if _EMAIL_RE.match(email):
+        request.session.pop("signup_mc", None)
+        if marketing_consent:
+            request.session["signup_mc"] = email     # used only if this same browser finishes the sign-in as this address
         supabase_auth.send_magic_link(email, _magic_redirect(request, next))
         db.log_security_event("magic_link_sent", email=email, ip_address=ip, user_agent=request.headers.get("user-agent"))
     return templates.TemplateResponse(request, "login.html", {
@@ -3966,7 +3969,7 @@ async def exit_reason(request: Request):
 
 
 @app.get("/login/google")
-def login_google(request: Request, next: str = ""):
+def login_google(request: Request, next: str = "", mc: str = ""):
     """Redirects to Supabase's own OAuth entry point, not Google directly -
     Supabase (GoTrue) owns the actual OAuth exchange with Google (the real
     client ID/secret live in the Supabase dashboard, never in this app's
@@ -3981,6 +3984,9 @@ def login_google(request: Request, next: str = ""):
     if not supabase_url:
         return RedirectResponse(f"/login?error={quote('Sign-in service is not configured.')}", status_code=303)
     callback_url = _public_base_url(request) + "/auth/google/callback"
+    request.session.pop("signup_mc", None)
+    if mc == "1":
+        request.session["signup_mc"] = "*"          # ticked before choosing Google; used only if this makes a new account
     if next:
         callback_url += f"?next={quote(_safe_next(next), safe='')}"
     authorize_url = f"{supabase_url}/auth/v1/authorize?provider=google&redirect_to={quote(callback_url, safe='')}"
@@ -4011,7 +4017,10 @@ def google_callback_submit(request: Request, access_token: str = Form(""), refre
         return templates.TemplateResponse(request, "oauth_callback.html", {
             "error": error or "That sign-in didn't work - please try again.",
         }, status_code=400)
-    return _complete_auth_session(request, session, next, login_kind="magic_link" if via == "magic" else "google_oauth")
+    wanted = request.session.pop("signup_mc", "")
+    opted_in = bool(wanted) and wanted in ("*", (session.user.email or "").strip().lower())
+    kind = "magic_link" if via == "magic" else "google_oauth"
+    return _complete_auth_session(request, session, next, marketing_consent=opted_in, login_kind=kind)
 
 
 @app.post("/auth/google/one-tap")
@@ -8583,36 +8592,9 @@ def staff_mark_onboarding_sent(request: Request, message_id: str):
 
 
 def _send_activation_nudge(client, base_url: str) -> None:
-    """The actual nudge send, shared by the manual staff button and the
-    automatic 72-hour sweep below - one real copy of this email, not two
-    that quietly drift apart. Guarded by has_onboarding_message the same
-    way either caller already was, so a client can never get double-
-    nudged just because both paths happened to run near each other."""
-    if db.has_onboarding_message(client["id"], "inactivity_nudge"):
-        return
-    name = (client["display_name"] or client["email"].split("@")[0]).strip()
-    subject = "Still thinking it over?"
-    body = (
-        f"Hi {name},\n\n"
-        f"Noticed you signed up for Kauli but haven't uploaded anything yet - your "
-        f"{billing.FREE_MINUTES_PER_MONTH:.0f} free minutes are still sitting there unused.\n\n"
-        "No pressure at all, just wanted to check if anything's unclear or in the way. "
-        "Happy to walk you through it - just reply to this email.\n\n"
-        f"Talk soon,\n{TEAM_NAME}"
-    )
-    nudge_cta_url = f"{base_url.rstrip('/')}/account"
-    html_inner = (
-        f'<p style="margin:0 0 14px;">Hi {name},</p>'
-        f'<p style="margin:0 0 14px;">Noticed you signed up for Kauli but haven\'t uploaded anything '
-        f'yet - your {billing.FREE_MINUTES_PER_MONTH:.0f} free minutes are still sitting there unused.</p>'
-        f'<p style="margin:0 0 14px;">No pressure at all, just wanted to check if anything\'s unclear '
-        f'or in the way. Happy to walk you through it - '
-        f'<a href="mailto:{CONTACT_EMAIL}" style="color:{mailer.BRAND_ACCENT};">reply</a> to this email.</p>'
-        f'<p style="margin:0;">Talk soon,<br>{TEAM_NAME}</p>'
-    )
-    _queue_and_send(client, "inactivity_nudge", subject, body, base_url=base_url,
-                     cta_text="Upload your first order for free", cta_url=nudge_cta_url, html_inner=html_inner)
-    db.set_onboarding_status(client["id"], "nudged")
+    """The first-upload reminder, shared by the staff button and the hourly sweep. The wording, the once-only rule and who is skipped
+    (unsubscribed, internal, test, guest, closed) all live in lifecycle.send_first_upload."""
+    lifecycle.send_first_upload(client, base_url)
 
 
 @app.post("/staff/onboarding/{user_id}/nudge")
@@ -12304,8 +12286,7 @@ def _activation_nudge_sweep_once() -> None:
     except Exception as exc:  # noqa: BLE001
         api_log.warning("stuck first order alert failed", extra={"error": str(exc)})
     base_url = os.environ.get("KAULI_PUBLIC_BASE_URL", "").rstrip("/") or "https://kauli-forgemedia.com"
-    for client in db.clients_needing_activation_nudge(threshold_hours=ACTIVATION_NUDGE_THRESHOLD_HOURS):
-        _send_activation_nudge(client, base_url)
+    lifecycle.sweep_first_upload(base_url)                 # staff can switch it off at Staff > Lifecycle emails
 
 
 def _activation_nudge_loop() -> None:

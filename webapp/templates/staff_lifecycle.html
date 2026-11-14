@@ -62,6 +62,13 @@
     </form>
   </section>
 
+  <section class="hub-card" id="lc-first-upload">
+    <h2>First-upload reminder</h2>
+    <p class="muted">Sent once, about 3 days after someone joined, if they have not uploaded anything. Internal, test, guest and closed accounts and anyone who unsubscribed are left out. It goes from Kauli Customer Success, carries a "Stop these emails" link, and is saved in the customer's Notes and the onboarding queue. Due now: <strong>{{ first_upload_due|length }}</strong>.</p>
+    {% if first_upload_due %}<ul class="pod-admin">{% for u in first_upload_due[:15] %}<li>{{ u['display_name'] or u['email'] }} <span class="muted">&middot; {{ u['email'] }} &middot; joined {{ when(u['created_at']) }}</span></li>{% endfor %}</ul>
+    <form method="post" action="/staff/lifecycle/send-due"><input type="hidden" name="kind" value="first_upload"><button type="submit" class="secondary" onclick="return confirm('Send to everyone due now?');">Send to everyone listed now</button></form>{% endif %}
+  </section>
+
   <section class="hub-card" id="lc-rebook">
     <h2>Come-back reminders</h2>
     <p class="muted">When a customer's usual time between orders has passed (their own typical gap, between 2 weeks and 3 months, a month for a single order) and nothing is in progress. Due now: <strong>{{ rebook_due|length }}</strong>.</p>
