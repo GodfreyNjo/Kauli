@@ -18,7 +18,7 @@ from collections import Counter
 from datetime import datetime
 from urllib.parse import quote
 
-from . import billing, db
+from . import billing, db, funnel_snapshot
 
 READY = {"ready_for_delivery", "returned_to_client", "delivered", "completed"}
 UNPAID = {"pending_payment"}
@@ -69,7 +69,8 @@ def _client_facts(conn, uid: str, email: str, now: float) -> dict:
     up_last = conn.execute("SELECT MAX(created_at) FROM upload_audit_log WHERE user_id = ? AND COALESCE(rejected, 0) = 0", (uid,)).fetchone()[0]
     up_bad = [r[0] for r in conn.execute("SELECT reject_reason FROM upload_audit_log WHERE user_id = ? AND rejected = 1", (uid,))]
     orders = [dict(r) for r in conn.execute(
-        "SELECT id, original_filename, status, service_level, duration_minutes, cost_usd, created_at, error FROM orders WHERE client_id = ? ORDER BY created_at", (uid,))]
+        "SELECT id, original_filename, status, service_level, duration_minutes, cost_usd, created_at, error, source_lang, target_lang, "
+        "review_tier, is_rush, addons, is_free_preview FROM orders WHERE client_id = ? ORDER BY created_at", (uid,))]
     pays = [dict(r) for r in conn.execute(
         "SELECT status, amount_usd, provider, plan, order_id, created_at, meta FROM payments WHERE user_id = ? ORDER BY created_at", (uid,))]
     msgs = [dict(r) for r in conn.execute(
@@ -215,7 +216,7 @@ def _diagnose(c: dict, f: dict, flags: dict, now: float, base: str = "") -> dict
     last_fu = max((m.get("sent_at") or m.get("created_at") or 0 for m in followups), default=None)
     return {"id": c["id"], "name": c["display_name"] or c["email"], "email": c["email"], "code": code, "severity": sev, "why": why, "do": do,
             "signup_days": age, "stage": max((i for i, s in enumerate(STAGES) if flags[s]), default=0), "orders": len(orders), "unpaid": len(unpaid),
-            "nudges": len(nudges), "followups": len(followups), "last_followup": _fmt_day(last_fu) if last_fu else "", "signup_method": f["signup_method"],
+            "snapshot": funnel_snapshot.snapshot(f, now), "nudges": len(nudges), "followups": len(followups), "last_followup": _fmt_day(last_fu) if last_fu else "", "signup_method": f["signup_method"],
             "subject": subject, "body": body, "cta": cta, "cta_url": account,
             "mailto": f"mailto:{c['email']}?subject={quote(subject)}&body={quote(body)}" if c["email"] else ""}
 

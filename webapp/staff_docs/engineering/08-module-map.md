@@ -35,7 +35,8 @@ docstring instead, then run the script.
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `engagement.py` | 248 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
-| `funnel_audit.py` | 413 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |
+| `funnel_audit.py` | 414 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |
+| `funnel_snapshot.py` | 109 | The detailed snapshot under "What happened" in the sign-up analysis: what one customer who has not paid actually did |
 | `ga_events.py` | 97 | Server-side GA4 event tracking via Measurement Protocol |
 | `ga_reports.py` | 219 | Reads this site's Google Analytics 4 numbers through the GA4 Data API so staff can see how the website is doing inside Kauli (Staff > Site analytics), next to what Kauli itself knows (orders, payments... |
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |

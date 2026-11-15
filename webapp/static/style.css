@@ -9715,3 +9715,13 @@ html[data-theme="dark"] .kp-ring.is-spinning, html[data-theme="dark"] .wizard-up
   .dl-formats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dl-pair { grid-template-columns: 1fr; gap: 6px; }
 }
+
+/* Sign-up analysis: the detailed snapshot under "What happened" */
+.fa-snap { margin-top: 8px; font-size: 0.82rem; }
+.fa-snap-order { padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--border-subtle); border-radius: 8px; }
+.fa-snap-status { margin-left: 6px; font-size: 0.74rem; color: var(--muted); }
+.fa-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 3px; }
+.fa-chip { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-subtle); font-size: 0.76rem; white-space: nowrap; }
+.fa-snap-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0 0; }
+.fa-snap-facts dt { color: var(--muted); }
+.fa-snap-facts dd { margin: 0; }

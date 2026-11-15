@@ -57,7 +57,16 @@
         <td><a href="/staff/customers/{{ d.id }}">{{ d.name }}</a><small>{{ d.email }}</small></td>
         <td class="muted">{{ d.signup_days }} d ago</td>
         <td>{{ a.funnel[d.stage].label }}</td>
-        <td>{{ d.why }}{% if d.nudges %} <small>{{ d.nudges }} reminder email(s) sent, no result.</small>{% endif %}</td>
+        <td>{{ d.why }}{% if d.nudges %} <small>{{ d.nudges }} reminder email(s) sent, no result.</small>{% endif %}
+          {% set sn = d.snapshot %}
+          <div class="fa-snap">
+            {% for o in sn.orders %}
+            <div class="fa-snap-order"><strong>{{ o.file }}</strong> <span class="fa-snap-status">{{ o.status }}</span>
+              <div class="fa-chips">{% for c in o.chips %}<span class="fa-chip">{{ c }}</span>{% endfor %}</div>
+              <small>Placed {{ o.placed }}{% if o.error %} &middot; Error: {{ o.error }}{% endif %}</small></div>
+            {% endfor %}
+            <dl class="fa-snap-facts">{% for x in sn.facts %}<dt>{{ x.k }}</dt><dd>{{ x.v }}</dd>{% endfor %}</dl>
+          </div></td>
         <td>{{ d.do }}</td>
         <td class="fa-act">
           {% if d.email %}<button type="button" class="rp-btn primary fa-send" data-id="{{ d.id }}">Review &amp; send email</button>{% endif %}
