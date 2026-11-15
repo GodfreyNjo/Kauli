@@ -195,13 +195,15 @@ def _units(tokens: list[str]) -> list[tuple[int, int, str]]:
     return out
 
 
-def _one_word_events(s: int, e: int, text: str, words, place: str, color: str) -> list[str]:
+MIN_WORD_MS = 140            # a word is on the screen for at least this long, even when the words are close together
+
+
+def _one_word_events(s: int, e: int, text: str, words, place: str) -> list[list]:
     """The One word look: each word is a caption of its own, big, in the chosen colour, popping in as it is spoken and
     staying until the next word (a little over a second at most), so only one word is ever on the screen. Anything in
     [square brackets], such as [APPLAUSE] or [SPEAKING IN TONGUES], is never split: it shows whole, as one caption."""
     tokens = _clean(text).split()
     spans = _word_spans(tokens, e - s, words, s)
-    tag = "{\\1c" + _lit(color) + "\\fscx120\\fscy120\\t(0,90,\\fscx100\\fscy100)}"
     units, out = _units(tokens), []
     for n, (first, _last, unit) in enumerate(units):
         sound = unit.startswith("[")
@@ -211,8 +213,23 @@ def _one_word_events(s: int, e: int, text: str, words, place: str, color: str) -
         begin = s + spans[first][0]
         nxt = s + spans[units[n + 1][0]][0] if n + 1 < len(units) else e
         end = max(min(nxt, begin + (3000 if sound else 1200)), begin + 150)
-        out.append(f"Dialogue: 0,{_ass_time(begin)},{_ass_time(end)},{place},,0,0,0,,{tag}{word.upper()}")
+        out.append([begin, end, place, word])
     return out
+
+
+def _one_word_lines(events: list[list], color: str) -> list[str]:
+    """The One word captions in order, one at a time: a word that comes before the last one has had its moment waits for
+    it (words said in a rush are shown one after another, not on top of each other), and each is on the screen for at
+    least MIN_WORD_MS, then gives way to the next."""
+    tag = "{\\1c" + _lit(color) + "\\fscx120\\fscy120\\t(0,90,\\fscx100\\fscy100)}"
+    seq, cursor = [], 0
+    for begin, end, place, word in events:
+        begin = max(begin, cursor)
+        if seq:
+            seq[-1][1] = min(seq[-1][1], begin)
+        seq.append([begin, max(end, begin + MIN_WORD_MS), place, word])
+        cursor = begin + MIN_WORD_MS
+    return [f"Dialogue: 0,{_ass_time(b)},{_ass_time(e)},{p},,0,0,0,,{tag}{w.upper()}" for b, e, p, w in seq]
 
 
 def _lit(color: str) -> str:
@@ -284,12 +301,12 @@ def to_ass(job, style: str = "default", source: bool = False, width: int = 1280,
         + (_style_row("Top", look, size, h, 8, side, round(h * 0.05)) if top else "")
         + "\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
-    lines = []
+    lines, one_word = [], []
     ranges = getattr(job, "top_ranges", None)
     for s, e, text, words in timed_cues(job, source):
         place = "Top" if is_top(s, e, ranges) else "Default"
         if style == "oneword":
-            lines += _one_word_events(s, e, text, words, place, color)
+            one_word += _one_word_events(s, e, text, words, place)
             continue
         if style == "social":
             body = "{\\fad(80,60)}" + _karaoke(text, e - s, words, s, _lit(color))
@@ -297,4 +314,4 @@ def to_ass(job, style: str = "default", source: bool = False, width: int = 1280,
             body = _clean(text).replace("\n", "\\N")
         if body:
             lines.append(f"Dialogue: 0,{_ass_time(s)},{_ass_time(e)},{place},,0,0,0,,{body}")
-    return head + "\n".join(lines) + "\n"
+    return head + "\n".join(lines or _one_word_lines(one_word, color)) + "\n"
