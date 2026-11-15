@@ -23,7 +23,7 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import site_analytics as analytics_engine
-from . import assistant_core, billing, blog_audio, cloud_import, connections, db, ga_events, ga_reports, mailer, meeting_bot, order_ai_assist, rate_limit, transcript_export
+from . import assistant_core, billing, blog_audio, client_view, cloud_import, connections, db, ga_events, ga_reports, mailer, meeting_bot, order_ai_assist, rate_limit, transcript_export
 
 router = APIRouter()
 A = None          # the app module, set by register()
@@ -208,7 +208,7 @@ def _transcript_text(order) -> str:
     job = A._load_job(order)
     if job is None:
         return ""
-    return "\n".join((f"{r['speaker']}: " if r["speaker"] else "") + r["text"] for r in transcript_export.rows(job, "source"))
+    return "\n".join((f"{r['speaker']}: " if r["speaker"] else "") + r["text"] for r in transcript_export.rows(job, client_view.side(order)))
 
 
 def _note_owner(user, note_id: str):

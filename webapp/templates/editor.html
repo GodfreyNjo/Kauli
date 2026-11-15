@@ -412,6 +412,17 @@
              treats the typed text as Swahili (not {{ source_lang_name|default(order['source_lang']) }}) and translates every typed segment.</p>
         </form>
         {% endif %}
+        {% if order['source_lang'] != order['target_lang'] %}
+        <form method="post" action="/staff/orders/{{ order['id'] }}/client-source">
+          <input type="hidden" name="hide" value="{{ 0 if client_hides_source(order) else 1 }}">
+          <button type="submit" class="secondary">
+            {{ 'Show the original text to the client' if client_hides_source(order) else 'Hide the original text from the client' }}
+          </button>
+          <p class="muted" style="font-size:0.76rem; margin:4px 0 0;">{% if client_hides_source(order) %}The client now sees, downloads and shares only the
+             {{ target_lang_name }} text.{% else %}Use this when the original-language text was only your working aid. The client then sees only the
+             {{ target_lang_name }} text.{% endif %}</p>
+        </form>
+        {% endif %}
       </div>
 
       <div class="info-pane" id="pane-shortcuts" hidden>

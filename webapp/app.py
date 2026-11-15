@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -4407,7 +4407,7 @@ def _notion_push_order(order, base_url: str) -> tuple[bool, str]:
         return True, (sent["page_url"] if sent and sent["page_url"] else "")
     try:
         job = _load_job(order)
-        lines = transcript_export._lines(job, True) if job else []
+        lines = transcript_export.paragraphs(job, True, side=client_view.side(order)) if job else []
         if not lines:
             raise notion_export.NotionError("The transcript isn't ready yet.")
         src, tgt = order["source_lang"], order["target_lang"]
@@ -6999,7 +6999,7 @@ def client_order_detail(request: Request, order_id: str, error: str | None = Non
         "speaker_lines": _speaker_lines(job),
         "can_edit_transcript": order["review_tier"] == "ai" and order["status"] in db.TERMINAL_OK_STATUSES,
         "can_export_transcript": bool(job) and _deliverable_denied_reason(order, "txt") is None,
-        "same_language": order["service_level"] == "transcribe" or order["source_lang"] == order["target_lang"],
+        "same_language": client_view.single_language(order),
         "youtube_error": youtube_error, "youtube_connected": youtube_connected, "youtube_pushed": youtube_pushed,
         "youtube_connection": db.get_youtube_connection(user["id"]),
         "upsell": _order_upsell_prices(order),
@@ -8964,7 +8964,7 @@ def _deliverable_filename(order, kind: str) -> str | None:
         "audio": f"dub_{order['target_lang']}.wav",
         "srt": f"subs_{order['target_lang']}.srt",
         "vtt": f"subs_{order['target_lang']}.vtt",
-        "transcript": f"transcript_{order['source_lang']}.srt",
+        "transcript": None if client_view.hidden(order) else f"transcript_{order['source_lang']}.srt",
         "burned": f"burned_captions_{order['target_lang']}.mp4",
         "dubbed": f"dubbed_video_{order['target_lang']}.mp4",
     }.get(kind)
@@ -9021,9 +9021,9 @@ def api_signed_deliverable(request: Request, order_id: str, kind: str, expires: 
         stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(order["original_filename"] or "transcript").stem).strip("_") or "transcript"
         title = f"Transcript - {order['original_filename'] or order['id']}"
         if kind == "txt":
-            data, media = transcript_export.to_txt(job, title), "text/plain; charset=utf-8"
+            data, media = client_view.export_txt(job, title, order), "text/plain; charset=utf-8"
         else:
-            data = transcript_export.to_docx(job, title)
+            data = client_view.export_docx(job, title, order)
             media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         return Response(content=data, media_type=media,
                         headers={"Content-Disposition": f'attachment; filename="{stem}_transcript.{kind}"'})
@@ -9236,7 +9236,7 @@ def _mcp_call_tool(request: Request, client_id: str, name: str, args: dict) -> d
             if denied or job is None:
                 return text(denied or "Not ready yet.", is_error=True)
             title = f"Transcript - {order['original_filename'] or order['id']}"
-            content = transcript_export.to_txt(job, title).decode("utf-8")
+            content = client_view.export_txt(job, title, order).decode("utf-8")
         else:
             # Translated subtitles when the order bought translation, else the source-language SRT.
             kind = fmt if _deliverable_denied_reason(order, fmt) is None else (
@@ -9463,7 +9463,7 @@ def _export_transcript(job, order, fmt: str, side: str, split: str, timestamps: 
     """(bytes, filename) for a transcript download; raises ValueError with a customer-readable reason."""
     if fmt not in EXPORT_FORMATS:
         raise ValueError("Choose a format: Word, PDF, text, SRT or CSV.")
-    side = side if side in ("source", "target") else "source"
+    side = client_view.side(order, side)
     split = split if split in ("line", "speaker", "single") else "line"
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(order["original_filename"] or "transcript").stem).strip("_") or "transcript"
     title = f"Transcript - {order['original_filename'] or order['id']}"
@@ -9569,10 +9569,10 @@ def shared_transcript(request: Request, token: str):
     if not share or not order or job is None:
         return templates.TemplateResponse(request, "share_transcript.html", {"missing": True, "order": None, "rows": []}, status_code=404)
     db.count_order_share_view(token)
-    same = order["service_level"] == "transcribe" or order["source_lang"] == order["target_lang"]
+    same = client_view.single_language(order)
     return templates.TemplateResponse(request, "share_transcript.html", {
         "missing": False, "order": order, "same_language": same,
-        "rows": transcript_export.rows(job, "source"),
+        "rows": transcript_export.rows(job, client_view.side(order)),
         "target_by_start": {} if same else {r["start"]: r["text"] for r in transcript_export.rows(job, "target")},
         "clock": transcript_export._clock,
     })
@@ -9659,9 +9659,9 @@ def download_deliverable(request: Request, order_id: str, kind: str):
         stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(order["original_filename"] or "transcript").stem).strip("_") or "transcript"
         title = f"Transcript - {order['original_filename'] or order['id']}"
         if kind == "txt":
-            data, media = transcript_export.to_txt(job, title), "text/plain; charset=utf-8"
+            data, media = client_view.export_txt(job, title, order, user), "text/plain; charset=utf-8"
         else:
-            data = transcript_export.to_docx(job, title)
+            data = client_view.export_docx(job, title, order, user)
             media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         return Response(content=data, media_type=media,
                         headers={"Content-Disposition": f'attachment; filename="{stem}_transcript.{kind}"'})
@@ -9680,7 +9680,7 @@ def download_deliverable(request: Request, order_id: str, kind: str):
         "audio": f"dub_{order['target_lang']}.wav",
         "srt": f"subs_{order['target_lang']}.srt",
         "vtt": f"subs_{order['target_lang']}.vtt",
-        "transcript": f"transcript_{order['source_lang']}.srt",
+        "transcript": None if client_view.hidden(order, user) else f"transcript_{order['source_lang']}.srt",
         "burned": f"burned_captions_{order['target_lang']}.mp4",
         "dubbed": f"dubbed_video_{order['target_lang']}.mp4",
     }
@@ -12330,6 +12330,7 @@ cloud_import.register(sys.modules[__name__])
 connections.register(sys.modules[__name__])
 meeting_notes.register(sys.modules[__name__])
 lifecycle.register(sys.modules[__name__])             # the messages after a sale, and their staff page
+client_view.register(sys.modules[__name__])           # staff: keep the original-language text from a client
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

@@ -815,7 +815,7 @@
     <div class="downloads">
       <a class="btn" href="/account/orders/{{ order['id'] }}/download/docx">Transcript (.docx)</a>
       <a class="btn" href="/account/orders/{{ order['id'] }}/download/txt">Transcript (.txt)</a>
-      <a class="btn" href="/account/orders/{{ order['id'] }}/download/transcript">Source transcript (.srt)</a>
+      {% if not client_hides_source(order) %}<a class="btn" href="/account/orders/{{ order['id'] }}/download/transcript">Source transcript (.srt)</a>{% endif %}
       {% if has_translation %}
       <a class="btn" href="/account/orders/{{ order['id'] }}/download/srt">Subtitles (.srt)</a>
       <a class="btn" href="/account/orders/{{ order['id'] }}/download/vtt">Subtitles (.vtt)</a>

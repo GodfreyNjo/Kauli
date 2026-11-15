@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12346 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12347 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -25,9 +25,10 @@ docstring instead, then run the script.
 | `cell_words.py` | 22 | How Ereri splits a segment's text into word cells |
 | `charts.py` | 122 | Real inline SVG bar charts for staff pages - CRM (staff_leads.html) and Reports (staff_ops.html) - following the dataviz skill loaded for this work: horizontal bars (<=24px thick, 4px rounded ends), d... |
 | `check_youtube.py` | 45 | Checks whether this server can fetch a YouTube link right now, and says which mitigations are configured |
+| `client_view.py` | 69 | What a client sees of the original-language text |
 | `cloud_import.py` | 266 | Import a recording straight from Google Drive, OneDrive or Dropbox |
 | `cloud_links.py` | 94 | Turn a share link from Google Drive, OneDrive or Dropbox into an address the server can download |
-| `connections.py` | 633 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
+| `connections.py` | 634 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
 | `db.py` | 5733 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |

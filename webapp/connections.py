@@ -436,11 +436,12 @@ _google_token = _access_token                                           # the na
 
 
 def _transcript_lines(order, settings: dict) -> list[str]:
-    from . import transcript_export
+    from . import client_view, transcript_export
     job = A._load_job(order)
     if not job:
         return []
-    return transcript_export.paragraphs(job, timestamps=settings.get("timestamps", True), speakers=settings.get("speakers", True))
+    return transcript_export.paragraphs(job, timestamps=settings.get("timestamps", True), speakers=settings.get("speakers", True),
+                                        side=client_view.side(order))
 
 
 def _document(order, settings: dict, link: str) -> tuple[str, str]:
