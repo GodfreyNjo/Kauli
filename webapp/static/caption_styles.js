@@ -64,11 +64,29 @@
   };
 
   // The One word look: a single word on the screen, from when it is spoken until the next one (a little over a second at most).
+  // Anything in [square brackets] is one unit and is never split, so [SPEAKING IN TONGUES] shows whole.
+  function wordUnits(flat) {
+    var units = [], i = 0;
+    while (i < flat.length) {
+      var j = i;
+      if (flat[i].charAt(0) === "[" && flat[i].indexOf("]") < 0) {
+        for (var k = i + 1; k < flat.length; k++) { if (flat[k].indexOf("]") >= 0) { j = k; break; } }
+      }
+      units.push({ first: i, text: flat.slice(i, j + 1).join(" ") });
+      i = j + 1;
+    }
+    return units;
+  }
+
   window.kauliOneWord = function (el, cue, nowMs) {
-    var tm = wordTimes(cue), t = nowMs - cue.s, shown = "";
-    for (var i = 0; i < tm.flat.length; i++) {
-      var next = i + 1 < tm.flat.length ? tm.starts[i + 1] : cue.e - cue.s;
-      if (t >= tm.starts[i] && t < Math.min(next, tm.starts[i] + 1200)) { shown = tm.flat[i].replace(/^[.,;:!?…"“”]+|[.,;:!?…"“”]+$/g, ""); break; }
+    var tm = wordTimes(cue), t = nowMs - cue.s, shown = "", units = wordUnits(tm.flat);
+    for (var u = 0; u < units.length; u++) {
+      var start = tm.starts[units[u].first], next = u + 1 < units.length ? tm.starts[units[u + 1].first] : cue.e - cue.s;
+      var sound = units[u].text.charAt(0) === "[";
+      if (t >= start && t < Math.min(next, start + (sound ? 3000 : 1200))) {
+        shown = sound ? units[u].text.replace(/[.,;:!?…"“”]+$/g, "") : units[u].text.replace(/^[.,;:!?…"“”\-–—]+|[.,;:!?…"“”\-–—]+$/g, "");
+        break;
+      }
     }
     var key = cue.s + ":" + shown;
     if (el.dataset.key === key) return;

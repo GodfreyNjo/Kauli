@@ -181,20 +181,36 @@ def _karaoke(text: str, duration_ms: int, words=None, start: int = 0, lit: str =
 _PUNCT = ".,;:!?…\"“”"
 
 
+def _units(tokens: list[str]) -> list[tuple[int, int, str]]:
+    """The words grouped so that a [bracketed tag] stays whole: [(first word, last word, text)]. A bracket that never closes
+    is just a word."""
+    out, i = [], 0
+    while i < len(tokens):
+        j = i
+        if tokens[i].startswith("[") and "]" not in tokens[i]:
+            close = next((k for k in range(i + 1, len(tokens)) if "]" in tokens[k]), None)
+            j = i if close is None else close
+        out.append((i, j, " ".join(tokens[i:j + 1])))
+        i = j + 1
+    return out
+
+
 def _one_word_events(s: int, e: int, text: str, words, place: str, color: str) -> list[str]:
     """The One word look: each word is a caption of its own, big, in the chosen colour, popping in as it is spoken and
-    staying until the next word (a little over a second at most), so only one word is ever on the screen."""
+    staying until the next word (a little over a second at most), so only one word is ever on the screen. Anything in
+    [square brackets], such as [APPLAUSE] or [SPEAKING IN TONGUES], is never split: it shows whole, as one caption."""
     tokens = _clean(text).split()
     spans = _word_spans(tokens, e - s, words, s)
     tag = "{\\1c" + _lit(color) + "\\fscx120\\fscy120\\t(0,90,\\fscx100\\fscy100)}"
-    out = []
-    for i, (token, (a, _b)) in enumerate(zip(tokens, spans, strict=True)):
-        word = token.strip(_PUNCT)
+    units, out = _units(tokens), []
+    for n, (first, _last, unit) in enumerate(units):
+        sound = unit.startswith("[")
+        word = unit.rstrip(_PUNCT) if sound else unit.strip(_PUNCT + "-–—")
         if not word:
             continue
-        begin = s + a
-        nxt = s + spans[i + 1][0] if i + 1 < len(spans) else e
-        end = max(min(nxt, begin + 1200), begin + 150)
+        begin = s + spans[first][0]
+        nxt = s + spans[units[n + 1][0]][0] if n + 1 < len(units) else e
+        end = max(min(nxt, begin + (3000 if sound else 1200)), begin + 150)
         out.append(f"Dialogue: 0,{_ass_time(begin)},{_ass_time(end)},{place},,0,0,0,,{tag}{word.upper()}")
     return out
 

@@ -962,6 +962,7 @@ def _load_job(order) -> Job | None:
     try:
         job = Job.load(str(manifest_path))
         job.top_ranges = _top_ranges(order)            # not part of the saved manifest: it is read from screen_text.json each time
+        caption_render.attach_cached(job, order)       # hand-typed recordings: words timed to where the speech is
         return job
     except Exception:
         return None
@@ -9867,7 +9868,7 @@ def _render_captioned_video(order, style: str) -> None:
                 job.top_ranges = screen_text.analyse(str(video_path), outdir) or None
             has_translation = billing.SERVICE_LEVELS.get(order["service_level"] or "dub", billing.SERVICE_LEVELS["dub"])["mt"]
             ass = out.with_suffix(".ass")
-            size = caption_render.write_ass(job, style, ass, _video_size(video_path), not has_translation)
+            size = caption_render.write_ass(job, style, ass, _video_size(video_path), not has_translation, video_path)
             part = out.with_suffix(".part.mp4")
             progress_file = out.with_suffix(".progress")
             render_styled_captions(video_path, ass, part, progress=lambda pct: progress_file.write_text(str(pct), encoding="utf-8"), size=size)

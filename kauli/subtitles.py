@@ -23,6 +23,7 @@ from __future__ import annotations
 import math
 import re
 
+from . import word_sync
 from .models import Job
 from .screen_text import is_top
 
@@ -203,6 +204,9 @@ def _word_times(seg, tokens: list[str]) -> list[list[int]]:
             out.append([round(start), round(max(end, start + 1))])
         return out
     weights = [len(t) + 1 for t in tokens]
+    heard = word_sync.refine(seg.start_ms, seg.end_ms, weights, getattr(seg, "voiced", None) or [])
+    if heard:                                              # the words are shared out over where the speech really is
+        return heard
     total, span, at = sum(weights), max(seg.end_ms - seg.start_ms, 1), 0
     out = []
     for w in weights:
