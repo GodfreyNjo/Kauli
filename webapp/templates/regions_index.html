@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public{% endblock %}
+{% block title %}Transcription by Region: Languages Around the World{% endblock %}
+{% block head_extra %}
+<meta name="description" content="{{ description }}">
+<meta property="og:title" content="Transcription by Region: Languages Around the World">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:type" content="website">
+{% for block in jsonld %}<script type="application/ld+json">{{ block|tojson }}</script>
+{% endfor %}
+{% include "_ga.html" %}
+{% if not user %}{% include "_one_tap.html" %}{% endif %}
+{% endblock %}{% block content %}
+{% include "_nav.html" %}
+
+<section class="loc-hero">
+  <span class="m-section-eyebrow m-eyebrow-lined">Languages by region</span>
+  <h1>Transcription for every part of the world</h1>
+  <p class="loc-lede">Choose a region to see the languages Kauli works in there, where each is spoken and what to expect.</p>
+</section>
+
+<section class="m-section loc-body">
+  <div class="m-inner">
+    <div class="loc-grid">
+      {% for i in items %}
+      <a class="loc-card" href="/regions/{{ i.slug }}"><strong>{{ i.title }}</strong><span>{{ i.count }} language{{ 's' if i.count != 1 }}. {{ i.intro }}</span></a>
+      {% endfor %}
+    </div>
+    <p class="loc-links">See <a href="/languages">all {{ language_total }} languages</a> in one list.</p>
+  </div>
+</section>
+
+{% include "_footer.html" %}
+{% endblock %}

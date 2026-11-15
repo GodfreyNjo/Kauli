@@ -35,6 +35,8 @@
       <a href="/login?mode=signup" class="btn cta-olive" data-cta="languages-hub">Start a project</a>
       <a href="/#pricing" class="btn secondary">See pricing</a>
     </div>
+    <p class="m-hero-note">Browse by region:
+      {% for s, n in region_links %}<a href="/regions/{{ s }}">{{ n[0]|upper ~ n[1:] }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
     <p class="m-hero-note">Also available in:
       {% for lc, lname in locale_options %}<a href="/{{ lc }}">{{ lname }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
   </section>
