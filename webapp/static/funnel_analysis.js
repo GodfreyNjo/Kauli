@@ -1,7 +1,7 @@
 /* Staff: the "Review & send email" dialog of the sign-up analysis. Works with content that is loaded after the page (event delegation).
    Nothing is sent until staff press "Send email"; the draft is plain text they can change first. */
 (function () {
-  var current = null;
+  var current = null, override = false;
   function el(id) { return document.getElementById(id); }
   function drafts() {
     var node = el('fa-drafts');
@@ -19,7 +19,7 @@
     el('fa-dlg-to').textContent = 'To: ' + d.email + (d.last_followup ? '   (last emailed ' + d.last_followup + ')' : '');
     el('fa-dlg-subject').value = d.subject;
     el('fa-dlg-body').value = d.body;
-    setMsg('');
+    setMsg(''); override = false;
     el('fa-dlg-send').disabled = false; el('fa-dlg-send').textContent = 'Send email';
     syncMailto();
     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
@@ -34,7 +34,7 @@
     var subject = el('fa-dlg-subject').value.trim(), body = el('fa-dlg-body').value.trim();
     if (subject.length < 3 || body.length < 20) { setMsg('Write a subject and a message first.', true); return; }
     btn.disabled = true; btn.textContent = 'Sending...'; setMsg('');
-    var fd = new FormData(); fd.append('subject', subject); fd.append('body', body);
+    var fd = new FormData(); fd.append('subject', subject); fd.append('body', body); if (override) fd.append('force', '1');
     fetch('/staff/customers/' + encodeURIComponent(current) + '/followup', { method: 'POST', body: fd, credentials: 'same-origin' })
       .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'Unexpected reply (' + r.status + ').' }; }); })
       .then(function (res) {
@@ -45,7 +45,9 @@
           if (row) { row.disabled = true; row.textContent = 'Email sent'; }
           setTimeout(close, 1600);
         } else {
-          setMsg(res.error || 'It could not be sent.', true); btn.disabled = false; btn.textContent = 'Send email';
+          override = !!res.can_override;
+          setMsg((res.error || 'It could not be sent.') + (override ? ' Send it again anyway?' : ''), true);
+          btn.disabled = false; btn.textContent = override ? 'Send anyway' : 'Send email';
         }
       })
       .catch(function () { setMsg('Could not reach the server. Nothing was sent.', true); btn.disabled = false; btn.textContent = 'Send email'; });

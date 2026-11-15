@@ -119,3 +119,20 @@ def test_nothing_is_sent_when_email_is_not_set_up_or_the_provider_refuses(env):
     env.monkeypatch.setattr(env.app.mailer, "send_as", lambda *a, **k: (False, "Brevo 401: nope"))
     refused = env.client.post("/staff/customers/idle/followup", data=form)
     assert refused.status_code == 502 and refused.json()["ok"] is False and "Brevo 401" in refused.json()["error"]
+
+
+def test_staff_can_choose_to_send_again_within_20_hours_and_it_is_noted(env):
+    _client(env, "idle", "idle@example.com", "Chidi Eze")
+    sent = []
+    mailer = env.app.mailer
+    env.monkeypatch.setattr(mailer, "email_configured", lambda: True)
+    env.monkeypatch.setattr(mailer, "send_as", lambda p, to, s, h, t=None, **k: sent.append(to) or (True, "id"))
+    staff = {**dict(env.db.get_user("u1")), "role": "staff", "email": "team@example.com"}
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: staff)
+    form = {"subject": "Your free minutes on Kauli", "body": "Hi Chidi,\n\nStart when you are ready.\n\nKauli Team"}
+    assert env.client.post("/staff/customers/idle/followup", data=form).status_code == 200
+    blocked = env.client.post("/staff/customers/idle/followup", data=form)
+    assert blocked.status_code == 429 and blocked.json()["can_override"] is True and len(sent) == 1
+    again = env.client.post("/staff/customers/idle/followup", data={**form, "force": "1"})
+    assert again.status_code == 200 and again.json()["ok"] is True and len(sent) == 2
+    assert "sent again within 20 hours, on purpose" in env.db.get_user("idle")["staff_notes"]

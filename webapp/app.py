@@ -8754,10 +8754,12 @@ def _followup_html(body: str) -> str:
 
 
 @app.post("/staff/customers/{client_id}/followup")
-def staff_client_followup(request: Request, client_id: str, subject: str = Form(""), body: str = Form("")):
+def staff_client_followup(request: Request, client_id: str, subject: str = Form(""), body: str = Form(""),
+                          force: str = Form("")):
     """Sends the follow-up email staff reviewed in the sign-up analysis (a draft written from what the client did, which staff may have edited).
     One real, one-to-one message from "Kauli Team", recorded in the client's message history and in their staff notes. Staff only, and a client
-    cannot be emailed twice within 20 hours, so a double click or two people on the team cannot send it twice."""
+    is not emailed twice within 20 hours unless staff choose to send anyway (force), so a double click or two people on the
+    team cannot send it twice by accident."""
     user = current_user(request)
     if not user or user["role"] != "staff":
         return JSONResponse({"ok": False, "error": "Sign in as staff to send this."}, status_code=403)
@@ -8772,14 +8774,17 @@ def staff_client_followup(request: Request, client_id: str, subject: str = Form(
         return JSONResponse({"ok": False, "error": "The message is too long (5,000 characters at most)."}, status_code=400)
     if not mailer.email_configured():
         return JSONResponse({"ok": False, "error": "Email is not set up on this server, so nothing was sent."}, status_code=503)
-    if db.recent_onboarding_message(client_id, "staff_followup", 20 * 3600):
-        return JSONResponse({"ok": False, "error": "A follow-up was already sent to this client in the last 20 hours."}, status_code=429)
+    repeat = bool(db.recent_onboarding_message(client_id, "staff_followup", 20 * 3600))
+    if repeat and not force:
+        return JSONResponse({"ok": False, "can_override": True,
+                             "error": "A follow-up was already sent to this client in the last 20 hours."}, status_code=429)
     base = _site_base(request)
     message_id = _queue_and_send(client, "staff_followup", subject, body, base_url=base, cta_text="Open your Kauli account", cta_url=f"{base}/account",
                                  html_inner=_followup_html(body))
     row = db.get_onboarding_message(message_id)
     sent = bool(row and row["status"] == "sent")
-    db.append_client_staff_note(client_id, f"Follow-up email {'sent' if sent else 'NOT delivered (saved in the queue)'} by {user['email']}: {subject}")
+    db.append_client_staff_note(client_id, f"Follow-up email {'sent' if sent else 'NOT delivered (saved in the queue)'} by {user['email']}: {subject}"
+                                  + (" (sent again within 20 hours, on purpose)" if repeat else ""))
     if not sent:
         return JSONResponse({"ok": False, "error": "The email provider did not accept it: " + str((row["email_send_detail"] if row else "") or "unknown reason")[:160]}, status_code=502)
     return {"ok": True, "to": client["email"]}
