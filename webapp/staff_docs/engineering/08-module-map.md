@@ -22,6 +22,7 @@ docstring instead, then run the script.
 | `brand.py` | 48 | The Kauli name and logo as each reader sees them |
 | `calendar_auto.py` | 160 | Kauli joins your meetings on its own: connect Google Calendar or Outlook with one click, and the notetaker is sent to every upcoming Zoom, Google Meet or Microsoft Teams call on that calendar, the way... |
 | `calendar_feed.py` | 258 | Connect a Google or Outlook calendar with its private calendar link, see the next meetings that have a video link, and send Kauli to one |
+| `cell_words.py` | 22 | How Ereri splits a segment's text into word cells |
 | `charts.py` | 122 | Real inline SVG bar charts for staff pages - CRM (staff_leads.html) and Reports (staff_ops.html) - following the dataviz skill loaded for this work: horizontal bars (<=24px thick, 4px rounded ends), d... |
 | `check_youtube.py` | 45 | Checks whether this server can fetch a YouTube link right now, and says which mitigations are configured |
 | `cloud_import.py` | 266 | Import a recording straight from Google Drive, OneDrive or Dropbox |
@@ -118,7 +119,7 @@ docstring instead, then run the script.
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 143 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
-| `subtitles.py` | 285 | SRT / WebVTT writers |
+| `subtitles.py` | 301 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
 
 ## Command-line tools (`scripts/`)

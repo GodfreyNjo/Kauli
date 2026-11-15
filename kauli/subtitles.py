@@ -144,6 +144,22 @@ def _speaker_included(job: Job, seg) -> bool:
 
 
 _TAG = re.compile(r"(\[[^\[\]]+\])")
+_TAGGED = re.compile(r"\[[^\[\]]+\][.,;:!?…)]*")
+_LEAD_PUNCT = re.compile(r"^([.,;:!?…)]+)\s*")
+
+
+def _lift_punctuation(parts: list[str]) -> list[str]:
+    """A comma or full stop right after a [TAG] belongs to the tag, not to the words that follow it (or to a caption of
+    its own): "[INAUDIBLE], we" is the caption "[INAUDIBLE]," then "we"."""
+    out: list[str] = []
+    for part in parts:
+        m = _LEAD_PUNCT.match(part)
+        if m and out and _TAG.match(out[-1]):
+            out[-1] += m.group(1)
+            part = part[m.end():]
+        if part:
+            out.append(part)
+    return out
 
 
 def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
@@ -154,10 +170,10 @@ def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
     pieces: list[tuple[str, bool]] = []
     for k, para in enumerate(paragraphs):
         last_para = k == len(paragraphs) - 1
-        parts = [part.strip() for part in _TAG.split(para) if part.strip()]
+        parts = _lift_punctuation([part.strip() for part in _TAG.split(para) if part.strip()])
         for m, part in enumerate(parts):
             groups = _groups(part)
-            if _TAG.fullmatch(part):
+            if _TAGGED.fullmatch(part):
                 pieces.extend((g, False) for g in groups)
                 continue
             for j, g in enumerate(groups):
