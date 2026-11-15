@@ -663,5 +663,6 @@ def slugify(label: str) -> str:
 
 def sitemap_entries(base: str) -> list[tuple[str, str]]:
     """[(url, priority)] for the pages that list languages: the languages and solutions hubs and each regional hub."""
-    return ([(f"{base}/languages", "0.8"), (f"{base}/solutions", "0.8"), (f"{base}/regions", "0.7")]
+    return ([(f"{base}/languages", "0.8"), (f"{base}/solutions", "0.8"), (f"{base}/regions", "0.7"),
+             (f"{base}/us", "0.8")]
             + [(f"{base}/regions/{slug}", "0.7") for slug in REGIONS])

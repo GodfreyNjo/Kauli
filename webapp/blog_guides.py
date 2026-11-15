@@ -583,6 +583,161 @@ as you order.</p>
 href="/locations/dallas">Dallas office</a>.</p>
 <p>For human review of the work, see the <a href="/human-review">human review page</a>.</p>"""
     },
+    {
+        "slug": "video-captioning-for-ada-and-wcag-guide-for-us-teams",
+        "title": "Video Captioning for ADA and WCAG: A Plain-English Guide for US Teams",
+        "category": "Accessibility & Compliance",
+        "description": (
+            "What the ADA, Section 508 and WCAG mean for captioning your videos, what makes captions good "
+            "enough, and how to caption a video in minutes. Not legal advice."
+        ),
+        "body_html": """<p>If you publish video in the United States, someone will eventually ask whether it has
+captions.</p>
+<p>This guide explains in plain English what the main rules point to, what good captions look like, and how to
+caption a video quickly, and it is not legal advice.</p>
+
+<div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
+<li>Captions for recorded video are a basic part of web accessibility under WCAG, the standard that the ADA's web
+guidance, Section 508 and many agencies point to.</li>
+<li>Good captions are accurate, in sync with the audio, complete, and easy to read, so an AI draft needs a check
+before you rely on it.</li>
+<li>With Kauli you upload the video, review the transcript, and download SRT or VTT files or a video with the
+captions burned in.</li>
+</ul></div>
+
+<h2>The rules, in one minute</h2>
+<p>The Americans with Disabilities Act is a civil rights law, and courts and the Department of Justice have looked
+to WCAG when they judge whether web content is accessible.</p>
+<p>Section 508 applies to federal agencies and to what they buy, and it also points to WCAG.</p>
+<p>In 2024 the Department of Justice finalized a rule saying state and local governments must meet WCAG 2.1 Level AA
+for their web content, with dates that depend on the size of the government, so check the current dates for
+yours.</p>
+<p>The FCC has its own rules for online video that was shown on television with captions.</p>
+<p>Which rule applies depends on who you are, so ask your counsel or compliance team about yours.</p>
+
+<h2>What WCAG asks of recorded video</h2>
+<ul>
+<li><strong>Captions for recorded video (1.2.2, Level A):</strong> speech and meaningful sounds in your videos are
+available as text on screen.</li>
+<li><strong>Audio description or a text alternative (1.2.3, Level A, and 1.2.5, Level AA):</strong> things that are
+shown but not said are described.</li>
+<li><strong>Live captions (1.2.4, Level AA):</strong> live events are captioned as they happen.</li>
+<li><strong>Transcripts for audio only (1.2.1, Level A):</strong> a podcast or recording has a text version.</li>
+</ul>
+<p>Kauli helps with the text parts: captions for recorded video and a transcript for audio, while audio description
+and live captions need other tools.</p>
+
+<h2>What makes a caption good enough</h2>
+<p>The FCC's caption quality standards are a useful checklist even when they do not apply to you.</p>
+<ul>
+<li><strong>Accuracy:</strong> the words match what was said, including names and numbers.</li>
+<li><strong>Synchronization:</strong> the captions appear when the words are spoken.</li>
+<li><strong>Completeness:</strong> the captions run from the start to the end, and include other speakers and sounds
+such as [APPLAUSE].</li>
+<li><strong>Placement:</strong> the captions do not cover important things on the screen.</li>
+</ul>
+<p>An AI draft gets you most of the way there quickly, and a person checking names, numbers and specialist terms
+gets the rest.</p>
+
+<h2>How to caption a video with Kauli</h2>
+<ol>
+<li>Sign in, choose <strong>Upload &amp; Process</strong>, and add your video.</li>
+<li>Pick the spoken language and choose Instant AI, or add human review where the language offers it.</li>
+<li>When it is ready, read the transcript beside the video and fix any wrong names or terms.</li>
+<li>Download the captions as SRT or VTT for your video player, or download the video with the captions burned in.</li>
+</ol>
+<p>Kauli's captions follow set layout rules: at most two lines on screen, a limit on the length of each line, and a
+reading speed that stays comfortable.</p>
+<p>You can read how these file types differ in <a href="/blog/srt-vs-vtt-which-subtitle-format-to-use">SRT vs
+VTT</a> and <a href="/blog/captions-vs-subtitles-vs-transcripts">captions vs subtitles vs transcripts</a>.</p>
+
+<h2>Frequently asked questions</h2>
+<h3>Are AI captions enough to meet the ADA?</h3>
+<p>An AI draft is a starting point, because the standard is about captions being accurate, so check it, or add human
+review where the language offers it.</p>
+<h3>Does Kauli certify that my video is compliant?</h3>
+<p>No, Kauli gives you captions and transcripts, and whether a video meets a rule depends on the rule that applies
+to you.</p>
+<h3>Which caption files can I download?</h3>
+<p>You can download SRT, VTT, SBV and TTML files, a Word, PDF or text transcript, and a video with the captions
+burned in.</p>
+<h3>Can you caption live events?</h3>
+<p>No, Kauli captions recordings, so live captioning needs a different service.</p>
+
+<h2>Try it on one video</h2>
+<p>See the <a href="/solutions/accessibility-compliance">accessibility and compliance page</a> and the <a
+href="/solutions/captioning">captioning page</a> for options and plans.</p>
+<p>You can also play the <a href="/demo">demo</a>, read about the <a href="/human-review">human review</a>
+languages, or see how Kauli serves <a href="/us">customers in the United States</a>.</p>"""
+    },
+    {
+        "slug": "spanish-transcription-and-captions-for-us-audiences",
+        "title": "Spanish Transcription and Captions for US Businesses and Creators",
+        "category": "Localization",
+        "description": (
+            "How US businesses, schools and creators can transcribe Spanish audio, add Spanish captions, "
+            "and translate between Spanish and English in minutes."
+        ),
+        "body_html": """<p>Spanish is spoken in homes, classrooms, churches and workplaces across the United States.</p>
+<p>If your audience speaks it, a transcript and captions in Spanish, and subtitles in English, are some of the most
+useful things you can add to a video.</p>
+
+<div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
+<li>Upload a Spanish recording and Kauli's Instant AI transcribes it in minutes, with Word, text and SRT downloads.</li>
+<li>You can translate between Spanish and English, so one video can serve both audiences with captions or
+subtitles.</li>
+<li>Spanish varies a lot by country, so check names, places and slang in the transcript before you publish.</li>
+</ul></div>
+
+<h2>Spanish in the US is many Spanishes</h2>
+<p>Mexican, Caribbean, Central American, Andean and Castilian Spanish differ in accent and in everyday words.</p>
+<p>Speakers in the US also mix in English, which is often called Spanglish, and mixed sentences are harder to
+transcribe than either language alone.</p>
+<p>Instant AI is machine transcription and is not reviewed by a person, so read the transcript for names and
+mixed-language phrases.</p>
+
+<h2>Three things to do with Spanish video</h2>
+<h3>1. Transcribe it</h3>
+<p>Choose Spanish as the spoken language and download a transcript for notes, search, or a blog post.</p>
+<h3>2. Caption it in Spanish</h3>
+<p>Download an SRT or VTT file for your video player, or burn the captions into the video, one word at a time or as
+a full line, for social media.</p>
+<h3>3. Add English subtitles</h3>
+<p>Choose transcription with translation, with Spanish as the spoken language and English as the target, and get
+subtitles for English-speaking viewers.</p>
+<p>It works the other way round too: English video with Spanish subtitles.</p>
+
+<h2>Who uses it</h2>
+<ul>
+<li>Teachers and schools who send home lessons and notices in two languages.</li>
+<li>Churches and community groups who caption services and meetings.</li>
+<li>Small businesses and creators who post the same video to English and Spanish audiences.</li>
+<li>Researchers and journalists who transcribe interviews.</li>
+</ul>
+
+<h2>What Kauli does not do</h2>
+<p>Kauli is built for audio and video, and it does not issue certified or sworn translations.</p>
+<p>Instant AI translation is machine translation that is not reviewed by a person, so for anything formal, have it
+checked.</p>
+
+<h2>Frequently asked questions</h2>
+<h3>Can Kauli transcribe Spanish audio?</h3>
+<p>Yes, choose Spanish as the spoken language and Instant AI transcribes it in minutes.</p>
+<h3>Can I get English subtitles for a Spanish video?</h3>
+<p>Yes, choose transcription with translation, with Spanish as the spoken language and English as the target.</p>
+<h3>Does a person review Spanish transcripts?</h3>
+<p>Instant AI is not reviewed by a person, and the Spanish human review page shows whether human review is available
+for Spanish right now.</p>
+<h3>How much does it cost?</h3>
+<p>Your first minutes are free, then it is priced per audio-minute in US dollars, and you see the price before you
+order.</p>
+
+<h2>Get started</h2>
+<p>See the <a href="/transcribe/spanish">Spanish transcription page</a>, the <a href="/human-review/spanish">Spanish
+human review page</a>, and how Kauli serves <a href="/us">customers in the United States</a>.</p>
+<p>Making video for social media? Read <a href="/blog/add-captions-and-dub-videos-for-tiktok-reels-and-shorts">how
+to add captions and dub your videos for TikTok, Reels and Shorts</a>.</p>"""
+    },
 ]
 
 

@@ -11,13 +11,13 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12351 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12352 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
 | `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
-| `blog_guides.py` | 625 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_guides.py` | 780 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
 | `brand.py` | 48 | The Kauli name and logo as each reader sees them |
@@ -48,7 +48,7 @@ docstring instead, then run the script.
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
-| `language_profiles.py` | 667 | What is true of each language, and where it is spoken, so each language page says something no other page says |
+| `language_profiles.py` | 668 | What is true of each language, and where it is spoken, so each language page says something no other page says |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_orders.py` | 33 | Old orders that were parked for a staff sign-off nobody asked for |
@@ -99,6 +99,7 @@ docstring instead, then run the script.
 | `ui_text_pay.py` | 97 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript, when the price is less than the smallest card payment |
 | `upload_security.py` | 493 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
+| `us_market.py` | 105 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
 | `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
