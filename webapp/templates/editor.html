@@ -401,6 +401,17 @@
              segment you (or a colleague) haven't already reviewed/edited directly on the {{ target_lang_name }} side -
              for fixing a whole order after a source correction pass or an MT provider upgrade.</p>
         </form>
+        {% if order['asr'] == 'manual' and order['source_lang'] != 'sw' %}
+        <form method="post" action="/staff/orders/{{ order['id'] }}/retranslate-all">
+          <input type="hidden" name="typed_in" value="sw">
+          <button type="submit" class="secondary"
+                  onclick="return confirm('Translate the Swahili text you typed into {{ target_lang_name }} now? Segments you already finished on the {{ target_lang_name }} side are left alone.');">
+            Translate my Swahili text to {{ target_lang_name }}
+          </button>
+          <p class="muted" style="font-size:0.76rem; margin:4px 0 0;">For an order you transcribed by hand in Swahili:
+             treats the typed text as Swahili (not {{ source_lang_name|default(order['source_lang']) }}) and translates every typed segment.</p>
+        </form>
+        {% endif %}
       </div>
 
       <div class="info-pane" id="pane-shortcuts" hidden>

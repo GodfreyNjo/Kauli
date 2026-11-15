@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -11488,7 +11488,7 @@ def _retranslate_and_resync(order, job: Job, seg, mt_provider=None) -> None:
         return
     mt_provider = mt_provider or get_mt(order["mt"])
     cps = timing.DEFAULT_CPS.get(order["target_lang"], 14.0)
-    translate_segment(seg, mt_provider, order["source_lang"], order["target_lang"], cps,
+    translate_segment(seg, mt_provider, typed_language.source_for(order, seg), order["target_lang"], cps,
                        all_segments=job.segments)
     seg.translation_stale = False  # back in sync - this translation IS of the current source
     if order["tts"] != "stub" and getattr(seg, "segment_type", "speech") != "gap":
@@ -11936,7 +11936,7 @@ def editor_detect_gaps(request: Request, order_id: str):
 
 
 @app.post("/staff/orders/{order_id}/retranslate-all")
-def editor_retranslate_all(request: Request, order_id: str):
+def editor_retranslate_all(request: Request, order_id: str, typed_in: str = Form("")):
     """Bulk version of _retranslate_and_resync - re-translates (and
     re-renders audio for) EVERY segment that hasn't been hand-finalized on
     the English side, from its current (possibly corrected) source text.
@@ -11957,16 +11957,15 @@ def editor_retranslate_all(request: Request, order_id: str):
     if job is None:
         return HTMLResponse("Job not processed yet.", status_code=404)
 
-    # One provider instance for the whole batch, not one per segment - see
-    # _retranslate_and_resync's docstring on why that matters for
-    # ClaudeMT's total_cost_usd / LaraMT's total_chars_used.
+    # One provider instance for the whole batch (see _retranslate_and_resync's docstring on why that matters).
     mt_provider = get_mt(order["mt"])
+    typed_language.mark(job, order, typed_in)               # "the text I typed is Swahili": translate from that
     retranslated = 0
     skipped = 0
     failed_error = None
     for seg in job.segments:
-        if getattr(seg, "segment_type", "speech") == "gap" and not (seg.source_final_text or "").strip():
-            continue                                                          # an empty silent stretch has no tag to translate
+        if typed_language.nothing_to_translate(seg):
+            continue                                                          # a silent gap with no tag, or nothing typed yet
         if seg.edited_text is not None or seg.approved:
             skipped += 1
             continue
