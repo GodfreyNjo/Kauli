@@ -94,6 +94,11 @@
       </div>
       <div class="dl-foot">
         <p class="muted tx-msg" id="tx-dl-msg" role="status" aria-live="polite"></p>
+        <div class="tx-share-row" id="tx-share-row" hidden>
+          <button type="button" class="dl-share" id="tx-share-native" hidden>Share...</button>
+          <span class="tx-share-label">Post it on</span>
+          {% for key, (label, url) in caption_share_sites.items() %}<button type="button" class="dl-site" data-url="{{ url }}" data-site="{{ label }}">{{ label }}</button>{% endfor %}
+        </div>
         <button type="button" id="tx-dl-go" class="dl-go"><span id="tx-dl-label">Download</span></button>
       </div>
     </section>

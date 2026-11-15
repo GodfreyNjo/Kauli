@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -9773,7 +9773,7 @@ def _maybe_auto_render_video_deliverables(order) -> None:
 # ------------------------------------------------- captioned video: choose a look ----
 # Beyond one fixed style: the customer picks how burned-in captions look (see kauli/caption_formats.py), including the "social"
 # look where each word lights up as it is spoken. Each look is its own file, made on request in the background.
-CAPTION_LOOKS = caption_formats.STYLES
+CAPTION_LOOKS = caption_formats.Looks(caption_formats.STYLES)       # also recognises a look with a size and a colour
 _CAPTION_RENDER_SLOT = threading.Semaphore(1)       # one re-encode at a time: the server is shared with everything else
 _RENDER_STALE_SECONDS = 45 * 60
 
@@ -9814,10 +9814,10 @@ def _video_seconds(path: Path) -> float:
         return 0.0
 
 
-def render_styled_captions(video_path: Path, ass_path: Path, out_path: Path, progress=None) -> None:
+def render_styled_captions(video_path: Path, ass_path: Path, out_path: Path, progress=None, size=None) -> None:
     """Burn the captions in. progress(percent) is called as ffmpeg reports how far it has got, so the page can show a real percentage."""
     escaped = str(ass_path).replace("\\", "/").replace(":", "\\:")
-    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path), "-vf", f"ass='{escaped}'",
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(video_path), "-vf", caption_formats.video_filter(escaped, size),
            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
            "-movflags", "+faststart", str(out_path)]
     total = _video_seconds(video_path) if progress else 0.0
@@ -9865,13 +9865,12 @@ def _render_captioned_video(order, style: str) -> None:
                 raise FileNotFoundError("the transcript is not ready")
             if getattr(job, "top_ranges", None) is None:                              # not looked at yet: find the video's own text and graphics, so the captions keep clear of them
                 job.top_ranges = screen_text.analyse(str(video_path), outdir) or None
-            width, height = _video_size(video_path)
             has_translation = billing.SERVICE_LEVELS.get(order["service_level"] or "dub", billing.SERVICE_LEVELS["dub"])["mt"]
             ass = out.with_suffix(".ass")
-            ass.write_text(caption_formats.to_ass(job, style, source=not has_translation, width=width, height=height), encoding="utf-8")
+            size = caption_render.write_ass(job, style, ass, _video_size(video_path), not has_translation)
             part = out.with_suffix(".part.mp4")
             progress_file = out.with_suffix(".progress")
-            render_styled_captions(video_path, ass, part, progress=lambda pct: progress_file.write_text(str(pct), encoding="utf-8"))
+            render_styled_captions(video_path, ass, part, progress=lambda pct: progress_file.write_text(str(pct), encoding="utf-8"), size=size)
             part.replace(out)
             failed.unlink(missing_ok=True)
     except Exception as exc:  # noqa: BLE001 - recorded for the page, never raised into the thread
@@ -12332,6 +12331,7 @@ meeting_notes.register(sys.modules[__name__])
 lifecycle.register(sys.modules[__name__])             # the messages after a sale, and their staff page
 client_view.register(sys.modules[__name__])           # staff: keep the original-language text from a client
 email_activity.register(sys.modules[__name__])        # staff: did the customer get and open our emails
+caption_render.register(sys.modules[__name__])         # caption colours, sizes and sites for the order page
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

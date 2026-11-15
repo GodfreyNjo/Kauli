@@ -19,7 +19,7 @@ def _style_line(look):
 
 def test_the_picker_lists_the_five_looks_and_the_word_by_word_one_with_what_each_is_for():
     picker = cf.picker()
-    assert [k for k, _, _ in picker] == ["default", "minimal", "highlight", "underline", "shadow", "social"]
+    assert [k for k, _, _ in picker] == ["default", "minimal", "highlight", "underline", "shadow", "social", "oneword"]
     names = {k: n for k, n, _ in picker}
     assert names["underline"] == "Underlined" and names["social"] == "Social"
     assert {k: d for k, _, d in picker}["highlight"] == "Yellow background, black text."
@@ -44,7 +44,7 @@ def test_the_page_offers_the_picker_and_the_video_download(env, wav_bytes):
     order = _ready_order(env, wav_bytes)
     page = env.client.get(f"/account/orders/{order['id']}").text
     select = page.split('id="cc-style"')[1].split("</select>")[0]
-    assert "Caption Style" in page and select.count("<option") == 6 and 'value="highlight"' in select
+    assert "Caption Style" in page and select.count("<option") == 7 and 'value="highlight"' in select
     dialog = _dialog(page)
     assert 'name="tx-fmt" value="video"' in dialog and "Video with captions" in dialog
     for text in ("Formats", "Split options", "Timestamps", "Speaker labels", "Transcription preview", "Clipboard",

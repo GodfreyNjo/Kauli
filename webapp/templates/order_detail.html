@@ -122,6 +122,18 @@
           <label for="cc-style">Caption Style</label>
           <select id="cc-style" data-order="{{ order['id'] }}">{% for key, name, desc in caption_picker() %}<option value="{{ key }}" data-desc="{{ desc }}">{{ name }}</option>{% endfor %}</select>
           <small class="muted" id="cc-style-desc"></small>
+          <div class="cc-row" id="cc-color-row" hidden>
+            <span class="cc-row-label" id="cc-color-label">Highlight colour</span>
+            <div class="cc-swatches" role="radiogroup" aria-labelledby="cc-color-label">
+              {% for name, hex in caption_colors.items() %}<button type="button" class="cc-swatch" role="radio" aria-checked="false" data-color="{{ hex }}" title="{{ name|capitalize }}" aria-label="{{ name|capitalize }}" style="--sw:#{{ hex }}"></button>{% endfor %}
+              <label class="cc-swatch cc-custom" title="Pick any colour" aria-label="Pick any colour"><input type="color" id="cc-color-custom" value="#ffe500"></label>
+            </div>
+          </div>
+          <div class="cc-row" id="cc-format-row">
+            <label for="cc-format" class="cc-row-label">Make the video for</label>
+            <select id="cc-format">{% for key, (label, size) in caption_sizes.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+          </div>
+          <small class="muted cc-row-note">Colour and size change the video you download. Videos under 60 seconds work on every platform.</small>
         </div>
         <button type="button" class="order-cc-toggle" id="order-cc-toggle" aria-pressed="true" hidden>Captions: On</button>
         {% if can_export_transcript or order_locked %}<span class="mk-share"{% if order_locked %} inert{% endif %}>
@@ -413,6 +425,7 @@
       for (var i = 0; i < cues.length; i++) { if (nowMs >= cues[i].s && nowMs < cues[i].e) { cue = cues[i]; break; } }
       if (cue) {
         if (window.kauliWords && captionOverlay.classList.contains("cc-social")) window.kauliWords(captionOverlay, cue, nowMs);   // only the spoken word is lit
+        else if (window.kauliOneWord && captionOverlay.classList.contains("cc-oneword")) window.kauliOneWord(captionOverlay, cue, nowMs);   // one word at a time
         else { delete captionOverlay.dataset.key; captionOverlay.textContent = cue.t; }
         captionOverlay.classList.toggle("is-top", !!cue.top); captionOverlay.hidden = false;
       }      // top: the video has its own text at the bottom just now

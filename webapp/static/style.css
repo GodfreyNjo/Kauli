@@ -9736,3 +9736,23 @@ html[data-theme="dark"] .kp-ring.is-spinning, html[data-theme="dark"] .wizard-up
 .ea-note { font-size: 0.76rem; margin: 8px 0 0; }
 .fa-emails { margin-top: 8px; }
 .fa-emails summary { cursor: pointer; color: var(--accent, #1f6feb); font-size: 0.82rem; }
+
+/* Caption looks: the highlight colour, the size to make the video for, the one-word look, and sharing once the video is ready. */
+.cc-row { display: grid; gap: 6px; margin-top: 6px; }
+.cc-row-label { font-weight: 700; font-size: 0.86rem; }
+.cc-row select { min-height: 40px; border-radius: 10px; }
+.cc-row-note { font-size: 0.76rem; margin-top: 4px; }
+.cc-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cc-swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; background: var(--sw, #ffe500); border: 2px solid rgba(0, 0, 0, 0.18); cursor: pointer; }
+.cc-swatch[aria-checked="true"] { outline: 3px solid var(--accent, #1f6feb); outline-offset: 2px; }
+.cc-swatch.cc-custom { display: inline-block; background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red); position: relative; overflow: hidden; }
+.cc-swatch.cc-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.order-caption-overlay.cc-social .cc-on { color: var(--cc-color, #ffe500); }
+.order-caption-overlay.cc-oneword { background: none; color: var(--cc-color, #ffe500); font-weight: 900; font-size: 1.9em; line-height: 1.1;
+  letter-spacing: 0.02em; text-transform: uppercase; -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 0 3px 6px rgba(0, 0, 0, 0.7); }
+.tx-share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.tx-share-label { font-size: 0.82rem; color: var(--muted); }
+.dl-site, .dl-share { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-subtle); background: transparent; font-weight: 600;
+  font-size: 0.82rem; cursor: pointer; color: inherit; }
+.dl-share { background: var(--accent, #1f6feb); border-color: var(--accent, #1f6feb); color: #fff; }
+.dl-site:hover { border-color: var(--accent, #1f6feb); }
