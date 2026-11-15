@@ -51,7 +51,7 @@ def test_the_course_page_has_a_demo_and_the_podcast_page_explains_webhooks(env):
 
 
 def test_the_guides_follow_the_house_style_and_link_only_to_real_pages(env):
-    assert len(blog_guides.GUIDES) == 7 and len({g["slug"] for g in blog_guides.GUIDES}) == 7
+    assert len(blog_guides.GUIDES) == 9 and len({g["slug"] for g in blog_guides.GUIDES}) == 9
     known_posts = {p["slug"] for p in blog_seed.POSTS} | {g["slug"] for g in blog_guides.GUIDES}
     for g in blog_guides.GUIDES:
         body = g["body_html"]
@@ -65,7 +65,7 @@ def test_the_guides_follow_the_house_style_and_link_only_to_real_pages(env):
             elif href.startswith("/solutions/"):
                 assert href[len("/solutions/"):] in env.app.SOLUTION_PAGES, (g["slug"], href)
             else:
-                assert href in ("/developers", "/demo", "/try", "/human-review", "/languages", "/blog"), (g["slug"], href)
+                assert href in ("/developers", "/demo", "/try", "/human-review", "/languages", "/blog", "/locations/dallas"), (g["slug"], href)
         for qs in re.findall(r"/try\?use=(\w+)", body):
             assert qs in demo_content.SCENARIOS, (g["slug"], qs)
         assert not re.search(r"\b\d{2,3}% (faster|cheaper|more)", body), g["slug"]       # no invented statistics

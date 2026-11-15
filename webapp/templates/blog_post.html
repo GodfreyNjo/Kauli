@@ -16,7 +16,7 @@
   "headline": "{{ post['title']|replace('\\', '\\\\')|replace('"', '\\"') }}",
   {% if post['description'] %}"description": {{ post['description']|tojson }},{% endif %}
   "image": "{{ site_origin() }}{{ '/blog-cover/' + post['id'] if post['cover_image_path'] else '/static/kauli-logo-full.png' }}",
-  "inLanguage": "en",
+  "inLanguage": "en-US",
   "author": { "@type": "Person", "name": "{{ author_name }}",
               "worksFor": { "@type": "Organization", "name": "Forge Media Services" } },
   "publisher": { "@type": "Organization", "name": "Forge Media Services" },
@@ -36,6 +36,15 @@
   ]
 }
 </script>
+{% set faqs = faq_pairs(post['body_html']) %}{% if faqs %}<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{% for q, a in faqs %}
+    { "@type": "Question", "name": {{ q|tojson }}, "acceptedAnswer": { "@type": "Answer", "text": {{ a|tojson }} } }{{ "," if not loop.last }}{% endfor %}
+  ]
+}
+</script>{% endif %}
 {% include "_ga.html" %}
 {% if not user %}{% include "_one_tap.html" %}{% endif %}
 {% endblock %}{% block content %}

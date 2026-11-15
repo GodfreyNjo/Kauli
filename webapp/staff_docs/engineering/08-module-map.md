@@ -11,12 +11,13 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12348 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12349 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
-| `blog_guides.py` | 443 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
+| `blog_guides.py` | 625 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
 | `brand.py` | 48 | The Kauli name and logo as each reader sees them |

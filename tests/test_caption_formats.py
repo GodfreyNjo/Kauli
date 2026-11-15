@@ -32,8 +32,10 @@ def test_sbv_uses_youtubes_timestamp_form():
 def test_every_look_is_a_complete_ass_file_sized_to_the_video():
     for style in cf.STYLES:
         ass = cf.to_ass(_job(), style, width=1920, height=1080)
-        assert "PlayResX: 1920" in ass and "PlayResY: 1080" in ass and ass.count("Dialogue:") == 2 and "[V4+ Styles]" in ass
-        assert "{fun}" not in ass and "(fun)" in ass                                           # braces from the text cannot become effects
+        assert "PlayResX: 1920" in ass and "PlayResY: 1080" in ass and "[V4+ Styles]" in ass
+        one_word = style == "oneword"                                     # this look draws a caption for every word
+        assert (ass.count("Dialogue:") > 2) if one_word else (ass.count("Dialogue:") == 2)
+        assert "{fun}" not in ass and ("(FUN)" if one_word else "(fun)") in ass        # braces from the text cannot become effects
     assert cf.to_ass(_job(), "nonsense").count("Style: Default") == 1                          # an unknown look falls back to classic
 
 

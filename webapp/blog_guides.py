@@ -401,6 +401,188 @@ def valid(secret, timestamp, body, header):
 <p>See the <a href="/solutions/e-learning">course creators page</a> for options and plans, and play the <a href="/try?use=course">course demo</a> to see a sample transcript.</p>
 <p>For more on recording calls and interviews, read <a href="/blog/record-meetings-and-interviews-with-ai-post-processing">Record Meetings and Interviews, Then Let AI Do the Post-Processing</a>.</p>""",
     },
+    {
+        "slug": "add-captions-and-dub-videos-for-tiktok-reels-and-shorts",
+        "title": "How to Add Captions and Dub Your Videos for TikTok, Reels and Shorts",
+        "category": "Transcription Guides",
+        "description": (
+            "Add captions with one big word on screen in your own color, dub your video into another "
+            "language, resize it for TikTok, Reels and Shorts, and share it."
+        ),
+        "body_html": """<p>Short videos live or die in the first seconds, and words on the screen are what keep
+people watching.</p>
+<p>Here is the whole process with Kauli, from a raw video to a captioned file you can post, in about as long as it
+takes to make a coffee.</p>
+
+<div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
+<li>Upload your video and Kauli's Instant AI writes the captions in minutes, in your language or translated into
+another one.</li>
+<li>Choose the one-word-at-a-time look in the color you like, burn it into the video, and pick the size for TikTok,
+Instagram Reels, YouTube Shorts or a regular YouTube video.</li>
+<li>Share the finished video from your phone's share sheet, or open the platform's upload page in one tap, and you
+stay in control of your own accounts.</li>
+</ul></div>
+
+<h2>Why captions matter on short videos</h2>
+<p>A lot of people scroll with the sound off, so the words on the screen are what they actually take in.</p>
+<p>Captions also help anyone who is deaf or hard of hearing, anyone watching in a noisy place, and anyone who speaks
+a different first language.</p>
+<p>The style that works on short videos is not the small subtitle line from a film: it is one big word at a time,
+lit up as it is spoken.</p>
+
+<h2>Step 1: Upload your video</h2>
+<p>Sign in, choose <strong>Upload &amp; Process</strong>, and drop in your video file.</p>
+<p>Pick the language spoken in the video and the service you need, such as transcription, transcription with
+translation, or a full dub.</p>
+<p>For most creators, Instant AI is the right choice: it is ready in minutes, and every new account gets free
+minutes each month to try it.</p>
+
+<h2>Step 2: Check the words</h2>
+<p>When the order is ready, open it and read the transcript beside your video.</p>
+<p>On Instant AI orders you can fix a name, a brand or a slang word right there in the transcript.</p>
+<p>The captions are made from your corrected text, so a fix here means the right word on the screen.</p>
+
+<h2>Step 3: Pick a caption look and a color</h2>
+<p>Under the video, open <strong>Caption Style</strong> and choose how the words appear.</p>
+<ul>
+<li><strong>One word:</strong> a single big word on the screen at a time, popping in as you say it, in the color you
+choose.</li>
+<li><strong>Social:</strong> the whole phrase on screen, with the word being spoken lit up in your color.</li>
+<li><strong>Default, Minimal, Highlight, Underlined and Shadow:</strong> classic caption looks for longer videos.</li>
+</ul>
+<p>Pick a highlight color from the swatches, or choose any color you like, and watch the preview change over your
+video straight away.</p>
+
+<h2>Step 4: Choose the size for where you will post</h2>
+<p>Each platform likes a different shape, so choose it before you download.</p>
+<ul>
+<li><strong>Vertical 9:16:</strong> TikTok, Instagram Reels and YouTube Shorts.</li>
+<li><strong>Square 1:1:</strong> Instagram, Facebook and LinkedIn feeds.</li>
+<li><strong>Portrait 4:5:</strong> Instagram and Facebook feed posts that need the most space.</li>
+<li><strong>Landscape 16:9:</strong> regular YouTube videos, X and LinkedIn.</li>
+</ul>
+<p>If your video is a different shape, Kauli fits it in the middle and fills the rest with a soft blurred copy of
+the picture, the way many creators do it by hand.</p>
+<p>As a rule of thumb, a vertical video under 60 seconds works on every platform.</p>
+
+<h2>Step 5: Download it and share it</h2>
+<p>Choose <strong>Download</strong>, then <strong>Video with captions</strong>, and press <strong>Download
+video</strong>.</p>
+<p>Kauli burns the captions into the video and shows you how far along it is, and your file downloads when it is
+ready.</p>
+<p>Then share it: on a phone, <strong>Share</strong> opens your phone's own share sheet with the video attached, and
+on any device the buttons for YouTube, TikTok, Instagram, Facebook, X and LinkedIn open that site's upload page in
+one tap.</p>
+<p>Kauli does not log in to your accounts or post for you, so you check the video and press post yourself.</p>
+
+<h2>Dubbing your video into another language</h2>
+<p>If your audience speaks another language, you can reach them without recording the video again.</p>
+<p>Choose transcription with translation to get captions in the new language, or choose a full dub to get a version
+of the video spoken in it.</p>
+<p>A person can check the translation before it is voiced, which is worth doing for anything that carries your name.</p>
+<p>Read more on the <a href="/solutions/video-dubbing">video dubbing page</a>, or see how <a
+href="/blog/add-subtitles-to-video-in-another-language">adding subtitles in another language</a> works.</p>
+
+<h2>What it costs</h2>
+<p>You see the exact price before you pay, and a short video uses very few minutes.</p>
+<p>Burned-in captions come with the Premium and Enterprise plans, or you can add them to a single order.</p>
+
+<h2>Frequently asked questions</h2>
+<h3>Can I choose the color of the highlighted word?</h3>
+<p>Yes, pick one of the swatches or choose any color you like, and the preview and the downloaded video use it.</p>
+<h3>Which sizes can I download for social media?</h3>
+<p>You can make the video vertical 9:16 for TikTok, Reels and Shorts, square 1:1, portrait 4:5, or landscape 16:9,
+or keep your video's own size.</p>
+<h3>Does Kauli post to my accounts for me?</h3>
+<p>No, you share the finished video yourself from your phone's share sheet or from the platform's upload page, which
+Kauli opens for you.</p>
+<h3>Can I fix a wrong word before the captions are burned in?</h3>
+<p>Yes, on Instant AI orders you can edit the transcript, and the captions are made from your corrected text.</p>
+
+<h2>Try it on one video</h2>
+<p>Play the <a href="/demo">demo</a> to see a sample, or read the <a href="/solutions/youtubers">page for
+YouTubers</a> and the <a href="/solutions/captioning">captioning page</a> for plans and options.</p>
+<p>New to the difference between the formats? Read <a href="/blog/captions-vs-subtitles-vs-transcripts">captions vs
+subtitles vs transcripts</a> and <a href="/blog/srt-vs-vtt-which-subtitle-format-to-use">SRT vs VTT</a>.</p>"""
+    },
+    {
+        "slug": "translate-kikuyu-swahili-video-to-english-in-the-us",
+        "title": "Translate a Kikuyu or Swahili Video to English in the US",
+        "category": "Localization",
+        "description": (
+            "How families, churches and creators in the United States can turn Kikuyu or Swahili video into "
+            "English text, subtitles and captions, checked by a person."
+        ),
+        "body_html": """<p>Many families in the United States hold videos in Kikuyu or Swahili that the next
+generation cannot follow.</p>
+<p>There are wedding and dowry ceremonies, church services, funerals, community meetings and family messages
+recorded on a phone.</p>
+
+<div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
+<li>Upload the video to Kauli from anywhere in the US, and get an English transcript, subtitles and captions you can
+burn into the video.</li>
+<li>Swahili is transcribed by AI and can be checked by a person, while Kikuyu has no automatic speech recognition,
+so a person types what is said before it is translated.</li>
+<li>You see the price in US dollars before you pay, and the order page shows when to expect your files.</li>
+</ul></div>
+
+<h2>Who uses this</h2>
+<p>Families use it to understand and share recordings of grandparents, weddings and funerals with relatives who do
+not speak the language.</p>
+<p>Churches and community groups use it to subtitle sermons and meetings so more people can follow.</p>
+<p>Creators and channel owners use it to reach English-speaking viewers without re-recording.</p>
+
+<h2>How it works</h2>
+<p>Sign in, choose <strong>Upload &amp; Process</strong>, pick Kikuyu or Swahili as the spoken language and English
+as the target.</p>
+<p>Choose transcription with translation, and choose human review when the result matters to you.</p>
+<p>You see the price before you pay, and you pay in US dollars.</p>
+
+<h2>Swahili and Kikuyu are handled differently</h2>
+<p>Swahili has AI speech recognition, so the first draft is ready in minutes, and you can add a person to check it.</p>
+<p>Kikuyu does not, because no speech recognition model understands it well enough yet, so a person transcribes the
+recording by hand first.</p>
+<p>The English translation is then made and checked, so Kikuyu orders take longer than Swahili ones, and the order
+page shows the expected delivery date.</p>
+<p>You can read why in <a href="/blog/how-to-transcribe-swahili-audio">how to transcribe Swahili audio</a>.</p>
+
+<h2>What you get back</h2>
+<ul>
+<li>An English transcript you can read, search and download as Word, PDF or plain text.</li>
+<li>English subtitle files in SRT and VTT for YouTube, Facebook and video editors.</li>
+<li>Your video with the English captions burned in, one word at a time or as a full line, sized for TikTok, Reels,
+Shorts or YouTube.</li>
+</ul>
+
+<h2>Tips for a better result</h2>
+<ul>
+<li>Record as close to the speaker as you can, because clear audio matters more than anything else.</li>
+<li>Send a list of names and places if you have one, so they are spelled the way the family spells them.</li>
+<li>Cut very long recordings into parts so you can check each one as it arrives.</li>
+</ul>
+
+<h2>What Kauli does not do</h2>
+<p>Kauli is built for audio and video, and it does not issue certified or sworn translations.</p>
+<p>If an immigration office, a court or a school asks for a certified translation of a document, ask them what they
+accept.</p>
+
+<h2>Frequently asked questions</h2>
+<h3>Can you translate Kikuyu to English?</h3>
+<p>Yes, a person transcribes the Kikuyu recording and it is then translated into English and checked, so it takes
+longer than a Swahili order.</p>
+<h3>How long does a Kikuyu video take?</h3>
+<p>It depends on the length and the review you choose, and your order page shows the expected delivery date as soon
+as you order.</p>
+<h3>Do I pay in US dollars?</h3>
+<p>Yes, and the price is shown before you pay.</p>
+<h3>Can I get captions burned into my video?</h3>
+<p>Yes, with the Premium plan or as an add-on, in a look and size of your choice.</p>
+
+<h2>Get started</h2>
+<p>Play the <a href="/demo">demo</a>, see the <a href="/languages">full language list</a>, or read about our <a
+href="/locations/dallas">Dallas office</a>.</p>
+<p>For human review of the work, see the <a href="/human-review">human review page</a>.</p>"""
+    },
 ]
 
 
