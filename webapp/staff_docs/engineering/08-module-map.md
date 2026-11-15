@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12347 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12348 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
@@ -35,6 +35,7 @@ docstring instead, then run the script.
 | `diagnostics.py` | 174 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 105 | The routes behind diagnostics and the engineering guide |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
+| `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `engagement.py` | 248 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
 | `funnel_audit.py` | 414 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |

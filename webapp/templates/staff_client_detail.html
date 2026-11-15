@@ -60,7 +60,12 @@
           <li><i class="tone-green"></i><span><b>Account created</b><small>{{ client['created_at']|int|timestamp_to_str if client['created_at'] else '-' }}</small></span></li>
         </ol>
       </section>
+      <section class="crm-card">
+        <header><h2>Emails: did they open them?</h2></header>
+        <div data-email-activity="{{ client['id'] }}"><p class="muted">Loading...</p></div>
+      </section>
     </div>
+    <script src="/static/email_activity.js?v=1" defer></script>
     <section class="crm-card cl-recent">
       <header><h2>Recent orders</h2><a class="rp-link" href="/staff/customers/{{ client['id'] }}?tab=orders">View all</a></header>
       {% if orders %}

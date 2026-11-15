@@ -9725,3 +9725,14 @@ html[data-theme="dark"] .kp-ring.is-spinning, html[data-theme="dark"] .wizard-up
 .fa-snap-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 6px 0 0; }
 .fa-snap-facts dt { color: var(--muted); }
 .fa-snap-facts dd { margin: 0; }
+
+/* Staff: email activity (did they open our emails) */
+.ea-last { margin: 0 0 8px; }
+.ea-table td { vertical-align: top; }
+.ea-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; border: 1px solid var(--border-subtle); }
+.ea-good { color: #2e7d4f; border-color: #2e7d4f; }
+.ea-wait { color: #9a6b00; border-color: #d99a14; }
+.ea-bad { color: #c0392b; border-color: #c0392b; }
+.ea-note { font-size: 0.76rem; margin: 8px 0 0; }
+.fa-emails { margin-top: 8px; }
+.fa-emails summary { cursor: pointer; color: var(--accent, #1f6feb); font-size: 0.82rem; }

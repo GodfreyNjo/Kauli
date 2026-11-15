@@ -66,6 +66,7 @@
               <small>Placed {{ o.placed }}{% if o.error %} &middot; Error: {{ o.error }}{% endif %}</small></div>
             {% endfor %}
             <dl class="fa-snap-facts">{% for x in sn.facts %}<dt>{{ x.k }}</dt><dd>{{ x.v }}</dd>{% endfor %}</dl>
+            <details class="fa-emails"><summary>Did they open our emails?</summary><div data-email-activity="{{ d.id }}"></div></details>
           </div></td>
         <td>{{ d.do }}</td>
         <td class="fa-act">

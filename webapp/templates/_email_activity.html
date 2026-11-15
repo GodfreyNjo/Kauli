@@ -1,0 +1,26 @@
+{#- Staff: the email-activity card for one customer (see webapp/email_activity.py). Loaded into the page on demand. -#}
+<div class="ea" data-client="{{ client_id }}">
+  <p class="muted ea-last">Last visit to Kauli: <b>{{ last_seen|time_ago if last_seen else 'never signed in' }}</b></p>
+  {% if data is none %}
+  <p class="muted">Email tracking is not available right now: the email provider did not answer. Try again in a minute.</p>
+  {% elif not data.emails %}
+  <p class="muted">No emails to {{ email }} in the last {{ data.days }} days.</p>
+  {% else %}
+  <table class="rp-table ea-table">
+    <thead><tr><th>Email</th><th>Sent</th><th>What happened</th></tr></thead>
+    <tbody>
+      {% for e in data.emails %}
+      <tr>
+        <td>{{ e.subject }}</td>
+        <td class="muted" style="white-space:nowrap;">{{ e.sent|int|timestamp_to_str }}</td>
+        <td><span class="ea-pill ea-{{ e.tone }}">{{ e.status }}</span>
+          {% if e.opens %}<small class="muted">{{ e.opens }} time{{ 's' if e.opens != 1 }}, last {{ e.last_open|int|timestamp_to_str }}</small>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted ea-note">Last {{ data.days }} days. "Opened" means the email's small image was loaded (Gmail and Apple Mail load it through their own
+    proxy), so it was probably read. "Not opened yet" can also mean it was read with images switched off.
+    <a href="#" class="ea-refresh">Check again</a></p>
+  {% endif %}
+</div>

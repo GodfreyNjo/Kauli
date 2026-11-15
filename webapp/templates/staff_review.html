@@ -305,6 +305,12 @@
 {% endif %}
 
 <details class="card message-collapsible" open>
+  <summary><h2 style="display:inline;">Customer: did they get and open our emails?</h2></summary>
+  <div data-email-activity="{{ order['client_id'] }}"><p class="muted">Loading...</p></div>
+</details>
+<script src="/static/email_activity.js?v=1" defer></script>
+
+<details class="card message-collapsible" open>
   <summary><h2 style="display:inline;">Client conversation ({{ client_messages|length }})</h2></summary>
   <p class="muted" style="margin-top:8px;">Visible to the client. Sent as Kauli, not under your name.</p>
   <div class="message-thread">
