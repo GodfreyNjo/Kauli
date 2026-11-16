@@ -11,8 +11,9 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12352 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12353 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
+| `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
@@ -38,7 +39,7 @@ docstring instead, then run the script.
 | `diagnostics_routes.py` | 105 | The routes behind diagnostics and the engineering guide |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
-| `engagement.py` | 248 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
+| `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
 | `funnel_audit.py` | 414 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |
 | `funnel_snapshot.py` | 109 | The detailed snapshot under "What happened" in the sign-up analysis: what one customer who has not paid actually did |
@@ -53,7 +54,7 @@ docstring instead, then run the script.
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_orders.py` | 33 | Old orders that were parked for a staff sign-off nobody asked for |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
-| `lifecycle.py` | 498 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
+| `lifecycle.py` | 507 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
 | `locales.py` | 553 | Translated marketing-landing copy for the localized pages (/es, /zh, /ar ...) |
 | `locations.py` | 57 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
 | `locked_preview.py` | 54 | What an order that is not yet unlocked shows: the whole page, with the words after the first 30 minutes hidden |
@@ -71,6 +72,7 @@ docstring instead, then run the script.
 | `order_ai_assist.py` | 164 | AI summary and Q&A for a client's own delivered order - a real Claude call grounded in that order's own final, human-reviewed transcript text, not a feature "pulled from Transkriptor": Transkriptor's ... |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
 | `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
+| `pay_reminder.py` | 161 | The payment reminder: someone placed an order, did not pay, and was never told it is still waiting |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
 | `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
