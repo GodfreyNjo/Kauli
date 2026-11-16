@@ -3,6 +3,36 @@
 Decisions that a newcomer would otherwise reverse by accident. Each says what was decided, why, and what it costs. Add a new entry when you make a decision that is hard to see from the code.
 Newest first.
 
+## D17. Pages for the United States say only what is true, and never promise compliance (2026-11)
+
+**Decision.** `/us`, the ADA/WCAG guide and the Spanish guide are in US English and US dollars. They say what captions can and cannot do, that Kauli does not certify compliance, that this is not legal advice, and that Kauli does not issue certified or sworn translations. The Dallas office is described as it is. Tests reject wording like "is ADA compliant" or "guarantee".
+**Why.** A compliance claim that turns out wrong is a legal problem for the customer, not just a wording problem. CCPA and other privacy-rights text and support hours are deliberately **not** written until a lawyer and the team supply them.
+**Cost.** The pages are more cautious than a competitor's.
+
+## D16. One background for every signed-in page (2026-11)
+
+**Decision.** `body.staff-ui` (customers and staff) gets the account home's soft blue wash and top-right glow, in light and dark, from one rule at the end of `style.css`. Pages no longer set their own.
+**Why.** The home, order window and order pages each carried a copy, and other pages used a flat colour, so moving between pages changed the look.
+**Cost.** A page with its own solid panel or full-width band can cover the wash; fix that page, not the shared rule.
+
+## D15. Payment opens in the same window, never in a pop-up (2026-11)
+
+**Decision.** When an order is waiting for payment, the progress window goes to the payment page itself (`order_follow.js`), and Paystack brings the person back to the order. A "Continue to payment" button appears only if that is slow.
+**Why.** The pop-up was opened from a timer, not a click, so browsers blocked it and customers were told to open the payment window themselves.
+**Cost.** The progress window is replaced by the payment page instead of staying behind it.
+
+## D14. Hand-typed orders can hide the original text from the customer (2026-11)
+
+**Decision.** For an order where staff typed the source (for example Kikuyu typed in Swahili to help translate), a per-order switch (`hide_source_<order id>`, in `client_view.py`) shows, shares and exports only the final translation.
+**Why.** The Swahili was a working aid, and showing it confused the customer.
+**Cost.** The original is still in the manifest; it is hidden in the customer's view, not deleted.
+
+## D13. Social captions show one word at a time, timed to the speech, and are not posted for the customer (2026-11)
+
+**Decision.** The "oneword" look (`kauli/caption_formats.py`) shows one word at a time with a colour the customer picks, in four sizes. Words never overlap, each lasts at least 140 ms, and a `[bracketed tag]` stays whole. For hand-typed recordings `kauli/word_sync.py` times words to where the voice is. Customers download or share with their device's share sheet; Kauli does not post for them.
+**Why.** This is the look people expect from short video, and even word timing is what makes it readable. Posting directly needs each platform's approval of the app.
+**Cost.** Word timing for typed text is an estimate from the audio, not a recognised transcript.
+
 ## D12. Sign-ins are server-side records, and sensitive actions ask "is it you?" again (2026-11)
 
 **Decision.** Every sign-in is a row in `user_sessions` and every request checks the row has not been revoked. Actions that cannot be undone or that give others access need a recent confirmation (password, or a code emailed to the customer) through the `sudo_mode.required` dependency.

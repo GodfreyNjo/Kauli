@@ -1,171 +1,83 @@
-# Kauli — Kiswahili ↔ English dubbing pipeline
+# Kauli
 
-Audio in → time-aligned transcript, translation, dubbed audio track, SRT/VTT out.
-Built to run on one laptop for zero shillings until a paying client forces otherwise.
+Kauli turns audio and video into transcripts, subtitles, captions, translations and dubbed voices. People upload a recording (or record one in the browser, or paste a video link), choose a service, and pay per audio-minute. It is live at <https://kauli-forgemedia.com>.
 
-## The rule this repo is built around
+- **Instant AI** is processed by machines and is always labelled as AI-generated and not reviewed by a person.
+- **Human review** adds an editor who checks the work against the audio, in the languages that offer it.
+- The first minutes are free, there is no subscription, and prices are shown before anything is charged (US dollars, or shillings for customers in Kenya).
 
-**Spend nothing you don't have to.** Every component has a free local option and a
-paid cloud option. Default to local. Only move a stage to the cloud when you can
-show, on your own audio, that the paid version is better — not because a vendor
-benchmark says so.
+The pipeline began as a Kiswahili ↔ English dubbing tool. It now covers 74 spoken languages for transcription, with translation between most of them.
 
-## Setup (30 minutes, no cloud account needed)
+## What is in it
+
+| For | What it does |
+|---|---|
+| **Customers** (`/account`) | Upload, record, paste a link or import from the cloud; follow the order; read the transcript beside the audio or video; download Word, PDF, TXT, CSV, SRT, VTT, SBV and TTML; download a video with captions burned in, including **social captions** (one big highlighted word at a time, sized for TikTok, Reels and Shorts); notes, billing, API keys. |
+| **Staff** (`/staff`) | Order queue, **Ereri** (the word-synced transcript editor), review and approval, customers and sign-up analysis, lifecycle emails and whether customers open them, pricing and providers, diagnostics, the blog. |
+| **Visitors** | Service, language, region and solution pages (`/transcribe/<language>`, `/regions`, `/solutions/...`), a page for the United States (`/us`), office pages, a blog, a live demo. |
+
+## How it is built
+
+- **Processing pipeline** (`kauli/`): speech recognition, translation, text-to-speech and caption/subtitle formats, each behind a swappable provider with a free local stub.
+- **Website** (`webapp/`): FastAPI, Jinja templates and plain browser scripts on one SQLite database. `webapp/app.py` is the large core; features live in modules that `register()` themselves at the bottom of it.
+- **Payments**: Paystack (cards, M-Pesa, Airtel Money), with bank transfer as a manual option.
+- **Email**: Brevo. **Analytics**: Google Analytics.
+- **Hosting**: one VPS running Docker, behind Cloudflare, with nightly backups to object storage.
+
+`manifest.json` still records every order's work (transcript, translation, edits). Any stage can be re-run against it, and the editor reads and writes it.
+
+## Run it on your machine
 
 ```bash
-git clone <your-repo> kauli && cd kauli
+git clone https://github.com/GodfreyNjo/Kauli.git && cd Kauli
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env        # fill in ANTHROPIC_API_KEY
+pip install -r requirements.txt -r requirements-dev.txt
+cp .env.example .env            # every key is optional; the comments say what each unlocks
+uvicorn webapp.app:app --reload --port 8000
 ```
 
-Check it works with zero models installed:
+Without any keys the stub providers run, so you can walk the whole flow offline. `ffmpeg` is needed for audio and video work.
+
+Check the processing pipeline from the command line:
 
 ```bash
 python -m kauli.cli run /dev/null -o ./output --asr stub --mt stub --tts stub
 python -m kauli.cli report ./output/manifest.json
-python tests/test_pipeline.py
 ```
 
-Then get the real ASR and voice:
+## Before you commit
 
 ```bash
-# ASR: first run downloads the model (~500MB for 'small'), then it's offline forever
-python -c "from faster_whisper import WhisperModel; WhisperModel('small')"
-
-# TTS voice: download one Piper voice into data/voices/
-# https://github.com/rhasspy/piper  → en_GB-alba-medium (.onnx + .onnx.json)
+bash scripts/check.sh          # quality gate, the busiest tests, then the whole suite
+bash scripts/check.sh fast     # skips the whole suite
 ```
 
-Real run:
+- **The quality gate** (`scripts/quality_gate.py`) is a ratchet: new code meets the full standard (120-character lines, short functions, low complexity), and old shortcomings may stay but never grow. `quality-baseline.json` is the record.
+- **GitHub Actions** runs the same gate and the whole test suite on every push and pull request (`.github/workflows`). A failing check must be fixed before deploying.
+- **Tests** (`tests/`, about 125 files) never read your real `.env`; a test that needs a setting sets it itself.
 
-```bash
-python -m kauli.cli run ./data/audio/job001.wav -o ./output/job001 \
-    --asr faster-whisper --mt claude --tts piper
-```
+## Deploying
 
-**Calibrate before your first paid job.** The chars-per-second constants in
-`kauli/timing.py` are guesses. Yours will be different, and a wrong value costs
-you 10–15% of your fit rate:
+Deploys happen only when the owner asks. The server builds its own image from a copy of the repository, sent as a git bundle, after a database backup. The full procedure and the checks to run afterwards are in the engineering guide, [Deploying](webapp/staff_docs/engineering/05-deploying.md). GitHub is updated only when the owner asks for a push.
 
-```bash
-python -m kauli.cli calibrate --tts piper --voice ./data/voices/en_GB-alba-medium.onnx
-```
+## Where to read next
 
-## What each stage costs
+The engineering guide lives in `webapp/staff_docs/engineering/` and is also shown to staff in the app:
 
-| Stage | Free option | Paid option | When to switch |
-|---|---|---|---|
-| ASR | faster-whisper, local | AWS Transcribe ~$0.024/min | Only if local loses on your own test set |
-| Translate | — | Claude Haiku (cents/hour) or AWS Translate ($15/M chars, 2M/mo free for 12mo) | Start paid here — this is where quality lives |
-| TTS → English | Piper, local | Polly / ElevenLabs | When a client rejects the voice |
-| TTS → Swahili | **none good** | Azure `sw-KE-ZuriNeural`, Google Cloud TTS | Required for en→sw. Polly has no Swahili. |
+1. [Start here](webapp/staff_docs/engineering/00-start-here.md)
+2. [Architecture](webapp/staff_docs/engineering/01-architecture.md)
+3. [Coding standards](webapp/staff_docs/engineering/02-coding-standards.md)
+4. [Working on the code](webapp/staff_docs/engineering/03-working-on-the-code.md)
+5. [Diagnostics runbook](webapp/staff_docs/engineering/04-diagnostics-runbook.md)
+6. [Decision log](webapp/staff_docs/engineering/06-decision-log.md): the decisions a newcomer would otherwise reverse by accident
+7. [Module map](webapp/staff_docs/engineering/08-module-map.md): every module in one line, generated from the code
 
-Practical figure: an hour of audio through local ASR + Claude translation + Piper
-costs roughly **one US dollar**, nearly all of it translation. That is your entire
-cost of goods. Everything else is your time.
+`06-platform-roadmap.md` is the early plan for growing from a one-person pipeline to a client-facing platform. Much of it has since been built, so read it as history and for its "build the manual version first" thinking.
 
-## Why sw→en first
+## House rules
 
-The output is English, where free local TTS is genuinely good. English→Swahili
-needs a paid Azure account *and* is the harder direction for timing, because
-Kiswahili renders longer than English and overruns the original timing. Do the
-easy, free, profitable direction first.
-
-## Architecture
-
-```
-audio ──► ASR ──► translate + fit ──► TTS ──► mix ──► deliverables
-            │           │              │        │
-            └───────────┴──────────────┴────────┴──► manifest.json
-                                                      (single source of truth,
-                                                       written after every stage)
-```
-
-`manifest.json` is the whole system's memory. Any stage can be re-run against it.
-The review editor reads and writes it. Don't add a database until this genuinely hurts.
-
-### The part that matters: duration fitting
-
-Translation is not one call. We ask for four candidates at different lengths
-(`literal`, `spoken`, `shorter`, `longer`), estimate how long each will take to
-speak, and pick the one that lands inside 0.90–1.10× the source duration while
-keeping meaning. If nothing fits, the segment is flagged for a human rather than
-silently squashed. Time-stretching is capped at ±8% — beyond that it sounds cheap
-and it's the first thing a client notices.
-
-### The Swahili clock
-
-`saa kumi na moja jioni` is **17:00**, not 11:00. Swahili hours run six hours
-offset. Every literal translator gets this wrong, and in call-centre or health
-content it's a real-world failure, not a style complaint. It's in the translation
-prompt, it's flagged for review, and there's a test that fails if the flagging
-ever stops working.
-
-## Layout
-
-```
-kauli/
-  models.py       Job + Segment. The data model.
-  timing.py       Duration estimation and candidate selection.
-  providers/      asr.py / mt.py / tts.py — swappable, each with a free stub
-  mixer.py        Timeline assembly, time-stretch, normalisation
-  subtitles.py    SRT / WebVTT
-  pipeline.py     Orchestration
-  cli.py          run / calibrate / report
-tests/            Run these before every client delivery
-webapp/           Local demo UI - see below. NOT the real Phase 2/3 platform.
-```
-
-## Local demo UI (webapp/)
-
-A clickable prototype on top of the pipeline above - client upload, staff
-review/correction (in **Ereri**, the word-synced transcript editor - see
-below), approve, client download. Built to *experience* the flow and demo
-it to early pilot clients, not to onboard real ones:
-
-- Real auth (Supabase email/password) - see webapp/supabase_auth.py
-- SQLite, single machine, not deployed anywhere
-- One "staff" role covers contractor + QA + admin (per the roadmap: that's
-  correct until there's a second person to actually split it across)
-
-### Ereri (webapp/templates/editor.html + static/editor.js)
-
-The transcript correction workspace: audio player, word-level cells tied to
-real timestamps, click-to-seek. Two-step workflow - correct the Swahili ASR
-source first (real per-word timing), then the English translation (approximate
-timing, optionally re-translated from your corrected source). Sound-tag gap
-cells at real silence intervals, cell merging (ctrl+m), speaker-ID macros
-(ctrl+1..0), paragraph breaks (ctrl+enter), prose preview (ctrl+p). See the
-in-app Shortcuts tab for the full list.
-
-Run it:
-```bash
-uvicorn webapp.app:app --reload --port 8000
-```
-Then open http://localhost:8000 and log in as either:
-- `client_demo@example.com` / `demo` - upload, track status, download
-- `staff_demo@forgemedia.example` / `demo` - queue, review flagged segments,
-  edit + re-synthesize, approve for delivery
-
-This is genuinely Phase 2-5 territory from the platform roadmap, built early
-and deliberately scoped down (no real accounts, not deployed, single tenant)
-specifically so it doesn't cost the "premature platform" trap the roadmap
-warns about. Treat it as a demo tool, not a decision that Phase 1 is done.
-
-## Working practice
-
-- `--skip-tts` gives transcript + translation + subtitles only. Many early clients
-  want exactly that and it's your cheapest, fastest product.
-- `kauli report` before opening the editor — it tells you which segments need you
-  and why, so you're not scrubbing through the whole file.
-- Every human edit is training data. Keep every manifest. In a year that archive
-  is worth more than the code.
-- Never commit `.env`, client audio, or output. See `.gitignore`.
-
-## Not built yet
-
-- Review editor (next)
-- Speaker diarization (`pyannote`) — only needed for multi-speaker content
-- en→sw direction — needs an Azure key
-- Voice cloning — needs written consent per speaker before you touch it
+- **Spend nothing you do not have to.** Every provider has a free local option; move a stage to a paid one only when it beats the free one on your own audio.
+- No discounts or percentage coupons: the free minutes are the only free offer.
+- Instant AI is always labelled; emails to customers are signed "Kauli Team".
+- Secrets never go in code, docs, chat or commits. Never commit `.env`, customer audio, `output/` or `marketing/` media.
+- Every human edit is training data. Keep every manifest.

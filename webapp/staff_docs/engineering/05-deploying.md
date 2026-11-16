@@ -11,7 +11,7 @@
 
 ## How a deploy works
 
-The server builds its own image from a copy of the repository. We send it only the new commits, as a git bundle, rather than pushing to a public host.
+The server builds its own image from a copy of the repository. We send it only the new commits, as a git bundle, so a deploy never depends on GitHub being up. GitHub (a public repository) is updated separately, and only when the owner says "push"; its `checks` run (quality gate and the whole test suite) must pass, and a failure there is fixed before the next deploy.
 
 1. Make a bundle of everything since the commit the server is on: `git bundle create k.bundle <server-commit>..HEAD`.
 2. Copy it to the server with the deploy key (the key and the server address are in the team's password manager, never in the repository).
