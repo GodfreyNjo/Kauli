@@ -7046,7 +7046,6 @@ body.client-ui .sidebar-help-btn .help-chev { margin-left: auto; color: #c6d3ea;
 body.client-ui .sidebar.collapsed .help-chev { display: none; }
 body.client-ui .sidebar.collapsed .sidebar-nav a { padding: 12px; }
 body.client-ui .sidebar-collapse-btn { width: 34px; height: 34px; border-radius: 10px; }
-html:not([data-theme="dark"]) body.client-ui { background: #f3f7fd; }
 @media (max-width: 900px) { body.client-ui .sidebar-nav a { padding: 8px; gap: 0; } body.client-ui .sidebar-nav a .nav-badge { position: absolute; top: 2px; right: 2px; min-width: 18px; padding: 0 5px; font-size: 0.68rem; margin: 0; } body.client-ui .sidebar-help-btn .help-chev { display: none; } }
 @media (max-width: 900px) { body.client-ui .sidebar { width: 100%; padding: 6px 10px; } body.client-ui .sidebar-divider { width: 1px; height: 24px; margin: 0 6px; flex: none; } body.client-ui .sidebar-nav a.sidebar-help-btn { margin: 0; padding: 8px; } body.client-ui .sidebar-help-btn .help-q { width: 24px; height: 24px; font-size: 0.85rem; } }
 
@@ -8103,10 +8102,7 @@ input[aria-invalid="true"] { border-color: var(--err, #d92d20); }
    The four action cards (.hm-card) and the four status tiles (.hm-stat). Everything is prefixed hm- so no other
    page is touched. The pictures are inline SVG in templates/_home_art.html.
    ========================================================================== */
-body:has(.hm-page) { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%, #f6f9ff 100%) fixed; }
 .hm-page { position: relative; isolation: isolate; }
-.hm-page::before { content: ""; position: absolute; z-index: -1; top: -90px; right: -6%; width: 62%; height: 420px; pointer-events: none;
-  background: radial-gradient(60% 70% at 70% 30%, rgba(120, 170, 255, .28), rgba(120, 170, 255, 0) 70%); filter: blur(6px); border-radius: 50%; }
 
 .hm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 10px 0 26px; }
 .hm-head h1 { margin: 0; font-size: clamp(2rem, 3.2vw, 2.9rem); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: var(--navy, #0b2a55); }
@@ -8162,8 +8158,6 @@ body:has(.hm-page) { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%
 }
 @media (prefers-reduced-motion: reduce) { .hm-card, .hm-stat, .hm-card .go { transition: none; } }
 
-html[data-theme="dark"] body:has(.hm-page) { background: linear-gradient(180deg, #0b1424 0%, #0d1830 100%) fixed; }
-html[data-theme="dark"] .hm-page::before { background: radial-gradient(60% 70% at 70% 30%, rgba(60, 120, 255, .22), rgba(60, 120, 255, 0) 70%); }
 html[data-theme="dark"] .hm-head h1, html[data-theme="dark"] .hm-card, html[data-theme="dark"] .hm-stat { color: #eaf1ff; }
 html[data-theme="dark"] .hm-card { background: #14213a; border-color: #243556; box-shadow: 0 22px 40px -28px rgba(0, 0, 0, .7); }
 html[data-theme="dark"] .hm-card.primary { color: #fff; border-color: transparent; background: linear-gradient(145deg, #2a86f4 0%, #0b5ad8 100%); }
@@ -8183,7 +8177,6 @@ html[data-theme="dark"] .hm-free { background: #14213a; border-color: #243556; c
    the delivery speed and the service, an order-summary panel, and one bar at the bottom. It only restyles; the
    form fields, ids and the wizard script are unchanged.
    ========================================================================== */
-body:has(.wizard-card) { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 40%, #f6f9ff 100%) fixed; }
 .wizard-card.ds-card { position: relative; overflow: hidden; border-radius: 28px; padding: 26px 28px 0; border-color: rgba(190, 208, 238, .65);
   background: linear-gradient(180deg, #fff 0%, #f8fbff 100%); box-shadow: 0 30px 60px -40px rgba(20, 60, 140, .45); }
 
@@ -8319,7 +8312,6 @@ body:has(.wizard-card) { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff
   .mk-free-banner { font-size: .8rem; padding: 7px 14px; }
 }
 
-html[data-theme="dark"] body:has(.wizard-card) { background: linear-gradient(180deg, #0b1424 0%, #0d1830 100%) fixed; }
 html[data-theme="dark"] .wizard-card.ds-card { background: linear-gradient(180deg, #111d33, #0f1a2e); border-color: #243556; }
 html[data-theme="dark"] .mk-title .wizard-title, html[data-theme="dark"] .wizard-pane-title, html[data-theme="dark"] .src-card h3, html[data-theme="dark"] .mk-sub,
 html[data-theme="dark"] .tiers legend, html[data-theme="dark"] .tiers .tier-option strong, html[data-theme="dark"] .mk-limits b, html[data-theme="dark"] #tier-fieldset .tier-price,
@@ -8389,7 +8381,6 @@ html[data-theme="dark"] .hm-page .ns-card .ns-text { color: #a9bbdc; }
    with shortcut cards (Summary, Notes, Ask AI), a cleaner transcript, and the files as cards. Restyle only; the
    transcript and player scripts are untouched.
    ========================================================================== */
-body:has(.order-workspace-grid), body:has(#order-files) { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 40%, #f6f9ff 100%) fixed; }
 
 .od-head { align-items: center; margin-bottom: 18px; }
 .od-head .breadcrumb { font-weight: 600; font-size: .95rem; }
@@ -8463,7 +8454,6 @@ body:has(.order-workspace-grid), body:has(#order-files) { background: linear-gra
 @media (max-width: 860px) { .mk-quick { grid-template-columns: repeat(3, minmax(0, 1fr)); } .mk-q { min-height: 108px; padding: 12px; } .mk-q::after { display: none; } }
 @media (max-width: 520px) { .mk-quick { grid-template-columns: 1fr; } .od-state { width: 100%; } .od-dl { margin-left: auto; } }
 
-html[data-theme="dark"] body:has(.order-workspace-grid), html[data-theme="dark"] body:has(#order-files) { background: linear-gradient(180deg, #0b1424 0%, #0d1830 100%) fixed; }
 html[data-theme="dark"] .card:has(.order-workspace-grid), html[data-theme="dark"] .order-workspace-transcript, html[data-theme="dark"] #order-files.card { background: #111d33; border-color: #243556; }
 html[data-theme="dark"] .od-head h1, html[data-theme="dark"] .order-transcript-header h2, html[data-theme="dark"] .mk-q, html[data-theme="dark"] .order-cc-toggle,
 html[data-theme="dark"] #order-files .downloads .btn { color: #eaf1ff; }
@@ -9756,3 +9746,11 @@ html[data-theme="dark"] .kp-ring.is-spinning, html[data-theme="dark"] .wizard-up
   font-size: 0.82rem; cursor: pointer; color: inherit; }
 .dl-share { background: var(--accent, #1f6feb); border-color: var(--accent, #1f6feb); color: #fff; }
 .dl-site:hover { border-color: var(--accent, #1f6feb); }
+
+/* ---- One background for every signed-in page: the account home's soft blue wash with its glow top right.
+   Customers and staff alike (body.staff-ui); the home, order window and order pages used to set it one by one. ---- */
+html:not([data-theme="dark"]) body.staff-ui { background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%, #f6f9ff 100%) fixed; }
+html[data-theme="dark"] body.staff-ui { background: linear-gradient(180deg, #0b1424 0%, #0d1830 100%) fixed; }
+body.staff-ui::before { content: ""; position: fixed; z-index: -1; top: -90px; right: -6%; width: 62%; height: 420px; pointer-events: none;
+  background: radial-gradient(60% 70% at 70% 30%, rgba(120, 170, 255, .28), rgba(120, 170, 255, 0) 70%); filter: blur(6px); border-radius: 50%; }
+html[data-theme="dark"] body.staff-ui::before { background: radial-gradient(60% 70% at 70% 30%, rgba(60, 120, 255, .22), rgba(60, 120, 255, 0) 70%); }
