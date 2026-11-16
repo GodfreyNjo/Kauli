@@ -2,9 +2,9 @@
  *
  *   kauliFollowOrder({ url, wrap, label, fill, stop })   returns true when it took over (false: go to `url` the ordinary way)
  *
- * The order is read every couple of seconds from /account/orders/<id>/progress. While it waits for payment, the payment page opens in its
- * own small window (or behind a button, if the browser blocks pop-ups); when the payment is through, that window closes itself and this
- * one carries on with the real steps and percentage, then opens the finished order. Nothing here moves money: the payment page does.
+ * The order is read every couple of seconds from /account/orders/<id>/progress. While it waits for payment, the payment page opens
+ * in this same window, by itself (a pop-up would be blocked, because it would not come from a click); Paystack brings the person back to
+ * the order page when they have paid. Nothing here moves money: the payment page does.
  */
 (function () {
   "use strict";
@@ -17,7 +17,7 @@
     var wrap = opts.wrap, label = opts.label, fill = opts.fill;
     var win = wrap.querySelector(".wup-window") || wrap;
     var title = wrap.querySelector("#wup-title"), sub = wrap.querySelector(".wup-sub");
-    var payWin = null, askedToPay = false, paid = false, failures = 0, timer = null, list = null, payBox = null;
+    var askedToPay = false, failures = 0, timer = null, list = null, payBox = null;
     if (opts.stop) opts.stop();                                   // the "setting up" steps that were counting on a timer are done
 
     function finish() { clearTimeout(timer); window.location.replace(orderUrl); }
@@ -41,18 +41,15 @@
       setText(title, heading); setText(sub, line);
     }
 
-    function openPay() {
-      try { payWin = window.open(payUrl, "kauli-pay", "popup=yes,width=520,height=780"); } catch (e) { payWin = null; }
-      return !!payWin;
+    function goToPayment() {                                      // the payment page replaces this window: no pop-up for a browser to block
+      window.location.assign(payUrl);
     }
-    function showPayButton(on) {
-      if (!on) { if (payBox) { payBox.remove(); payBox = null; } return; }
+    function showPayButton() {                                    // only if the jump is slow: the same page, one tap away
       if (payBox) return;
       payBox = document.createElement("div"); payBox.className = "wup-pay";
-      var b = document.createElement("button", { type: "button" }); b.type = "button"; b.textContent = kT("Open the payment window");
-      b.addEventListener("click", function () { if (!openPay()) window.location.assign(payUrl); });
-      var p = document.createElement("p"); p.className = "muted"; p.textContent = kT("Closed it by mistake? Open it again here. This page carries on by itself once you have paid.");
-      payBox.appendChild(b); payBox.appendChild(p); win.appendChild(payBox);
+      var b = document.createElement("button", { type: "button" }); b.type = "button"; b.textContent = kT("Continue to payment");
+      b.addEventListener("click", goToPayment);
+      payBox.appendChild(b); win.appendChild(payBox);
     }
 
     function render(state) {
@@ -60,18 +57,11 @@
       var base = [kT("Upload complete"), kT("Checking your audio"), priceStep].map(function (t) { return { label: t, state: "done" }; });
       if (state.status === "pending_payment") {
         paint(base.concat([{ label: kT("Waiting for your payment"), state: "current" }, { label: kT("Starting your order"), state: "" }]), 75,
-              kT("One payment, then we start"),
-              kT("A payment window opens on top of this one. When you have paid, this window carries on by itself."));
-        if (!askedToPay) { askedToPay = true; if (!openPay()) showPayButton(true); else showPayButton(false); }
-        else if (!payWin || payWin.closed) showPayButton(true);
+              kT("One payment, then we start"), kT("Taking you to the payment page now."));
+        if (!askedToPay) { askedToPay = true; setTimeout(showPayButton, 4000); goToPayment(); }
         return;
       }
-      if (askedToPay && !paid) {                                  // the payment went through: the pop-up has done its job
-        paid = true; showPayButton(false);
-        try { if (payWin && !payWin.closed) payWin.close(); } catch (e) { /* it is the other window's to close */ }
-      }
-      var head = paid ? base.concat([{ label: kT("Payment received"), state: "done" }]) : base;
-      paint(head.concat(state.steps || []), state.pct || 5, kT("Your file is being set up"), "");     // the same words all the way, with no explanation
+      paint(base.concat(state.steps || []), state.pct || 5, kT("Your file is being set up"), "");     // the same words all the way, with no explanation
     }
 
     function tick() {
@@ -95,7 +85,6 @@
         });
     }
 
-    window.addEventListener("message", function (ev) { if (ev.origin === window.location.origin && ev.data && ev.data.kauliPaid) { clearTimeout(timer); tick(); } });
     tick();
     return true;
   };

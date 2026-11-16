@@ -206,20 +206,21 @@ def test_the_service_cards_carry_no_prices_and_the_progress_has_its_own_window(e
     assert '.wup-window' in js and 'progressWrap.hidden = true' in js
 
 
-def test_the_progress_window_follows_the_order_and_pops_the_payment_over_it(env):
+def test_the_progress_window_follows_the_order_and_takes_the_person_to_payment_by_itself(env):
     follow = (STATIC / "order_follow.js").read_text(encoding="utf-8")
-    assert "/progress" in follow and "pending_payment" in follow and '"kauli-pay"' in follow
+    assert "/progress" in follow and "pending_payment" in follow
     assert 'kT("Waiting for your payment")' in follow
-    assert 'kT("Open the payment window")' in follow                    # a button when pop-ups are blocked
-    assert "window.location.replace(orderUrl)" in follow and "payWin.close()" in follow
+    assert "window.location.assign(payUrl)" in follow                   # it goes to the payment page itself
+    assert "window.open" not in follow and "Open the payment window" not in follow    # no pop-up for a browser to block
+    assert 'kT("Continue to payment")' in follow                        # one tap, only if the jump is slow
+    assert "window.location.replace(orderUrl)" in follow
     assert "wrap.hidden" in follow                                      # closing it stops the watching, not the order
     wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
     assert "window.kauliFollowOrder(" in wizard
     assert wizard.index("kauliFollowOrder") < wizard.index("window.location.replace(landedUrl)")
     page = env.client.get("/account").text
-    assert "/static/order_follow.js" in page and "/static/pay_popup.js" in page
-    closer = (STATIC / "pay_popup.js").read_text(encoding="utf-8")
-    assert 'window.name !== "kauli-pay"' in closer and "kauliPaid" in closer and "window.close()" in closer
+    assert "/static/order_follow.js" in page and "pay_popup.js" not in page
+    assert not (STATIC / "pay_popup.js").exists()
     assert "order_follow.js" in js_strings._FILES                       # its words are translated like the rest
 
 
