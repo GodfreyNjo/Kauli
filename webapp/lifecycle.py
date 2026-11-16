@@ -26,7 +26,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from urllib.parse import quote, urlparse
 
-from . import db, mailer, site_analytics
+from . import db, mailer, pay_reminder, site_analytics
 
 router = APIRouter()
 A = None
@@ -47,6 +47,8 @@ AUTOMATIONS = {
     "vip": ("Regulars", "Thanks customers with many orders and tells them what that means.", False),
     "first_upload": ("First-upload reminder",
                      "Emails a free sign-up about 3 days after they joined if they have not uploaded anything.", True),
+    "pay_reminder": ("Payment reminders",
+                     "Emails a customer once, hours after an unpaid order, with a link to finish.", True),
 }
 FIRST_UPLOAD_AFTER_HOURS = 72.0
 AUTOMATED_NOTES = ("Recorded by Kauli", "Podcast episode")       # orders Kauli placed itself, not something a customer is waiting on
@@ -55,6 +57,7 @@ AUTOMATED_NOTES = ("Recorded by Kauli", "Podcast episode")       # orders Kauli 
 def register(app_module) -> None:
     global A
     A = app_module
+    pay_reminder.A = app_module
     app_module.app.include_router(router)
 
 
@@ -398,7 +401,7 @@ def staff_page(request: Request):
     return A.templates.TemplateResponse(request, "staff_lifecycle.html", {
         "user": user, "theme": "dark", "automations": [{"key": k, "title": v[0], "text": v[1], "on": enabled(k)} for k, v in AUTOMATIONS.items()],
         "trustpilot": trustpilot_url(), "trustpilot_default": trustpilot_url() == DEFAULT_TRUSTPILOT, "senders": mailer.SENDERS,
-        "first_upload_due": first_upload_candidates(), "review_due": review_candidates(), "choices": all_review_choices(), "rebook_due": rebook_candidates(), "vip_due": vip_candidates(), "vips": vip_members(),
+        "first_upload_due": first_upload_candidates(), "review_due": review_candidates(), "choices": all_review_choices(), "rebook_due": rebook_candidates(), "vip_due": vip_candidates(), "vips": vip_members(), "pay_due": pay_reminder.candidates(),
         "log": log, "limits": {"after": REVIEW_AFTER_DAYS, "window": REVIEW_WINDOW_DAYS, "repeat": REVIEW_REPEAT_DAYS, "vip_orders": VIP_ORDERS, "vip_days": VIP_WINDOW_DAYS},
         "email_ready": mailer.email_configured(), "notice": request.query_params.get("notice"), "error": request.query_params.get("error")})
 
@@ -440,6 +443,10 @@ def staff_test(request: Request, kind: str = Form("review")):
         free = f"{A.billing.FREE_MINUTES_PER_MONTH:.0f}"
         ok = _email("success", me, "Still thinking it over?", [x.format(free=free) for x in FIRST_UPLOAD_LINES],
                     "Upload your first order for free", f"{_base()}/account", unsubscribe=True)
+    elif kind == "pay_reminder":
+        order = {"id": "sample", "original_filename": sample["filename"], "cost_usd": 4.2}
+        ok = _email("success", me, pay_reminder.SUBJECT, pay_reminder.lines_for(order), "Finish and start my order",
+                    f"{_base()}/account", unsubscribe=True)
     elif kind == "review":
         ok = _email("success", me, "How did we do?", [f"We delivered {sample['filename']} for you a few days ago, and we would love to know how it went.",
                                                      "If you have a minute, an honest review on Trustpilot helps other people decide whether Kauli is right for them, and tells us what to improve."],
@@ -493,6 +500,8 @@ def staff_send_due(request: Request, kind: str = Form("review")):
         n = sum(1 for c in vip_candidates()[:MAX_SENDS_PER_SWEEP] if send_vip(c))
     elif kind == "first_upload":
         n = sum(1 for u in first_upload_candidates()[:MAX_SENDS_PER_SWEEP] if send_first_upload(u))
+    elif kind == "pay_reminder":
+        n = sum(1 for c in pay_reminder.candidates()[:MAX_SENDS_PER_SWEEP] if pay_reminder.send(c))
     else:
         return _back("error", "Unknown message.")
     return _back("notice", f"Sent {n} message(s).")

@@ -69,6 +69,14 @@
     <form method="post" action="/staff/lifecycle/send-due"><input type="hidden" name="kind" value="first_upload"><button type="submit" class="secondary" onclick="return confirm('Send to everyone due now?');">Send to everyone listed now</button></form>{% endif %}
   </section>
 
+  <section class="hub-card" id="lc-pay-reminder">
+    <h2>Payment reminders</h2>
+    <p class="muted">Sent once, 3 or more hours after someone placed an order and did not pay (and once more after 2 days), with a link that goes straight to payment. Only orders up to 5 days old are included, so switching it on never writes about an old order. Internal, test, guest and closed accounts, anyone who unsubscribed, and anyone at the payment page right now are left out. It never offers a discount. Due now: <strong>{{ pay_due|length }}</strong>.</p>
+    {% if pay_due %}<ul class="pod-admin">{% for c in pay_due[:15] %}<li>{{ c['user']['display_name'] or c['user']['email'] }} <span class="muted">&middot; {{ c['order']['original_filename'] }} &middot; ${{ "%.2f"|format(c['order']['cost_usd']) }}</span></li>{% endfor %}</ul>
+    <form method="post" action="/staff/lifecycle/send-due"><input type="hidden" name="kind" value="pay_reminder"><button type="submit" class="secondary" onclick="return confirm('Send to everyone due now?');">Send to everyone listed now</button></form>{% endif %}
+    <form method="post" action="/staff/lifecycle/test"><input type="hidden" name="kind" value="pay_reminder"><button type="submit" class="secondary">Send me a sample</button></form>
+  </section>
+
   <section class="hub-card" id="lc-rebook">
     <h2>Come-back reminders</h2>
     <p class="muted">When a customer's usual time between orders has passed (their own typical gap, between 2 weeks and 3 months, a month for a single order) and nothing is in progress. Due now: <strong>{{ rebook_due|length }}</strong>.</p>

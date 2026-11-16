@@ -133,8 +133,29 @@ def suggestion(c: dict) -> tuple[str, str, str]:
 
 
 # ---------------------------------------------------------------------------------------------------------- the in-app card
+def waiting_to_pay(user_id: str) -> dict | None:
+    """The card for a customer whose newest order is waiting for payment: say so, and go straight to paying."""
+    conn = db.get_conn()
+    try:
+        o = conn.execute("SELECT id, original_filename, cost_usd FROM orders "
+                         "WHERE client_id = ? AND status = 'pending_payment' AND COALESCE(cost_usd, 0) > 0 "
+                         "ORDER BY created_at DESC LIMIT 1", (user_id,)).fetchone()
+    finally:
+        conn.close()
+    if not o:
+        return None
+    name = (o["original_filename"] or "Your recording").strip()
+    name = name if len(name) <= 48 else name[:45] + "..."
+    return {"state": "waiting_to_pay", "title": "Your order is waiting for payment",
+            "text": f"\"{name}\" is uploaded and set up. It starts as soon as you pay ${float(o['cost_usd']):.2f}.",
+            "cta": "Pay now", "url": f"/account/orders/{o['id']}/pay"}
+
+
 def next_step(user_id: str, now: float | None = None) -> dict | None:
     """What this customer could do next, for the card on their home page. None when they are doing fine."""
+    pay = waiting_to_pay(user_id)
+    if pay:
+        return pay
     c = next((x for x in customers(now) if x["id"] == user_id), None)
     if not c or not c["state"]:
         return None
