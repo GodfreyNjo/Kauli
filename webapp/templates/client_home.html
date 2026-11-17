@@ -8,6 +8,7 @@
 {% from "_home_art.html" import art_upload, art_youtube, art_sample, art_tools, art_record, art_meeting, art_cloud, stat_icon %}
 
 <div class="ds-page hm-page">
+  {% if request.query_params.get("deleted") %}<p class="ok" role="status">Order deleted. Its recording and files are no longer in your account.</p>{% endif %}
   {% if next_step and not winback_offer %}
   <div class="ds-card wb-banner ns-card"><div class="ns-body"><strong>{{ next_step.title }}</strong> <span class="ns-text">{{ next_step.text }}</span></div>
     <a class="ds-btn small" href="{{ next_step.url }}">{{ next_step.cta }}</a></div>

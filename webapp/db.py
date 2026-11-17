@@ -3852,10 +3852,12 @@ def claim_meeting(meeting_id: str) -> bool:
     return ok
 
 
-def list_orders_for_client(client_id: str):
+def list_orders_for_client(client_id: str, include_deleted: bool = False):
+    """A customer's orders, newest first. Orders they deleted are left out unless include_deleted (order_delete.py)."""
     conn = get_conn()
+    hide = "" if include_deleted else " AND status != 'deleted'"
     rows = conn.execute(
-        "SELECT * FROM orders WHERE client_id = ? ORDER BY created_at DESC", (client_id,)
+        f"SELECT * FROM orders WHERE client_id = ?{hide} ORDER BY created_at DESC", (client_id,)
     ).fetchall()
     conn.close()
     return rows

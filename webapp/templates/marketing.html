@@ -189,45 +189,36 @@
     </div>
 
     <ul class="hx-strip" aria-label="What you get">
-      <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l9-11h-6.2L13 3Z"/></svg></span>Fast, accurate results</li>
+      <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l9-11h-6.2L13 3Z"/></svg></span>Instant AI, about 90% accurate</li>
       <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>76+ languages</li>
       <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14c2.4 0 4 1.6 4 4"/></svg></span>Speaker identification</li>
       <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 3h6"/></svg></span>Timestamps</li>
-      <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>Human review (optional)</li>
+      <li><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>Human review, up to 99% accurate</li>
     </ul>
 
-    <section class="tk-langs" aria-labelledby="langs-title">
-      <span class="tk-langs-badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>76+ Languages</span>
-      <h2 id="langs-title">Transcribe audio to text <span class="tk-grad">in 76+ languages</span></h2>
-      <p class="tk-langs-sub">From speech to text, everywhere in the world.</p>
-      <div class="tk-marquee" id="lang-marquee" role="group" aria-label="Some of the supported languages">
-        {% for copy in (1, 2) %}
-        <ul class="tk-marquee-track"{% if copy == 2 %} aria-hidden="true"{% endif %}>
-          {% for l in language_marquee %}
-          <li><a href="{{ l.href }}" class="tk-pill{{ ' is-first' if loop.first else '' }}"{% if copy == 2 %} tabindex="-1"{% endif %}>
-            {% if l.flag %}<span class="lang-flag {{ l.flag }}" aria-hidden="true"></span>{% else %}<span class="lang-dot tone-{{ l.tone }}" aria-hidden="true">{{ l.code|upper }}</span>{% endif %}{{ l.name }}</a></li>
-          {% endfor %}
-          <li><a href="/languages" class="tk-pill tk-pill-more"{% if copy == 2 %} tabindex="-1"{% endif %}><span aria-hidden="true">+</span> More</a></li>
-        </ul>
-        {% endfor %}
+    <section class="tk-langs lx" aria-labelledby="langs-title">
+      <div class="lx-row">
+        <h2 id="langs-title" class="lx-line">Transcribe audio to text in {{ language_total }} languages</h2>
+        <a href="/languages" class="lx-flags" aria-label="See all {{ language_total }} languages">
+          {% for l in language_marquee if l.flag %}{% if loop.index <= 8 %}<span class="lang-flag {{ l.flag }}" aria-hidden="true"></span>{% endif %}{% endfor %}
+        </a>
       </div>
-      <ul class="tk-legend tk-feats" aria-label="What is available">
-        <li><span class="tk-fi fi-green"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span>AI transcription</li>
-        <li><span class="tk-fi fi-violet"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c0-4 3.1-6.2 7-6.2s7 2.2 7 6.2"/></svg></span><a href="/human-review">Human review</a></li>
-        <li><span class="tk-fi fi-amber"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span>More languages coming</li>
+      {# Only tools that work today: the meeting apps when the meeting assistant is switched on, the rest as each connection is set up. #}
+      {% set st = integration_state %}
+      {% set works = [] %}
+      {% if meetings_enabled() %}{% set _ = works.extend([("zoom", "Zoom"), ("microsoftteams", "Microsoft Teams"), ("googlemeet", "Google Meet")]) %}{% endif %}
+      {% set _ = works.append(("youtube", "YouTube")) %}
+      {% if st('gdrive') == 'live' %}{% set _ = works.append(("googledrive", "Google Drive")) %}{% endif %}
+      {% if st('dropbox') == 'live' %}{% set _ = works.append(("dropbox", "Dropbox")) %}{% endif %}
+      {% set _ = works.extend([("slack", "Slack"), ("notion", "Notion"), ("zapier", "Zapier")]) %}
+      <p class="lx-works">Works with</p>
+      <ul class="lx-logos" aria-label="Works with">
+        {% for logo, name in works %}<li><img src="/static/integrations/{{ logo }}.svg" alt="{{ name }}" title="{{ name }}" width="36" height="36" loading="lazy"></li>{% endfor %}
       </ul>
-        <button type="button" class="tk-marquee-toggle" id="lang-marquee-toggle" aria-controls="lang-marquee" aria-pressed="false">Pause</button>
-      <script>
-        (function () {
-          var m = document.getElementById("lang-marquee"), b = document.getElementById("lang-marquee-toggle");
-          if (!m || !b) return;
-          b.addEventListener("click", function () {
-            var paused = m.classList.toggle("is-paused");
-            b.setAttribute("aria-pressed", paused ? "true" : "false");
-            b.textContent = paused ? "Play" : "Pause";
-          });
-        })();
-      </script>
+      <ul class="lx-trust" aria-label="Accuracy and security">
+        <li>Encrypted, behind a SOC 2 Type II and ISO 27001 certified security network</li>
+        <li>Never used to train AI</li>
+      </ul>
     </section>
 
     <div class="tk-cards hx-try" id="try-card">
@@ -260,7 +251,7 @@
           </div>
           <p class="tk-try-msg" id="yt-msg" role="status" aria-live="polite"></p>
           <ul class="tk-chips" aria-label="Accepted formats"><li>MP4</li><li>MP3</li><li>WAV</li><li>M4A</li><li>MOV</li><li>OPUS</li><li>OGG</li><li>AAC</li></ul>
-          <p class="tk-try-fine">YouTube links need a free account. Your file is used only to make this transcript, and you see it inside your account. <a href="/login?mode=signup" data-cta="hero-upload">Create a free account</a>.</p>
+          <p class="tk-try-fine">YouTube links need a free account. Your file is used only to make this transcript, travels encrypted and is never used to train AI. <a href="/login?mode=signup" data-cta="hero-upload">Create a free account</a>.</p>
         </div>
         {% set hd = hero_demo() %}
         <div class="hx-subs">
@@ -312,12 +303,14 @@
             var fd = new FormData(); fd.append("audio", f); fd.append("source_lang", lang.value);
             var xhr = new XMLHttpRequest(); xhr.open("POST", "/try/start");
             go.disabled = true; prog.hidden = false; msg.textContent = "Uploading...";
-            xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; } };
+            xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; if (p >= 100) busy(); } };
+            xhr.upload.onload = busy;         // sent: the spinner and "Processing" until the transcript is set up
+            function busy() { prog.hidden = true; msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
             xhr.onload = function () {
               var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
               if (xhr.status === 200 && d.redirect) {
                 if (window.kauliTrack) kauliTrack("upload_complete", { source: "file", where: "home", trimmed: !!d.trimmed });
-                msg.textContent = "Starting your transcript..."; window.location.href = d.redirect; return;
+                msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; return;
               }
               if (window.kauliTrack) kauliTrack("upload_error", { source: "file", where: "home", status: xhr.status });
               prog.hidden = true; go.disabled = false;
@@ -450,7 +443,7 @@
       <div class="why-grid">
         <div class="why-card">
           <span class="why-ic w-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.6"/><path d="M3.5 20c0-3.6 3-6 6.5-6 1.2 0 2.3.3 3.2.8"/><circle cx="17.5" cy="17" r="4" fill="currentColor" stroke="none"/><path d="m15.6 17 1.3 1.3 2.2-2.4" stroke="#fff"/></svg></span>
-          <h3>Human review when you need it</h3><p>A real editor checks before delivery.</p></div>
+          <h3>Up to 99% accurate with human review</h3><p>An editor checks it against your audio before delivery.</p></div>
         <div class="why-card">
           <span class="why-ic w-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2 9 6.4 0 2-1.9 3.2-4.7 3.2-2.3 0-4-.8-4.9-2.3"/></svg></span>
           <h3>Transparent pricing</h3><p>Per-minute rates, shown upfront.</p></div>
@@ -459,7 +452,7 @@
           <h3>Consent-based voice cloning</h3><p>A voice is cloned only with the speaker's consent.</p></div>
         <div class="why-card">
           <span class="why-ic w-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg></span>
-          <h3>Human review in selected languages</h3><p>Real editors. <a href="/human-review">See the languages</a>.</p></div>
+          <h3>Your files stay yours</h3><p>Never used to train AI. Delete any order and its files whenever you want. <a href="/privacy">Privacy</a>.</p></div>
       </div>
     </div>
   </section>
@@ -693,7 +686,7 @@
         
         <div class="faq-ask">
           <span class="faq-ask-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg></span>
-          <div><strong>Still have a question?</strong><p>Our team replies within one business day.</p></div>
+          <div><strong>Still have a question?</strong><p>24-hour support. Reply to any email from us, or write to us.</p></div>
           <div class="faq-ask-btns"><a href="/demo" class="btn cta-olive" data-cta="faq-talk">Talk to us</a><a href="mailto:{{ email }}" class="btn secondary">Email us</a></div>
         </div>
       </div>

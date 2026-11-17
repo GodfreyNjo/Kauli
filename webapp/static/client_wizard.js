@@ -1029,10 +1029,21 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         .catch(() => {});
     }
 
+    const DIRECT_MAX_BYTES = 95 * 1024 * 1024;
     function finalizeOrder(formData, first, auto) {
       startFinalizeSteps(first || kT("Upload complete"), auto !== false);
       const xhr = new XMLHttpRequest();
       xhr.open("POST", form.action, true);
+      const sending = formData.get && formData.get("audio");
+      if (sending && sending.size) {                         // the file itself goes with the order: show it going up, then "Processing"
+        xhr.upload.addEventListener("progress", function (ev) {
+          if (!ev.lengthComputable) return;
+          const pct = Math.round((ev.loaded / ev.total) * 100);
+          progressFill.style.width = pct + "%";
+          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading… {pct}%", { pct: pct });
+          kpUp({ pct: pct });
+        });
+      }
       xhr.setRequestHeader("X-Kauli-Intake", "1");              // set up in the background, if the server can (it says so with a 202)
       xhr.onload = function () {
         if (xhr.status === 202) {
@@ -1102,6 +1113,9 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         }
         if (presignXhr.status !== 200 || !data || !data.put_url) {
           uploadTransferActive = false;
+          // The storage link could not be made (a hiccup there, not a problem with the file): a file under the network's
+          // 100 MB limit goes straight to us instead, so the order still goes through. A refused file type (400) does not.
+          if (presignXhr.status !== 400 && file.size <= DIRECT_MAX_BYTES) { formData.set("audio", file, file.name); finalizeOrder(formData, kT("Uploading your file"), true); return; }
           failUpload((data && data.error) || "Couldn't prepare the upload - please try again.");
           return;
         }
@@ -1112,7 +1126,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           if (!ev.lengthComputable) return;
           const pct = Math.round((ev.loaded / ev.total) * 100);
           progressFill.style.width = pct + "%";
-          progressLabel.textContent = kT("Uploading… {pct}%", { pct: pct });
+          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading… {pct}%", { pct: pct });
           kpUp({ pct: pct });
         });
         putXhr.onload = function () {
@@ -1194,18 +1208,23 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           const px = await send("POST", "/account/orders/presign-upload", pre);
           let data = null;
           try { data = JSON.parse(px.responseText); } catch (err) { data = null; }
-          if (px.status !== 200 || !data || !data.put_url) throw new Error((data && data.error) || "Could not prepare the upload.");
-          uploadTransferActive = true;
-          const put = await send("PUT", data.put_url, f, (pct) => { setRow("Uploading " + pct + "%", "busy"); bar(i, pct); },
-                                 { "Content-Type": f.type || "application/octet-stream" });
-          uploadTransferActive = false;
-          if (put.status < 200 || put.status >= 300) throw new Error("The upload did not finish.");
-          setRow(finalStepLabel(), "busy");
+          // No storage link (a hiccup there): a file under the 100 MB network limit goes straight to us with the order instead.
+          const direct = px.status !== 200 || !data || !data.put_url;
+          if (direct && (px.status === 400 || f.size > DIRECT_MAX_BYTES)) throw new Error((data && data.error) || "Could not prepare the upload.");
+          if (!direct) {
+            uploadTransferActive = true;
+            const put = await send("PUT", data.put_url, f, (pct) => { setRow("Uploading " + pct + "%", "busy"); bar(i, pct); },
+                                   { "Content-Type": f.type || "application/octet-stream" });
+            uploadTransferActive = false;
+            if (put.status < 200 || put.status >= 300) throw new Error("The upload did not finish.");
+          }
+          setRow(direct ? "Uploading" : finalStepLabel(), "busy");
           const fd = new FormData(form);
           fd.delete("audio");
-          fd.set("upload_key", data.upload_key);
+          if (direct) fd.set("audio", f, f.name); else fd.set("upload_key", data.upload_key);
           fd.set("idempotency_key", window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + i);
-          const res = await send("POST", form.action, fd);
+          const res = await send("POST", form.action, fd, direct ? (pct) => {
+            setRow(pct >= 100 ? kT("Processing your file") : "Uploading " + pct + "%", "busy"); bar(i, pct); } : undefined);
           const landed = res.responseURL || "";
           if (landed && landed !== form.action && /\/account\/orders\/[^/?#]+/.test(landed)) {
             okCount += 1; lastUrl = landed; setRow("Submitted", "ok");

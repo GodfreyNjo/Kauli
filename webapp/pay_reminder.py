@@ -121,9 +121,10 @@ def compose(u, order: dict, base: str) -> tuple[str, str, str]:
     team = A.TEAM_NAME if A else "Kauli Team"
     text = f"Hi {_name(u)},\n\n" + "\n\n".join(lines) + f"\n\n{link}\n\n{team}\n\nNo more of these emails: {unsub}"
     inner = (f'<p style="margin:0 0 14px;">Hi {html.escape(_name(u))},</p>'
-             + "".join(f'<p style="margin:0 0 14px;">{html.escape(x)}</p>' for x in lines)
-             + f'<p style="margin:0;">{team}</p>')
-    page = mailer.wrap_email_html(inner, cta_text="Finish and start my order", cta_url=link,
+             + "".join(f'<p style="margin:0 0 14px;">{html.escape(x)}</p>' for x in lines))
+    page = mailer.wrap_email_html(inner, title="Your order is waiting", cta_text="Finish and start my order",
+                                  signoff=team,
+                                  cta_url=link,
                                   footer_note=f'<a href="{unsub}">Stop these emails</a>', base_url=base)
     return SUBJECT, text, page
 

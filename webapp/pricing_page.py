@@ -26,6 +26,12 @@ def faq(free_minutes: int) -> list[tuple[str, str]]:
         ("When do I see the price?",
          "Before you pay. Your order shows the exact price for your file, language and service, and nothing is "
          "charged until you confirm."),
+        ("How accurate is it?",
+         "Instant AI is about 90% accurate on clear audio and is not reviewed by a person. Human review adds an "
+         "editor who checks it against the audio, for up to 99% accuracy."),
+        ("What if I am not happy with an order?",
+         "If an order did not meet what was promised, tell us and we make it right: a redo, a credit toward your "
+         "next order, or a refund, decided case by case."),
         ("How do I pay?",
          "By card through Paystack. In Kenya you can also pay in shillings with M-Pesa. If you need an invoice or "
          "volume pricing, talk to us."),

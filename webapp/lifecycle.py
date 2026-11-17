@@ -124,7 +124,7 @@ def _email(purpose: str, u, subject: str, lines: list[str], cta: str, link: str,
         text += f"\n\nNo more of these emails: {unsub}"
         footer = f'<a href="{unsub}">Stop these emails</a>'
     try:
-        ok, _detail = mailer.send_as(purpose, u["email"], subject, mailer.wrap_email_html(inner, cta_text=cta, cta_url=link, footer_note=footer, base_url=base), text, tags=[f"lifecycle-{purpose}"])
+        ok, _detail = mailer.send_as(purpose, u["email"], subject, mailer.wrap_email_html(inner, title=subject, cta_text=cta, cta_url=link, footer_note=footer, base_url=base), text, tags=[f"lifecycle-{purpose}"])
         return bool(ok)
     except Exception:  # noqa: BLE001 - a message must never break whatever triggered it
         return False
@@ -346,7 +346,8 @@ def send_first_upload(u, base_url: str = "") -> bool:
              f'<p style="margin:0 0 14px;">{html.escape(lines[0])}</p>'
              f'<p style="margin:0 0 14px;">{html.escape(lines[1]).replace("just reply", "just " + reply)}</p>'
              f'<p style="margin:0;">Talk soon,<br>{A.TEAM_NAME}</p>')
-    page = mailer.wrap_email_html(inner, cta_text="Upload your first order for free", cta_url=f"{base}/account",
+    page = mailer.wrap_email_html(inner, title="Your free minutes are waiting", cta_text="Upload your first file free",
+                                  cta_url=f"{base}/account",
                                   footer_note=f'<a href="{unsub}">Stop these emails</a>', base_url=base)
     subject = "Still thinking it over?"
     message_id = db.queue_onboarding_message(u["id"], "inactivity_nudge", subject, text)

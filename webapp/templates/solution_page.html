@@ -221,10 +221,12 @@
           var fd = new FormData(); fd.append("audio", f); fd.append("source_lang", lang.value);
           var xhr = new XMLHttpRequest(); xhr.open("POST", "/try/start");
           go.disabled = true; prog.hidden = false; msg.textContent = "Uploading...";
-          xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; } };
+          xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; if (p >= 100) busy(); } };
+          xhr.upload.onload = busy;         // sent: the spinner and "Processing" until the transcript is set up
+          function busy() { prog.hidden = true; msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
           xhr.onload = function () {
             var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-            if (xhr.status === 200 && d.redirect) { msg.textContent = "Starting your transcript..."; window.location.href = d.redirect; return; }
+            if (xhr.status === 200 && d.redirect) { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; return; }
             prog.hidden = true; go.disabled = false;
             msg.innerHTML = ""; msg.appendChild(document.createTextNode((d.error || "Something went wrong. Please try again.") + " "));
             if (d.signup) { var a = document.createElement("a"); a.href = d.signup; a.textContent = "Create a free account"; msg.appendChild(a); }

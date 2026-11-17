@@ -10,13 +10,13 @@
       <article class="pt-card">
         <h3>Instant AI</h3>
         <p class="pt-price"><span>from</span> <b>${{ price_card['transcribe']['ai']|rate }}</b><span>/ audio-minute</span></p>
-        <p class="pt-line">First {{ free_minutes|int }} minutes free every month. Ready in minutes.</p>
+        <p class="pt-line">About 90% accurate on clear audio. First {{ free_minutes|int }} minutes free every month.</p>
         <a href="/#try-card" data-upload-cta class="btn cta-olive" data-cta="pricing-ai">Upload a file, free</a>
       </article>
       <article class="pt-card featured">
         <h3>Human-reviewed</h3>
         <p class="pt-price"><b>${{ '%.2f'|format(price_card['transcribe']['human']) }}</b><span>/ audio-minute</span></p>
-        <p class="pt-line">An editor checks it against your audio, in <a href="/human-review">selected languages</a>.</p>
+        <p class="pt-line">Up to 99% accurate: an editor checks it against your audio, in <a href="/human-review">selected languages</a>.</p>
         <a href="/login?mode=signup" class="btn secondary" data-cta="pricing-human">Order human review</a>
       </article>
       <article class="pt-card">

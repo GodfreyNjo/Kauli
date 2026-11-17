@@ -72,7 +72,8 @@ def notify_client_order_ready(order, base_url: str | None = None) -> None:
     link = f"{link_base}/account/orders/{order['id']}" if link_base else None
     name = (client["display_name"] or client["email"].split("@")[0]).strip()
     subject, body, inner = order_emails.ready(order, name, link)       # what is ready, the facts, one button
-    html = mailer.wrap_email_html(inner, cta_text=order_emails.button(order) if link else None,
+    html = mailer.wrap_email_html(inner, title=order_emails.title(order), image=order_emails.ART, signoff=order_emails.SIGNOFF,
+                                  cta_text=order_emails.button(order) if link else None,
                                   cta_url=link, base_url=link_base)
     mailer.send_as("orders", client["email"], subject, html, body)
     db.create_notification(client["id"], "order_ready", f"{order['original_filename']} is ready",

@@ -80,8 +80,19 @@ def ready(order, name: str, link: str | None) -> tuple[str, str, str]:
                 if table else "")
              + "".join(f'<p style="margin:0 0 14px;">{html.escape(x)}</p>' for x in lines[1:])
              + ("" if link else '<p style="margin:0 0 14px;">Sign in to your Kauli account to open it.</p>')
-             + f'<p style="margin:0;">Talk soon,<br>{TEAM}</p>')
+             )
     return subject, text, inner
+
+
+ART = ("/static/email/ready.png", "A recording turned into a finished transcript")
+
+
+SIGNOFF = f"Talk soon,<br>{TEAM}"          # under the button, the way the leading services lay it out
+
+
+def title(order) -> str:
+    noun = WHAT.get(_get(order, "service_level"), ("order",))[0]
+    return f"Your {noun} is ready!"
 
 
 def button(order) -> str:

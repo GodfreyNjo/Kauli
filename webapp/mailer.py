@@ -36,11 +36,15 @@ import httpx
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 BRAND_ACCENT = "#0878c8"   # the logo blue (style.css's --brand-blue)
-BRAND_INK = "#0f1b2d"
+BRAND_INK = "#1b2b45"        # the site's --ink
 BRAND_MUTED = "#5b6576"     # 5.9:1 on the page background
 BRAND_PAGE_BG = "#f3f6fa"
 BRAND_CARD_BG = "#ffffff"
 BRAND_BORDER = "#e1e7ef"
+HERO_BG = "#e4edfb"          # the site's --accent-soft, behind an email's headline
+FOOTER_BG = "#082848"        # the site's navy
+BRAND_DEEP = "#0858a8"       # --accent-text: the headline blue (AA on the soft banner)
+BRAND_ORANGE = "#f47a0a"     # the logo orange: a thin line on the footer band
 
 
 # Who an email comes from, by what it is about. It is the same real sending address every time (only the name beside it changes), so a customer's
@@ -94,52 +98,91 @@ def preview_text(body_html: str, limit: int = 110) -> str:
     return text[:limit].rsplit(" ", 1)[0] if len(text) > limit else text
 
 
-def _button(text: str, url: str) -> str:
+def _button(text: str, url: str, center: bool) -> str:
+    align = ' align="center"' if center else ""
+    side = "auto" if center else "0"
     return f"""
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 6px;">
+        <table role="presentation" cellpadding="0" cellspacing="0"{align} style="margin:26px {side} 6px;">
           <tr><td style="border-radius:10px; background:{BRAND_ACCENT};">
-            <a href="{url}" style="display:inline-block; padding:14px 26px; font-size:15px; line-height:1.2;
+            <a href="{url}" style="display:inline-block; padding:15px 30px; font-size:16px; line-height:1.2;
                font-weight:700; color:#ffffff; text-decoration:none; border-radius:10px;">{text}</a>
           </td></tr>
         </table>"""
 
 
-def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | None = None,
-                    footer_note: str | None = None, base_url: str = "", preheader: str = "") -> str:
-    """The shared envelope every Kauli email renders inside: the logo, a white card, one button, and a footer with how
-    to reach us, both office addresses and the Help, Terms and Privacy links. The inbox preview line is the email's
-    first real sentence unless a preheader is given. All styles inline, because most email clients strip <style>.
+def _hero(title: str) -> str:
+    return (f'<div style="background:{HERO_BG}; padding:34px 24px; text-align:center;">'
+            f'<h1 style="margin:0; font-size:28px; line-height:1.25; font-weight:800; color:{BRAND_DEEP};">'
+            f'{html_lib.escape(title)}</h1></div>')
 
-    body_html is the email's own content, already-formed HTML; this wraps it and never rewrites it."""
+
+def _art(image: tuple[str, str] | None, site: str) -> str:
+    if not image:
+        return ""
+    src, alt = image
+    src = src if src.startswith("http") else f"{site}{src}"
+    return (f'<div style="padding:4px 22px 26px; text-align:center;">'
+            f'<img src="{src}" width="556" alt="{html_lib.escape(alt)}" '
+            f'style="display:block; width:100%; max-width:556px; height:auto; margin:0 auto; border:0;"></div>')
+
+
+def _footer(site: str) -> str:
+    """The dark band under every email: the white logo, how to reach us, both offices, Help, Terms and Privacy."""
+    soft = "color:#b8c4d8; text-decoration:underline;"
+    logo = (f'<img src="{site}/static/kauli-logo-nav-light.png" width="148" height="40" alt="Kauli" '
+            f'style="display:block; margin:0 auto; border:0; height:40px; width:148px; color:#ffffff; '
+            f'font-weight:800;">')
+    band = (f"background:{FOOTER_BG}; border-top:4px solid {BRAND_ORANGE}; border-radius:14px; padding:28px 22px; "
+            f"text-align:center; font-size:12px; line-height:1.6; color:#b8c4d8;")
+    return (f'<td style="{band}">'
+            f'<a href="{site}/" style="text-decoration:none;">{logo}</a>'
+            f'<p style="margin:14px 0 0; font-size:14px;"><a href="mailto:{CONTACT}" style="color:#ffb36b; '
+            f'text-decoration:underline;">{CONTACT}</a></p>'
+            f'<p style="margin:10px 0 0;">{POSTAL}</p>'
+            f'<p style="margin:10px 0 0;"><a href="{site}/help" style="{soft}">Help</a> &middot; '
+            f'<a href="{site}/terms" style="{soft}">Terms</a> &middot; '
+            f'<a href="{site}/privacy" style="{soft}">Privacy</a></p></td>')
+
+
+def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | None = None,
+                    footer_note: str | None = None, base_url: str = "",
+                    title: str = "", image: tuple[str, str] | None = None, signoff: str = "") -> str:
+    """The shared envelope every Kauli email renders inside, in the style the leading services use: the logo centred
+    at the top, a white card that can open with a light-blue banner and a big headline (title), the message, one large
+    button, an optional illustration (image: path or URL, alt text), and a dark footer band with the white logo, how to
+    reach us, both offices and the Help, Terms and Privacy links. footer_note (an unsubscribe link) sits under the band.
+    The inbox preview line is the message's first real sentence. All styles are inline,
+    because most email clients strip <style>. body_html is already-formed HTML; this wraps it and never rewrites it."""
     site = _site(base_url)
-    cta_html = _button(cta_text, cta_url) if cta_text and cta_url else ""
-    footer_extra = f'<p style="margin:8px 0 0;">{footer_note}</p>' if footer_note else ""
-    hidden = html_lib.escape(preheader or preview_text(body_html))
-    link = f"color:{BRAND_MUTED}; text-decoration:underline;"
+    cta_html = _button(cta_text, cta_url, center=bool(title)) if cta_text and cta_url else ""
+    note = (f'<tr><td style="padding:14px 8px 0; text-align:center; font-size:12px; line-height:1.6; '
+            f'color:{BRAND_MUTED};">{footer_note}</td></tr>') if footer_note else ""
+    hidden = html_lib.escape(preview_text(body_html))
     hide = "display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;"
     font = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"
-    logo = (f'<img src="{site}/static/kauli-logo-nav-sm.png" width="111" height="30" alt="Kauli" style="display:block; '
-            f'border:0; height:30px; width:111px; font-size:20px; font-weight:800; color:{BRAND_INK};">')
-    card = f"background:{BRAND_CARD_BG}; border:1px solid {BRAND_BORDER}; border-radius:14px; padding:30px 26px;"
-    mail = f'<a href="mailto:{CONTACT}" style="{link}">{CONTACT}</a>'
+    logo = (f'<img src="{site}/static/kauli-logo-nav.png" width="200" height="54" alt="Kauli" style="display:block; '
+            f'margin:0 auto; border:0; height:54px; width:200px; font-size:26px; font-weight:800; color:{BRAND_INK};">')
+    card = (f"background:{BRAND_CARD_BG}; border:1px solid {BRAND_BORDER}; border-radius:14px; overflow:hidden; "
+            f"padding:0;")
+    home = f'<a href="{site}/" style="text-decoration:none;">{logo}</a>'
     return f"""<!--[if mso]><style>table {{ border-collapse: collapse; }}</style><![endif]-->
 <div style="{hide}">{hidden}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <div style="background:{BRAND_PAGE_BG}; padding:28px 12px; font-family:{font};">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto;">
-    <tr><td style="padding:0 4px 18px;"><a href="{site}/" style="text-decoration:none;">{logo}</a></td></tr>
+    <tr><td style="padding:4px 4px 22px; text-align:center;">{home}</td></tr>
     <tr><td style="{card}">
-      <div style="font-size:15px; line-height:1.6; color:{BRAND_INK};">
+      {_hero(title) if title else ""}
+      <div style="padding:28px 26px 8px; font-size:15px; line-height:1.6; color:{BRAND_INK};">
         {body_html}
+        {cta_html}
+        {f'<p style="margin:22px 0 0;">{signoff}</p>' if signoff else ""}
       </div>
-      {cta_html}
+      {_art(image, site)}
+      <div style="height:18px; line-height:18px; font-size:0;">&nbsp;</div>
     </td></tr>
-    <tr><td style="padding:18px 6px 0; font-size:12px; color:{BRAND_MUTED}; line-height:1.6;">
-      <p style="margin:0;">Questions? Reply to this email or write to {mail}.</p>
-      {footer_extra}
-      <p style="margin:8px 0 0;">{POSTAL}</p>
-      <p style="margin:8px 0 0;"><a href="{site}/help" style="{link}">Help</a> &middot;
-         <a href="{site}/terms" style="{link}">Terms</a> &middot; <a href="{site}/privacy" style="{link}">Privacy</a></p>
-    </td></tr>
+    <tr><td style="height:16px; line-height:16px; font-size:0;">&nbsp;</td></tr>
+    <tr>{_footer(site)}</tr>
+    {note}
   </table>
 </div>"""
 

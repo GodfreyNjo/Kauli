@@ -65,7 +65,7 @@ def test_pricing_has_its_own_page_and_the_home_page_shows_the_short_version(visi
     assert 'id="pz"' in page and 'id="pz-plans"' in page and "<h1" in page and 'rel="canonical"' in page
     docs = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
     faq = next(d for d in docs if d["@type"] == "FAQPage")
-    assert len(faq["mainEntity"]) == 4
+    assert len(faq["mainEntity"]) == 6
     assert "/pricing</loc>" in visitor.client.get("/sitemap.xml").text
 
 

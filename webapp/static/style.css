@@ -9820,3 +9820,24 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
   #demo .hd-more a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px;
     border: 1px solid #cdd9ee; background: #ffffff; color: #0b2447; font-weight: 700; text-decoration: none; }
 }
+
+/* the languages line, the way the leading services show it: one sentence, a stack of flags, what Kauli works with, and
+   accuracy and security in a short row (replaces the scrolling language marquee) */
+.tk-langs.lx { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 34px 20px 30px; text-align: center; }
+.lx-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 16px; }
+.lx-line { margin: 0; font-size: clamp(1.05rem, 1rem + 0.6vw, 1.35rem); font-weight: 600; color: #0b2447; }
+.lx-flags { display: inline-flex; align-items: center; padding: 4px 6px; border-radius: 999px; min-height: 44px; }
+.lx-flags .lang-flag { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #ffffff; box-shadow: 0 1px 4px rgba(11, 36, 71, 0.25);
+  margin-left: -9px; background-size: cover; }
+.lx-flags .lang-flag:first-child { margin-left: 0; }
+.lx-flags:hover .lang-flag { margin-left: -4px; transition: margin 0.2s ease; }
+.lx-flags:hover .lang-flag:first-child { margin-left: 0; }
+.lx-works { margin: 4px 0 0; font-size: 1rem; color: #1b2b45; font-weight: 600; }
+.lx-logos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; }
+.lx-logos li { display: flex; align-items: center; justify-content: center; width: 52px; height: 52px; border-radius: 14px; background: #ffffff;
+  box-shadow: 0 6px 18px -10px rgba(11, 36, 71, 0.35); }
+.lx-logos img { width: 30px; height: 30px; }
+.lx-trust { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.lx-trust li { padding: 6px 12px; border-radius: 999px; background: #e4edfb; color: #0858a8; font-size: 0.86rem; font-weight: 600; }
+.lx-trust a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .lx-flags:hover .lang-flag { transition: none; } }
