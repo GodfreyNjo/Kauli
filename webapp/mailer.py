@@ -27,18 +27,20 @@ step only you can do; nothing here can fake owning a domain.
 """
 from __future__ import annotations
 
+import html as html_lib
 import os
+import re
 
 import httpx
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 
 BRAND_ACCENT = "#0878c8"   # the logo blue (style.css's --brand-blue)
-BRAND_INK = "#21201d"
-BRAND_MUTED = "#6b6862"
-BRAND_PAGE_BG = "#f5f4f1"
+BRAND_INK = "#0f1b2d"
+BRAND_MUTED = "#5b6576"     # 5.9:1 on the page background
+BRAND_PAGE_BG = "#f3f6fa"
 BRAND_CARD_BG = "#ffffff"
-BRAND_BORDER = "#e7e3dc"
+BRAND_BORDER = "#e1e7ef"
 
 
 # Who an email comes from, by what it is about. It is the same real sending address every time (only the name beside it changes), so a customer's
@@ -75,53 +77,68 @@ def text_to_html_paragraphs(body: str) -> str:
     return "".join(f'<p style="margin:0 0 14px;">{p.replace(chr(10), "<br>")}</p>' for p in parts)
 
 
-def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | None = None,
-                     footer_note: str | None = None, base_url: str = "") -> str:
-    """The shared branded envelope every Kauli email renders inside -
-    light-grey page background, a white rounded card, a text wordmark
-    header (no logo image: that needs a stable public URL, and this is
-    still a local prototype without one yet - a real domain makes that a
-    one-line addition later), an optional single CTA button, and a real
-    footer with contact/terms links. All styles inline - most email
-    clients strip <style> blocks, so this is the only way that reliably
-    renders the same in Gmail, Outlook and everything between.
+CONTACT = "hello@kauli-forgemedia.com"
+POSTAL = ("Kauli by Forge Media Services &middot; 3710 Rawlins St, Suite 1420, Dallas, TX 75219, USA "
+          "&middot; 9th floor, Nation Centre, Kimathi Street, Nairobi, Kenya")
 
-    body_html is the email-specific content, already-formed HTML (e.g. a
-    handful of <p> tags or a table) - this just wraps it, never rewrites
-    it."""
-    cta_html = ""
-    if cta_text and cta_url:
-        cta_html = f"""
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:28px 0 8px;">
-          <tr><td style="border-radius:8px; background:{BRAND_ACCENT};">
-            <a href="{cta_url}" style="display:inline-block; padding:13px 28px; font-size:15px;
-               font-weight:600; color:#ffffff; text-decoration:none; border-radius:8px;">{cta_text}</a>
+
+def _site(base_url: str) -> str:
+    return (base_url or os.environ.get("KAULI_PUBLIC_BASE_URL", "") or "https://kauli-forgemedia.com").rstrip("/")
+
+
+def preview_text(body_html: str, limit: int = 110) -> str:
+    """The line an inbox shows beside the subject: the email's first real sentence, not "Kauli Hi Ann,"."""
+    text = re.sub(r"<[^>]+>", " ", body_html)
+    text = html_lib.unescape(re.sub(r"\s+", " ", text)).strip()
+    text = re.sub(r"^(Hi|Hello|Dear)\b[^,]{0,60},\s*", "", text)
+    return text[:limit].rsplit(" ", 1)[0] if len(text) > limit else text
+
+
+def _button(text: str, url: str) -> str:
+    return f"""
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:26px 0 6px;">
+          <tr><td style="border-radius:10px; background:{BRAND_ACCENT};">
+            <a href="{url}" style="display:inline-block; padding:14px 26px; font-size:15px; line-height:1.2;
+               font-weight:700; color:#ffffff; text-decoration:none; border-radius:10px;">{text}</a>
           </td></tr>
         </table>"""
-    footer_extra = f"<p style=\"margin:6px 0 0;\">{footer_note}</p>" if footer_note else ""
-    base = base_url.rstrip("/")
-    terms_url = f"{base}/terms" if base else "/terms"
-    privacy_url = f"{base}/privacy" if base else "/privacy"
+
+
+def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | None = None,
+                    footer_note: str | None = None, base_url: str = "", preheader: str = "") -> str:
+    """The shared envelope every Kauli email renders inside: the logo, a white card, one button, and a footer with how
+    to reach us, both office addresses and the Help, Terms and Privacy links. The inbox preview line is the email's
+    first real sentence unless a preheader is given. All styles inline, because most email clients strip <style>.
+
+    body_html is the email's own content, already-formed HTML; this wraps it and never rewrites it."""
+    site = _site(base_url)
+    cta_html = _button(cta_text, cta_url) if cta_text and cta_url else ""
+    footer_extra = f'<p style="margin:8px 0 0;">{footer_note}</p>' if footer_note else ""
+    hidden = html_lib.escape(preheader or preview_text(body_html))
+    link = f"color:{BRAND_MUTED}; text-decoration:underline;"
+    hide = "display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;"
+    font = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"
+    logo = (f'<img src="{site}/static/kauli-logo-nav-sm.png" width="111" height="30" alt="Kauli" style="display:block; '
+            f'border:0; height:30px; width:111px; font-size:20px; font-weight:800; color:{BRAND_INK};">')
+    card = f"background:{BRAND_CARD_BG}; border:1px solid {BRAND_BORDER}; border-radius:14px; padding:30px 26px;"
+    mail = f'<a href="mailto:{CONTACT}" style="{link}">{CONTACT}</a>'
     return f"""<!--[if mso]><style>table {{ border-collapse: collapse; }}</style><![endif]-->
-<div style="background:{BRAND_PAGE_BG}; padding:32px 16px; font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">
+<div style="{hide}">{hidden}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<div style="background:{BRAND_PAGE_BG}; padding:28px 12px; font-family:{font};">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto;">
-    <tr><td style="padding:0 4px 20px;">
-      <span style="font-size:20px; font-weight:800; letter-spacing:0.02em; color:{BRAND_INK};">KAULI</span>
-      <span style="font-size:11px; color:{BRAND_MUTED}; text-transform:uppercase; letter-spacing:0.06em; margin-left:8px;">Forge Media Services</span>
-    </td></tr>
-    <tr><td style="background:{BRAND_CARD_BG}; border:1px solid {BRAND_BORDER}; border-radius:12px; padding:32px 28px;">
+    <tr><td style="padding:0 4px 18px;"><a href="{site}/" style="text-decoration:none;">{logo}</a></td></tr>
+    <tr><td style="{card}">
       <div style="font-size:15px; line-height:1.6; color:{BRAND_INK};">
         {body_html}
       </div>
       {cta_html}
     </td></tr>
-    <tr><td style="padding:20px 4px 0; font-size:12px; color:{BRAND_MUTED}; line-height:1.6;">
-      <p style="margin:0;"><em>Solutions for bold people like you, by people like you!</em> Forge Media Services</p>
+    <tr><td style="padding:18px 6px 0; font-size:12px; color:{BRAND_MUTED}; line-height:1.6;">
+      <p style="margin:0;">Questions? Reply to this email or write to {mail}.</p>
       {footer_extra}
-      <p style="margin:10px 0 0;">Don't see this in your inbox next time? Check your spam/junk folder and
-         mark it "Not spam" - that's what keeps future emails landing where you'll actually see them.</p>
-      <p style="margin:10px 0 0;"><a href="{terms_url}" style="color:{BRAND_MUTED};">Terms</a>
-         &middot; <a href="{privacy_url}" style="color:{BRAND_MUTED};">Privacy</a></p>
+      <p style="margin:8px 0 0;">{POSTAL}</p>
+      <p style="margin:8px 0 0;"><a href="{site}/help" style="{link}">Help</a> &middot;
+         <a href="{site}/terms" style="{link}">Terms</a> &middot; <a href="{site}/privacy" style="{link}">Privacy</a></p>
     </td></tr>
   </table>
 </div>"""

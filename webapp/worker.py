@@ -28,6 +28,7 @@ from kauli.models import Job  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from kauli.subtitles import to_vtt  # noqa: E402
 from . import account_hub, db, lifecycle, logging_setup, mailer, notifications, provider_health, transcript_reuse  # noqa: E402
+from . import order_emails  # noqa: E402
 
 log = logging_setup.get_logger("worker")
 
@@ -70,25 +71,10 @@ def notify_client_order_ready(order, base_url: str | None = None) -> None:
     link_base = (base_url or PUBLIC_BASE_URL or "").rstrip("/")
     link = f"{link_base}/account/orders/{order['id']}" if link_base else None
     name = (client["display_name"] or client["email"].split("@")[0]).strip()
-    body = (
-        f"Hi {name},\n\n"
-        f"Your order ({order['original_filename']}) is ready.\n\n"
-        + ("" if link else "Log in to your Kauli dashboard to view and download it.\n\n")
-        + "Questions? Just reply to this email.\n\n"
-        + f"Talk soon,\n{TEAM_NAME}"
-    )
-    log_in_note = "" if link else '<p style="margin:0 0 14px;">Log in to your Kauli dashboard to view and download it.</p>'
-    inner = (
-        f'<p style="margin:0 0 14px;">Hi {name},</p>'
-        f'<p style="margin:0 0 14px;">Your order ({order["original_filename"]}) is ready.</p>'
-        f'{log_in_note}'
-        f'<p style="margin:0 0 14px;">Questions? '
-        f'<a href="mailto:{CONTACT_EMAIL}" style="color:{mailer.BRAND_ACCENT};">Reply to this email</a>.</p>'
-        f'<p style="margin:0;">Talk soon,<br>{TEAM_NAME}</p>'
-    )
-    html = mailer.wrap_email_html(inner, cta_text="View & download your files" if link else None,
-                                   cta_url=link, base_url=link_base)
-    mailer.send_as("orders", client["email"], "Your Kauli order is ready", html, body)
+    subject, body, inner = order_emails.ready(order, name, link)       # what is ready, the facts, one button
+    html = mailer.wrap_email_html(inner, cta_text=order_emails.button(order) if link else None,
+                                  cta_url=link, base_url=link_base)
+    mailer.send_as("orders", client["email"], subject, html, body)
     db.create_notification(client["id"], "order_ready", f"{order['original_filename']} is ready",
                             link=f"/account/orders/{order['id']}")
 

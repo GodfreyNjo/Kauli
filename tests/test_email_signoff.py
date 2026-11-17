@@ -26,7 +26,7 @@ def test_the_order_ready_email_is_signed_kauli_team(env, wav_bytes, monkeypatch)
     sent = _capture(env, monkeypatch)
     order = env.order_from(env.place(wav_bytes))
     env.app.worker.notify_client_order_ready(order, base_url="https://kauli.test")
-    assert len(sent) == 1 and sent[0][0] == "Your Kauli order is ready"
+    assert len(sent) == 1 and sent[0][0].startswith("Your ") and " is ready: " in sent[0][0]
     _assert_team_signed(*sent[0])
 
 

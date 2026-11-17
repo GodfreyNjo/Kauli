@@ -44,7 +44,7 @@ def test_each_kind_of_email_comes_from_the_person_a_customer_would_expect(env, m
     monkeypatch.setattr(worker.db, "create_notification", lambda *a, **k: None)
     fake = {"id": "o1", "client_id": "u1", "original_filename": "Call.mp3", "status": "ready_for_delivery"}
     worker.notify_client_order_ready(fake, base_url="https://kauli.test")
-    assert sent[-1]["to"] == client["email"] and sent[-1]["sender_name"] == "Kauli Orders" and sent[-1]["subject"] == "Your Kauli order is ready"
+    assert sent[-1]["to"] == client["email"] and sent[-1]["sender_name"] == "Kauli Orders" and sent[-1]["subject"] == "Your order is ready: Call.mp3"
 
 
 def test_a_customer_is_told_when_work_on_their_order_starts_once_and_only_for_their_own_orders(env, wav_bytes, monkeypatch):
