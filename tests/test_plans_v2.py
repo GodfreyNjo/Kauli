@@ -107,7 +107,7 @@ def test_activating_a_yearly_payment_sets_a_365_day_period(tmp_path, monkeypatch
 def test_the_pricing_page_is_simple_included_minutes_one_price_beyond_and_a_custom_tier():
     from fastapi.testclient import TestClient
     from webapp import app as app_mod
-    html = TestClient(app_mod.app, follow_redirects=False).get("/").text
+    html = TestClient(app_mod.app, follow_redirects=False).get("/pricing").text     # the price list is on /pricing
     section = html.split('id="pz-plans"')[1].split("</section>")[0].split("<script>")[0]            # what a visitor reads, not the scripts after it
     assert "2,500 Instant AI minutes" in section and "6,500 Instant AI minutes" in section and "$19" in section and "$49" in section
     assert "standard per-minute price" in section

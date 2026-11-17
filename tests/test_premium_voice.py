@@ -285,29 +285,21 @@ def visitor(env, monkeypatch):
     return env
 
 
-def test_languages_flow_across_the_home_page_in_a_loop(visitor):
+def test_the_languages_row_is_one_line_with_flags_and_what_kauli_works_with(visitor):
     html = visitor.client.get("/").text
-    section = re.search(r'<section class="tk-langs".*?</section>', html, re.S).group(0)
-    assert "76+ Languages" in section and "From speech to text, everywhere in the world." in section
-    assert re.search(r"in \d+\+ languages", section) and "AI transcription" in section and "Human review" in section and "More languages coming" in section
-    tracks = re.findall(r'<ul class="tk-marquee-track"([^>]*)>', section)
-    assert len(tracks) == 2 and 'aria-hidden="true"' in tracks[1] and 'aria-hidden' not in tracks[0]
-    second = section.split('<ul class="tk-marquee-track" aria-hidden="true">')[1].split("</ul>")[0]      # just the copied track
-    assert 'tabindex="-1"' in second and second.count("<a ") == second.count('tabindex="-1"')   # the copy is not tabbable
-    pills = re.findall(r'class="tk-pill[^"]*"', section.split('<ul class="tk-marquee-track" aria-hidden="true">')[0])
-    assert len(pills) >= 12
-    for name in ("English", "Kiswahili", "Kikuyu", "Français", "Español", "العربية", "Português", "Deutsch"):
-        assert name in section
-    assert "lang-flag flag-en" in section and "+</span> More" in section
-    assert 'id="lang-marquee-toggle"' in section and 'aria-pressed="false"' in section        # a visible pause control
+    section = re.search(r'<section class="tk-langs lx".*?</section>', html, re.S).group(0)
+    assert re.search(r"Transcribe audio to text in \d+ languages", section)
+    flags = re.findall(r'class="lang-flag [^"]+"', section)
+    assert 3 <= len(flags) <= 8 and 'href="/languages"' in section
+    assert "Works with" in section and 'src="/static/integrations/youtube.svg"' in section
+    assert "Never used to train AI" in section and "SOC 2 Type II" in section
+    assert "tk-marquee" not in section                                   # no endless scrolling strip any more
 
 
-def test_every_language_pill_goes_to_a_real_page(visitor):
+def test_every_link_in_the_languages_row_goes_to_a_real_page(visitor):
     html = visitor.client.get("/").text
-    section = re.search(r'<section class="tk-langs".*?</section>', html, re.S).group(0)
-    hrefs = set(re.findall(r'<a href="([^"]+)" class="tk-pill', section))
-    assert "/languages" in hrefs and "/solutions/audio-to-text" in hrefs and len(hrefs) >= 10
-    for href in sorted(hrefs):
+    section = re.search(r'<section class="tk-langs lx".*?</section>', html, re.S).group(0)
+    for href in sorted(set(re.findall(r'href="(/[^"#?]*)"', section))):
         assert visitor.client.get(href).status_code == 200, href
 
 
