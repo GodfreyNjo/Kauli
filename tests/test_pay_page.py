@@ -45,7 +45,8 @@ def test_mobile_money_is_only_offered_in_kenya_and_to_the_older_kenyan_accounts(
     assert 'type="radio" name="provider" value="paystack"' in elsewhere
     assert "M-Pesa" not in elsewhere and "Airtel" not in elsewhere and 'value="mpesa"' not in elsewhere
     kenya = env.client.get(url, headers={"cf-ipcountry": "KE"}).text
-    assert "Card, M-Pesa or Airtel Money" in kenya and 'value="mpesa"' in kenya
+    assert "Card, M-Pesa or Airtel Money" in kenya                      # mobile money through the card checkout
+    assert 'value="mpesa"' not in kenya                                  # M-Pesa direct is offered only once it works
     env.db.set_billing_market("u1", "ea")                           # an East African account outside Kenya is not Kenya
     assert "M-Pesa" not in env.client.get(url, headers={"cf-ipcountry": "UG"}).text
     env.db.set_billing_market("u1", "legacy")                       # the original Kenyan clients keep it

@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12379 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12381 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -37,6 +37,7 @@ docstring instead, then run the script.
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 174 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 105 | The routes behind diagnostics and the engineering guide |
+| `display.py` | 33 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |

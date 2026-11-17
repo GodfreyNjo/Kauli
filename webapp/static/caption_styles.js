@@ -151,7 +151,7 @@
   if (wasColor && /^[0-9A-F]{6}$/.test(wasColor)) color = wasColor;
   var wasFormat = read(KEY_FORMAT);
   if (formatSel && wasFormat && [].some.call(formatSel.options, function (o) { return o.value === wasFormat; })) formatSel.value = wasFormat;
-  box.hidden = !(overlay || videoOption);
+  box.hidden = box.hasAttribute("data-audio-only") || !(overlay || videoOption);   // caption looks and video sizes are for video, not audio
   select.addEventListener("change", apply);
   if (formatSel) formatSel.addEventListener("change", function () { remember(KEY_FORMAT, formatSel.value); hideShare(); syncDialog(); });
   swatches.forEach(function (b) {

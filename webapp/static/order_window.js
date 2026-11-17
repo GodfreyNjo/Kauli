@@ -1,4 +1,4 @@
-/* The order window: starting an order fills the screen so a person can focus on it (the Transkriptor way). The form is on one side and
+/* The order window: starting an order fills the screen so a person can focus on it (the way the leading services do it). The form is on one side and
    a picture of what they are doing is on the other; closing it (the cross, Esc, a click outside, or the browser's Back button) takes them
    back to where they were. The order form itself is the page's own (client_wizard.js drives it); this file only opens, closes and
    frames it:

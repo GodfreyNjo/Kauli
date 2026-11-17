@@ -1,4 +1,4 @@
-/* Record & Process: record in the browser, then process the take like any other file (the Transkriptor way).
+/* Record & Process: record in the browser, then process the take like any other file (the way the leading services do it).
    Settings first: the microphone and/or the sound of a tab or screen ("System audio", e.g. a call or a video that is playing), and which
    microphone. "Start recording" then makes the order window step aside and puts a small bar in front (stop, pause, time, level, discard)
    so the person can carry on in another tab. When they stop, the take is added to the upload list as an ordinary file (through

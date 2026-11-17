@@ -407,7 +407,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     fileDurationMinutes = null;
     if (!fileQueue.length) {
       dz.classList.remove("has-file");
-      text.textContent = kT("Drag and drop files here");
+      text.innerHTML = '<span class="hx-drop-desk">' + kT("Drag and drop files here") + '</span><span class="dz-touch">' + kT("Choose audio or video files") + '</span>';
       updatePricing();
       return;
     }

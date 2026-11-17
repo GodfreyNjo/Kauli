@@ -9841,3 +9841,27 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
 .lx-trust li { padding: 6px 12px; border-radius: 999px; background: #e4edfb; color: #0858a8; font-size: 0.86rem; font-weight: 600; }
 .lx-trust a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .lx-flags:hover .lang-flag { transition: none; } }
+/* the lock note on a free-minute result opens the unlock window itself */
+.tx-unlock-link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent, #0878c8); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* the payment page on a phone: the total and the pay button stay at the bottom of the screen */
+.pay-sticky { display: none; }
+@media (max-width: 640px) {
+  .pay-sticky { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: fixed; left: 0; right: 0; bottom: 0;
+    z-index: 30; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: #ffffff; border-top: 1px solid #dbe5f5; box-shadow: 0 -8px 24px -16px rgba(11, 36, 71, 0.45); }
+  .pay-sticky span { color: #1b2b45; font-size: 0.95rem; }
+  .pay-sticky b { font-size: 1.15rem; }
+  .pay-sticky .pay-btn { width: auto; margin: 0; min-height: 48px; padding: 0 18px; }
+  body:has(.pay-sticky) { padding-bottom: 84px; }
+}
+/* the order window's drop zone on a phone says "Choose", not "Drag and drop" */
+.dz-touch { display: none; }
+@media (hover: none), (pointer: coarse) { .dz-touch { display: inline; } }
+/* the account's icon bar on a phone scrolls sideways: a soft fade at the edge says there is more */
+@media (max-width: 900px) {
+  body.client-ui .sidebar-nav { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 84%, transparent);
+    mask-image: linear-gradient(90deg, #000 84%, transparent); scroll-snap-type: x proximity; }
+  body.client-ui .sidebar-nav::-webkit-scrollbar { display: none; }
+  body.client-ui .sidebar-nav a { scroll-snap-align: start; }
+}

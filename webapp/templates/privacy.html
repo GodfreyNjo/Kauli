@@ -54,16 +54,14 @@
           text (not your original audio) is sent to generate the speech, using one of its ready-made voices; we never use
           it to clone a real person's voice. Audio clean-up and Identify speakers: your audio is sent to remove background
           noise or to work out who is speaking.</li>
-      <li><strong>Transkriptor</strong> - our primary transcription provider for paid orders. It processes the
-          actual audio being transcribed, per its own privacy terms.</li>
-      <li><strong>Groq</strong> and <strong>AssemblyAI</strong> - lower-cost transcription providers, used for orders
-          covered by the free monthly minutes, and as a back-up if Transkriptor is unavailable. They process the actual
-          audio being transcribed, per their own privacy terms. If none of our providers can transcribe a file, we fall
-          back to our own local transcription model, which never leaves our own infrastructure.</li>
+      <li><strong>Speech-recognition providers</strong> - specialist services that turn the audio of your order into
+          text, chosen per order by language and service. They process the audio being transcribed, per their own
+          privacy terms. If none can transcribe a file, we fall back to our own transcription model, which never leaves our own infrastructure.</li>
       <li><strong>Brevo</strong> - sends transactional email on our behalf (receipts, order-status updates,
           voice-actor assignment notices). It sees the recipient's email address and the message content.</li>
-      <li><strong>Hetzner</strong> - hosts the server Kauli actually runs on. <strong>Cloudflare</strong> sits
-          in front of it (routing traffic, DNS, our website analytics) and also stores encrypted backups of
+      <li><strong>Our hosting provider</strong> - runs the server Kauli is on, in the European Union. A
+          <strong>security and network provider</strong> certified to SOC 2 Type II and ISO 27001 sits in front of it
+          (encrypted connections, blocking attacks, DNS, our website analytics) and also stores the backups of
           our database and delivered files. See section 8 for what this means for where your data physically
           sits.</li>
       <li><strong>exchangerate-api.com</strong> - live USD→KES conversion for M-Pesa checkout amounts. No
@@ -82,8 +80,8 @@
        next order starts on them. It is used only on your account pages, holds nothing else, and is not set if you choose
        "Necessary only" in the cookie notice. <strong>Clearing your browser's cookies, or choosing "reset to the defaults" on the
        order form, puts every one of those choices back to the default.</strong></p>
-    <p>We use <strong>Cloudflare Web Analytics</strong> to see aggregate traffic to this site (roughly how
-       many people visit, which pages, which country). It's cookieless by design - Cloudflare's own
+    <p>We use our network provider's <strong>web analytics</strong> to see aggregate traffic to this site (roughly how
+       many people visit, which pages, which country). It's cookieless by design - the provider's own
        description is that it doesn't use any client-side state (no cookies, no local storage, no
        fingerprinting) and doesn't track you across other sites.</p>
     <p>We also run <strong>Google Analytics</strong> on our public marketing pages (the homepage, blog,
@@ -132,11 +130,11 @@
 
     <h2>8. International visitors and data transfers</h2>
     <p>Kauli is operated by Forge Media Services, a Kenyan business, and Kenyan law (the Data Protection Act,
-       2019) governs how we handle your data - <strong>but the server itself runs on infrastructure in
-       Germany</strong> (Hetzner), with encrypted backups stored via Cloudflare's network. This is a real,
+       2019) governs how we handle your data - <strong>but the server itself runs on infrastructure in the
+       European Union</strong>, with backups stored on our network provider's storage. This is a real,
        deliberate choice for reliability and cost, not an oversight: wherever you're contacting us from -
-       Kenya, the EU, UK, or elsewhere - your data is transferred to and processed in Germany, and backed up
-       across whatever locations Cloudflare's storage network uses (it doesn't guarantee a single country for
+       Kenya, the EU, UK, or elsewhere - your data is transferred to and processed in the European Union, and backed up
+       across whatever locations that storage network uses (it doesn't guarantee a single country for
        this). It's also processed in whatever countries our other third-party providers (section 3) operate
        their own infrastructure in. By using Kauli, you understand and accept that transfer. If you're an
        EU/UK-based organization that needs a formal data processing agreement or transfer safeguard in place

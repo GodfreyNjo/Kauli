@@ -10,7 +10,7 @@
 {% else %}
 <form method="post" action="/account/billing/choose-free" class="free-plan-form">
   <input type="hidden" name="order_id" value="{{ order_id }}">
-  <button type="submit" class="btn">Subscribe to the Free plan{% if charge and charge['amount'] > 0 %} &middot; pay ${{ '%.2f'|format(charge['amount']) }} for this order{% endif %}</button>
+  <button type="submit" class="btn">{% if charge and charge['amount'] > 0 %}Pay ${{ '%.2f'|format(charge['amount']) }} and open this transcript{% else %}Open this transcript{% endif %}</button>
 </form>
 {% endif %}
 {% endmacro %}
@@ -118,7 +118,7 @@
       {% endif %}
       {% if dubbed_ready or has_dub or source_media_ready or order['source_youtube_id'] %}
       <div class="order-media-tools">
-        <div class="cc-style" id="cc-style-box" hidden>
+        <div class="cc-style" id="cc-style-box" hidden{% if not (source_is_video or order['source_youtube_id'] or dubbed_ready or has_dub) %} data-audio-only{% endif %}>
           <label for="cc-style">Caption Style</label>
           <select id="cc-style" data-order="{{ order['id'] }}">{% for key, name, desc in caption_picker() %}<option value="{{ key }}" data-desc="{{ desc }}">{{ name }}</option>{% endfor %}</select>
           <small class="muted" id="cc-style-desc"></small>
@@ -166,8 +166,8 @@
         </div>
         <div class="order-transcript-langs">
           <span class="order-transcript-lang-pill">{{ order['source_lang']|upper }}</span>
-          <span>&rarr;</span>
-          <span class="order-transcript-lang-pill target">{{ order['target_lang']|upper }}</span>
+          {% if order['target_lang'] and order['target_lang'] != order['source_lang'] %}<span>&rarr;</span>
+          <span class="order-transcript-lang-pill target">{{ order['target_lang']|upper }}</span>{% endif %}
         </div>
       </div>
       <div class="tx-mobile-bar">
@@ -179,7 +179,7 @@
       <div class="tx-tools tx-tools-locked" inert aria-hidden="true">
         <span class="tx-tool">Share</span><span class="tx-tool">Download</span><span class="tx-tool">Find &amp; replace</span><span class="tx-tool">Edit transcript</span><span class="tx-tool">&middot;&middot;&middot; More</span>
       </div>
-      <p class="muted tx-locked-note">{% if hidden_share %}Read the first {{ (preview_limit_ms // 60000)|int }} minutes now. {% endif %}Unlock this transcript to share, download, search or edit it.</p>
+      <p class="muted tx-locked-note">{% if hidden_share %}Read the first {{ (preview_limit_ms // 60000)|int }} minutes now. {% endif %}<button type="button" class="link-btn tx-unlock-link" data-unlock-open aria-haspopup="dialog">Unlock this transcript</button> to share, download, search or edit it.</p>
       {% endif %}
       {% if can_edit_transcript and not order_locked %}
       <div class="tx-edit-bar">
@@ -206,7 +206,7 @@
             <tr{% if hid %} class="tx-blurred"{% endif %} data-segment-id="{{ seg.segment_id }}" data-start-ms="{{ seg.start_ms }}" data-end-ms="{{ seg.end_ms }}" data-target-text="{{ seg.final_text }}">
               <td class="muted" style="font-size:0.76rem; white-space:nowrap;">
                 <span class="tx-time">{{ '%02d:%02d'|format((seg.start_ms // 60000), (seg.start_ms // 1000) % 60) }}</span>
-                {% if sl.speaker %}<br class="tx-speaker"><span class="meta-pill tx-speaker" style="font-size:0.66rem;">{{ sl.speaker }}</span>{% endif %}
+                {% if sl.speaker %}<br class="tx-speaker"><span class="meta-pill tx-speaker" style="font-size:0.66rem;">{{ sl.speaker|speaker_name }}</span>{% endif %}
               </td>
               {% if same_language %}
               <td{% if hid %} class="teaser-hidden"{% endif %} lang="{{ order['source_lang'] }}" data-edit="source" data-tag="{{ sl.target_tag }}" style="font-size:0.85rem;">{{ sl.target }}</td>
@@ -758,7 +758,7 @@
           {% if free_plan_charge['amount'] > free_plan_charge['price'] %}<p class="unlock-fine">The smallest card payment is ${{ '%.2f'|format(free_plan_charge['amount']) }}. The extra ${{ '%.2f'|format(free_plan_charge['amount'] - free_plan_charge['price']) }} stays in your account as credit for your next order.</p>{% endif %}
           {% else %}<p class="unlock-price"><small>Your minutes cover it</small></p>{% endif %}
           {{ free_plan_form(free_plan_charge, order['id'], plan_subscribed) }}
-          {% if not plan_subscribed and free_plan_charge and free_plan_charge['amount'] > 0 %}<p class="unlock-fine">Paying starts your Free (pay as you go) plan.</p>{% endif %}
+          {% if not plan_subscribed and free_plan_charge and free_plan_charge['amount'] > 0 %}<p class="unlock-fine">This turns on pay as you go for your account: no monthly fee, you pay only for what you open.</p>{% endif %}
         </section>
         <section class="unlock-opt unlock-plans">
           <h3>Choose a plan</h3>
@@ -970,7 +970,7 @@
         <tr>
           <td class="muted" style="font-size:0.78rem; white-space:nowrap;">
             {{ '%02d:%02d'|format((seg.start_ms // 60000), (seg.start_ms // 1000) % 60) }}
-            {% if seg.speaker_id %}<br><span class="meta-pill" style="font-size:0.68rem;">{{ seg.speaker_id }}</span>{% endif %}
+            {% if seg.speaker_id %}<br><span class="meta-pill" style="font-size:0.68rem;">{{ seg.speaker_id|speaker_name }}</span>{% endif %}
           </td>
           <td lang="{{ order['source_lang'] }}">{{ seg.source_final_text }}</td>
           <td lang="{{ order['target_lang'] }}">{{ seg.final_text }}</td>

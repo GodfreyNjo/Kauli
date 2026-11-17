@@ -58,7 +58,7 @@ def test_order_page_and_banner_tell_the_user_what_to_do(env, wav_bytes):
     order = _ready_order(env, wav_bytes)
     _unchoose(env)
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert "Subscribe to the Free plan" in page and "download/docx" not in page
+    assert "and open this transcript" in page and "download/docx" not in page        # says what it costs and does
     assert "plan-banner" not in page                               # no notice across the top
     assert "plan-banner" not in env.client.get("/account/billing").text
     env.db.set_plan_chosen("u1")
@@ -94,7 +94,8 @@ def test_subscribing_charges_the_full_price_of_the_order_even_when_free_minutes_
     env.monkeypatch.setattr(env.app.billing, "paystack_configured", lambda: True)
     env.monkeypatch.setattr(env.app, "_checkout", lambda *a, **k: (calls.append((a, k)), env.app.RedirectResponse("/pay-here", status_code=303))[1])
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert f"pay ${amount:.2f} for this order" in page and "Free minutes cover processing and reading only" in page
+    assert f"Pay ${amount:.2f} and open this transcript" in page
+    assert "Free minutes cover processing and reading only" in page
     r = env.client.post("/account/billing/choose-free", data={"order_id": order["id"]}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pay-here"
     args, kwargs = calls[0]
@@ -246,7 +247,7 @@ def test_a_locked_order_shows_the_whole_page_with_the_tools_greyed_out_and_the_l
     assert 'class="mk-quick" inert' in page
     assert 'class="order-workspace-extras" inert' in page and 'id="tx-find-panel"' not in page
     assert 'data-open="tx-share-dialog"' not in page
-    assert "Unlock this transcript to share, download, search or edit it" in page
+    assert "tx-unlock-link" in page and "to share, download, search or edit it" in page        # the note opens it
     assert "Read the first 30 minutes now." in page
     cues = page.split('id="order-cues">')[1].split("</script>")[0]
     assert "harvest" in cues and "Quetzal" not in cues and "Zebra" not in cues      # the captions stop at minute 30 too
