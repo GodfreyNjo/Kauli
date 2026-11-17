@@ -86,7 +86,7 @@ def test_demo_is_linked_from_home_and_the_sitemap(client):
 
 # ------------------------------------------------------------------ pricing
 def test_pricing_is_one_clear_choice_with_two_plans_and_a_custom_one(client):
-    html = client.get("/").text
+    html = client.get("/pricing").text
     section = re.search(r'<section class="m-section" id="pricing">.*?</section>', html, re.S).group(0)
     assert "Simple pricing. Pay only for what you use." in section
     assert section.count('<article class="pz-plan') == 3
@@ -103,8 +103,8 @@ def test_pricing_is_one_clear_choice_with_two_plans_and_a_custom_one(client):
 
 
 def test_kes_is_only_mentioned_to_visitors_in_kenya(client):
-    kenya = client.get("/", headers={"cf-ipcountry": "KE"}).text
-    elsewhere = client.get("/", headers={"cf-ipcountry": "DE"}).text
+    kenya = client.get("/pricing", headers={"cf-ipcountry": "KE"}).text
+    elsewhere = client.get("/pricing", headers={"cf-ipcountry": "DE"}).text
     assert "pay in KES with M-Pesa" in kenya
     assert "KES" not in elsewhere.split('id="pricing"', 1)[1].split("</section>", 1)[0] and "M-Pesa" not in elsewhere.split('id="pricing"', 1)[1].split("</section>", 1)[0]
 

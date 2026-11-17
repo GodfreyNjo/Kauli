@@ -1,0 +1,31 @@
+{# The home page's short pricing: the two ways of working and the plans, one line each, and a link to /pricing for the calculator and
+   everything else. The full section lives in _pricing_full.html. Prices come from the same price card as the full page. #}
+{% set pro = plans['pro'] %}
+<section class="m-section" id="pricing">
+  <div class="m-inner">
+    <span class="m-section-eyebrow m-eyebrow-lined">Pricing</span>
+    <h2 class="m-h2">Simple pricing. Pay only for what you use.</h2>
+    <p class="m-lede">No subscription needed, and you see the exact price before you pay.</p>
+    <div class="pt-grid">
+      <article class="pt-card">
+        <h3>Instant AI</h3>
+        <p class="pt-price"><span>from</span> <b>${{ price_card['transcribe']['ai']|rate }}</b><span>/ audio-minute</span></p>
+        <p class="pt-line">First {{ free_minutes|int }} minutes free every month. Ready in minutes.</p>
+        <a href="/#try-card" data-upload-cta class="btn cta-olive" data-cta="pricing-ai">Upload a file, free</a>
+      </article>
+      <article class="pt-card featured">
+        <h3>Human-reviewed</h3>
+        <p class="pt-price"><b>${{ '%.2f'|format(price_card['transcribe']['human']) }}</b><span>/ audio-minute</span></p>
+        <p class="pt-line">An editor checks it against your audio, in <a href="/human-review">selected languages</a>.</p>
+        <a href="/login?mode=signup" class="btn secondary" data-cta="pricing-human">Order human review</a>
+      </article>
+      <article class="pt-card">
+        <h3>Monthly plans</h3>
+        <p class="pt-price"><span>from</span> <b>${{ pro['price_usd'] }}</b><span>/ month</span></p>
+        <p class="pt-line">{{ '{:,}'.format(pro['included_ai_minutes']|int) }} Instant AI minutes included, for teams with regular work.</p>
+        <a href="/pricing#pz-plans" class="btn secondary" data-cta="pricing-plans">Compare plans</a>
+      </article>
+    </div>
+    <p class="pt-more"><a href="/pricing" data-cta="pricing-full">See full pricing, the price calculator and extras <span aria-hidden="true">&rarr;</span></a></p>
+  </div>
+</section>

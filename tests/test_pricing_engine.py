@@ -119,8 +119,9 @@ def test_the_order_form_is_given_the_price_of_every_language(env):
 def test_the_site_says_the_same_lowest_price_everywhere(env):
     _groq(env)
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
-    home = env.client.get("/").text
-    assert 'data-ai="0.008"' in home and "Starting at $0.008" in home
+    assert "Starting at $0.008" in env.client.get("/").text
+    home = env.client.get("/pricing").text                            # the full price list
+    assert 'data-ai="0.008"' in home
     assert '<span class="pz-from">from</span>' in home and 'data-payg="0.0080"' in home
     estimator = re.sub(r"<script.*?</script>", "", home, flags=re.S).split('id="pz"')[1].split('id="pz-plans"')[0]
     assert "$0.12" not in estimator

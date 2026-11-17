@@ -97,7 +97,7 @@ def test_the_pages_show_the_human_minutes(env):
     assert "Human-reviewed minutes left" in billing_page and "human-reviewed minutes</strong> included every month" in billing_page
     assert 'data-human-minutes="5.0"' in env.client.get("/account").text
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)                  # a visitor sees the public pricing
-    home = env.client.get("/").text
+    home = env.client.get("/pricing").text
     assert "5 human-reviewed minutes" in home and "15 human-reviewed minutes" in home
     js = (Path(__file__).parent.parent / "webapp/static/client_wizard.js").read_text(encoding="utf-8")
     assert "humanIncludedEligible" in js and "dataset.humanMinutes" in js

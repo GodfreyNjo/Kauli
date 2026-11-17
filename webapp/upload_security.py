@@ -38,7 +38,9 @@ ALLOWED_MEDIA_EXTENSIONS = {
     ".mp3", ".wav", ".m4a", ".mp4", ".mov", ".mkv", ".flac", ".ogg", ".webm", ".aac", ".wma", ".avi",
     # WhatsApp/Telegram voice notes are Ogg/Opus files named .opus - the
     # container is the same OggS the sniffer below already recognises.
-    ".opus",
+    ".opus", ".oga",
+    # Phone recorders and older Android voice notes: AMR, and 3GP (an ISO-BMFF container like MP4).
+    ".amr", ".3gp",
 }
 ALLOWED_STYLE_GUIDE_EXTENSIONS = {
     ".pdf", ".doc", ".docx", ".txt", ".md", ".rtf", ".png", ".jpg", ".jpeg",
@@ -57,6 +59,7 @@ _SIMPLE_SIGNATURES = [
     (b"\xff\xf1", "aac"), (b"\xff\xf9", "aac"),  # raw ADTS AAC (.aac) frame sync - was an allowed extension the sniffer rejected
     (b"\x1a\x45\xdf\xa3", "ebml"),  # Matroska / WebM
     (b"\x30\x26\xb2\x75\x8e\x66\xcf\x11", "asf"),  # WMA/WMV (ASF container)
+    (b"#!AMR", "amr"),          # AMR voice recordings (narrow and wide band)
 ]
 _ISO_BMFF_OFFSET = 4
 _ISO_BMFF_MAGIC = b"ftyp"  # mp4/m4a/mov all share this - the brand tag sits at byte 4, not byte 0
@@ -73,6 +76,11 @@ def sniff_container(head: bytes) -> str | None:
             return name
     if len(head) >= 8 and head[_ISO_BMFF_OFFSET:_ISO_BMFF_OFFSET + 4] == _ISO_BMFF_MAGIC:
         return "iso-bmff"
+    if len(head) >= 2 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0:
+        # Any MPEG audio frame sync (11 set bits): MP3 with CRC (FF FA), MPEG-2/2.5 (FF E3, FF F3...),
+        # ADTS AAC (FF F0...). Many phone and WhatsApp MP3s have no ID3 tag and start like this; ffprobe
+        # below is the authoritative check.
+        return "mpeg-audio"
     return None
 
 

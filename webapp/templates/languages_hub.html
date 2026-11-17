@@ -33,7 +33,7 @@
       from ${{ price }} per audio-minute. Instant AI translation works between all of them except Kikuyu; dubbing and human review are available in selected languages (<a href="/human-review">see which</a>), with more coming soon.</p>
     <div class="m-hero-ctas">
       <a href="/login?mode=signup" class="btn cta-olive" data-cta="languages-hub">Start a project</a>
-      <a href="/#pricing" class="btn secondary">See pricing</a>
+      <a href="/pricing" class="btn secondary">See pricing</a>
     </div>
     <p class="m-hero-note">Browse by region:
       {% for s, n in region_links %}<a href="/regions/{{ s }}">{{ n[0]|upper ~ n[1:] }}</a>{{ " · " if not loop.last }}{% endfor %}</p>

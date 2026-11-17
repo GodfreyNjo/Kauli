@@ -367,7 +367,7 @@ def test_billing_and_plans_are_one_page_matching_the_website(env):
 def test_every_plan_line_on_the_website_is_on_the_account_page_too(env):
     real = env.app.current_user
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
-    site = env.client.get("/").text
+    site = env.client.get("/pricing").text
     env.monkeypatch.setattr(env.app, "current_user", real)
     import re
     from html import unescape

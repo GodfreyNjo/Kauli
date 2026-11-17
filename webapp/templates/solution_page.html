@@ -129,7 +129,7 @@
         {% endif %}
         <div class="sp-stage">
           <div class="sp-try" id="sp-try">
-            <input type="file" id="sp-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv" hidden>
+            <input type="file" id="sp-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv,.opus,.ogg,.oga,.aac,.amr,.3gp,.webm" hidden>
             {% macro lang_select() %}
             {% if page.try_lang %}
             <input type="hidden" id="sp-lang" value="{{ page.try_lang }}">
@@ -407,7 +407,7 @@
         <a href="{{ cu.demo.href }}" class="ch-demo" data-cta="solution-demo"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>{{ cu.demo.text }}{% if chs == 'radio' %} <span aria-hidden="true">&rarr;</span>{% endif %}</a>
         <span class="ch-links">
           <a href="/#how"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m10.5 8.5 5 3.5-5 3.5z"/></svg><u>How it works</u></a>
-          <a href="/#pricing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ch_icons['tag']|safe }}</svg><u>Plans &amp; pricing</u></a>
+          <a href="/pricing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ch_icons['tag']|safe }}</svg><u>Plans &amp; pricing</u></a>
         </span>
       </div>
       {% endif %}
@@ -434,7 +434,7 @@
           <p class="m-choose-links">
             {% if page.demo %}<a class="btn secondary" href="/try?use={{ page.demo }}" data-cta="solution-demo-more">Hear and read a live demo</a>{% endif %}
             <a href="/human-review">How human review works</a>
-            <a href="/#pricing">Plans and pricing</a>
+            <a href="/pricing">Plans and pricing</a>
           </p>
         </div>
       </details>
@@ -479,7 +479,7 @@
 
       <div class="sp-cta">
         <a href="/login?mode=signup" class="btn cta-olive" data-cta="solution-pricing">Start free ({{ free_minutes|int }} minutes) &rarr;</a>
-        <a href="/#pricing" class="sp-more">View full pricing &rarr;</a>
+        <a href="/pricing" class="sp-more">View full pricing &rarr;</a>
       </div>
 
       <p class="sp-fine">Per audio-minute, in USD. Instant AI is AI-generated and not reviewed by a person.</p>

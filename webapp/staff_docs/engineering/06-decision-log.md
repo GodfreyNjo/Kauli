@@ -3,6 +3,17 @@
 Decisions that a newcomer would otherwise reverse by accident. Each says what was decided, why, and what it costs. Add a new entry when you make a decision that is hard to see from the code.
 Newest first.
 
+## D18. "Free" buttons open the upload, and pricing has its own page (2026-11)
+
+**Decision.** Every "free" button on the home page (banner, nav, hero, pricing, final band) opens the no-account upload and
+its file picker in the same click (`data-upload-cta` in `marketing.html`); from other pages the nav button goes to
+`/#try-card`. The full price list moved to `/pricing` (`_pricing_full.html`, `webapp/pricing_page.py`); the home page
+shows `_pricing_teaser.html`. The hero lost its "Learn more" block, the repeated band and the second languages section;
+on phones the integrations fold to four kinds and the second demo becomes a button to `/try`.
+**Why.** 4 of 169 people who reached the sign-up form made an account, while the upload that needs no account sat four
+phone screens down. `/pricing` returned 404 and the price list was screen 15 of 31 on a phone.
+**Cost.** Sign-up is one tap further (the nav's "Sign in", or after the first result). Tests pin the new labels.
+
 ## D17. Pages for the United States say only what is true, and never promise compliance (2026-11)
 
 **Decision.** `/us`, the ADA/WCAG guide and the Spanish guide are in US English and US dollars. They say what captions can and cannot do, that Kauli does not certify compliance, that this is not legal advice, and that Kauli does not issue certified or sworn translations. The Dallas office is described as it is. Tests reject wording like "is ADA compliant" or "guarantee".

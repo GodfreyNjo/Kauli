@@ -121,8 +121,8 @@ def test_homepage_structure_follows_the_plan(client):
 
 def test_one_consistent_primary_action(client):
     html = client.get("/").text
-    assert html.count(">Start a project<") >= 1          # the final band; the nav says "Start free", the hero "Try Free Transcription"
-    assert ">Start free<" in html
+    assert html.count("Upload a file, free") >= 3        # hero, pricing, final band: every free button opens the upload
+    assert ">Upload free<" in html
     assert "Get started free" not in html
     assert 'data-cta="hero"' in html and 'data-cta="nav"' in html and 'data-cta="final"' in html
     for path in ("/solutions/audio-to-text", "/languages"):
@@ -131,15 +131,16 @@ def test_one_consistent_primary_action(client):
 
 
 def test_pricing_has_a_clear_hierarchy(client):
-    html = client.get("/").text
-    i_payg, i_extras, i_plans = (html.index(x) for x in ("Pay as you go", "Optional extras", "Monthly plans"))
+    html = client.get("/pricing").text
+    body = html.split('id="pricing"', 1)[1]                                            # the section, not the page head
+    i_payg, i_extras, i_plans = (body.index(x) for x in ('class="pz-cards"', "Optional extras", "Monthly plans"))
     assert i_payg < i_extras < i_plans
     assert "Estimate your cost" in html
 
 
 def test_primary_nav_matches_the_plan(client):
     nav = re.search(r'<nav class="m-nav".*?</nav>', client.get("/").text, re.S).group(0)
-    positions = [nav.index(label) for label in ("Services", "Use Case", "Integrations", "Pricing", "Resources", "Sign in", "Start free")]
+    positions = [nav.index(label) for label in ("Services", "Use Case", "Integrations", "Pricing", "Resources", "Sign in", "Upload free")]
     assert positions == sorted(positions)
 
 
@@ -203,7 +204,7 @@ def test_integrations_nav_dropdown_and_section_wording(client):
     assert "Send work in and pull results out with our API, MCP server and webhooks today." in nav
     assert "Available now" in nav and "Coming soon" in nav and "See all integrations" in nav
     section = re.search(r'<section class="m-section" id="integrations">.*?</section>', html, re.S).group(0)
-    assert "Bring your tools together and get more done." in section and "Available" in section and "Coming soon" in section      # every tool carries its honest status
+    assert "Send work in and results out, without copying files around." in section and "Available" in section and "Coming soon" in section      # every tool carries its honest status
     assert "are on the way" not in section and "One-click" not in section
 
 
@@ -245,19 +246,15 @@ def test_use_case_menu_replaces_solutions_and_links_real_pages(client):
     assert "Use cases" in html and ">Solutions<" not in html          # the footer column follows the same name
 
 
-def test_hero_subtitle_is_short_with_a_learn_more_that_holds_the_rest(client):
+def test_hero_subtitle_is_short_and_the_button_comes_straight_after_it(client):
     html = client.get("/").text
     sub = re.search(r'<p class="tk-hero-sub">(.*?)</p>', html, re.S).group(1).strip()
-    assert sub == "Transcribe, translate and add subtitles in 76+ languages with AI: fast, accurate and effortless. Human-checked when it has to be right."
-    more = re.search(r'<details class="tk-more">.*?</details>', html, re.S).group(0)
-    assert "<summary" in more and "Learn more" in more and "<details class=\"tk-more\" open" not in html   # closed by default
-    assert "Instantly with AI, or human-reviewed in selected languages." in more and 'href="/human-review"' in more
-    assert "Instant AI in 76+ languages. Add a real human editor in" in more and "First 30 minutes free every month." in more          # the canonical promise lives under Learn more
-    assert "Every human-reviewed transcript is checked against the audio by a dedicated editor before it is marked ready." in more
-    for topic in ("Instant AI", "Human-reviewed", "Transcripts, subtitles and dubbing", "Simple pricing"):
-        assert topic in more
-    assert "Starting at $0" in more and "per audio-minute" not in more and "not reviewed by a person" in more
-    assert "card check" not in more and "$1 " not in more.replace("$1.", "")          # still no card-check wording
+    assert sub == ("Transcripts, subtitles, translation and dubbing in 76+ languages. "
+                   "Fast AI, with human review when it has to be right.")
+    assert '<details class="tk-more">' not in html                                     # no "Learn more" block in the hero
+    hero = html.split('class="tk-hero-sub"')[1].split('class="hx-visual"')[0]
+    assert hero.index("tk-hero-ctas") < hero.index("tk-hero-fine")
+    assert "No account needed for your first file." in hero and "card check" not in hero
 
 
 def test_the_demo_language_list_is_hidden_until_the_section_is_pointed_at():

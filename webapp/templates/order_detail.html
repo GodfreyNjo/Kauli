@@ -725,7 +725,7 @@
       corrected file, attach it here. We'll pick this same order back up as soon as it's sorted.
       <form method="post" action="/account/orders/{{ order['id'] }}/resume" enctype="multipart/form-data" style="margin-top:10px;">
         <label>Replace the file <span class="muted">(only if we asked for one)</span>
-          <input type="file" name="audio" accept="audio/*,video/*">
+          <input type="file" name="audio" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv,.opus,.ogg,.oga,.aac,.amr,.3gp,.webm">
         </label>
         <button type="submit" class="secondary" style="margin-top:8px;">Resume this order</button>
       </form>

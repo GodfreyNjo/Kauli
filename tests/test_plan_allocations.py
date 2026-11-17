@@ -88,7 +88,7 @@ def test_if_claude_is_down_off_or_not_connected_premium_translation_still_works_
 # --------------------------------------------------------------------------------------------------------------- wording
 def test_the_plan_cards_use_the_agreed_wording(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
-    html = env.client.get("/").text
+    html = env.client.get("/pricing").text
     section = html.split('id="pz-plans"')[1].split("</section>")[0].split("<script>")[0]
     for old in ("Early access to new languages", "Invoicing and bank transfer", "A named contact at Kauli"):
         assert old not in section, old
@@ -109,6 +109,6 @@ def test_the_account_plans_page_uses_the_same_wording(env):
 
 def test_the_kenya_shilling_line_is_only_shown_to_visitors_in_kenya(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/", headers={"cf-ipcountry": "US"}).text
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/").text
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." in env.client.get("/", headers={"cf-ipcountry": "KE"}).text
+    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/pricing", headers={"cf-ipcountry": "US"}).text
+    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/pricing").text
+    assert "In Kenya you can pay in KES with M-Pesa at checkout." in env.client.get("/pricing", headers={"cf-ipcountry": "KE"}).text

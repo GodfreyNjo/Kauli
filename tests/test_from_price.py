@@ -13,6 +13,11 @@ def _home(env):
     return env.client.get("/").text
 
 
+def _pricing(env):
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: None)         # the full price list: /pricing
+    return env.client.get("/pricing").text
+
+
 def test_the_home_page_says_starting_at_the_lowest_rate_and_says_where_it_applies(env):
     from webapp import billing
     page = _home(env)
@@ -22,11 +27,11 @@ def test_the_home_page_says_starting_at_the_lowest_rate_and_says_where_it_applie
     assert shown - min(rates) < 0.001                              # rounded up to the next thousandth only
     assert f"starting at ${shown:.3f} a minute" in page            # the search-result description says the same
     assert (f"Instant AI transcription starts at ${shown:.3f} a minute; "
-            "the exact rate for your language is shown before you order") in page
+            "the exact rate for your language is shown before you order") in _pricing(env)
 
 
 def test_each_plan_card_shows_what_its_minutes_work_out_to(env):
-    page = _home(env)
+    page = _pricing(env)
     assert "About $0.008 per Instant AI minute" in page
     assert page.count("per Instant AI minute") == 2                # Pro and Premium; Enterprise is a custom rate
 
@@ -60,7 +65,7 @@ def test_the_from_rate_is_never_below_what_the_cheapest_plan_gives():
 def test_the_slider_is_fed_the_real_prices_and_the_standard_rate_beyond_a_plan(env):
     env.monkeypatch.setenv("KAULI_PRICE_ENGINE", "off")             # standard prices
     from webapp import billing
-    page = _home(env)
+    page = _pricing(env)
     assert 'id="pv"' in page and 'type="range"' in page
     assert f'data-payg="{billing.AI_PRICES["transcribe"]:.4f}"' in page      # beyond a plan: $0.12, not $0.008
     for plan in ("pro", "premium"):
@@ -81,7 +86,7 @@ def test_the_slider_arithmetic_matches_the_billing_rules_for_a_heavy_month():
 
 
 def test_the_slider_script_is_a_file_not_inline_so_the_pricing_section_reads_whole(env):
-    page = _home(env)
+    page = _pricing(env)
     assert "/static/plan_slider.js" in page
     section = page.split('id="pz-plans"')[1].split("</section>")[0].split("<script>")[0]
     for text in ("Pay as you go", "2,500 Instant AI minutes", "6,500 Instant AI minutes"):

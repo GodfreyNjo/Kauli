@@ -263,19 +263,18 @@ def test_languages_show_their_real_names_not_just_english_and_swahili(extras):
 
 
 # ------------------------------------------------------------------ the home page's blue band
-def test_the_blue_band_names_only_the_languages_that_are_really_human_reviewed(extras, monkeypatch):
-    html = extras.client.get("/").text if False else None
+def test_the_home_pricing_names_only_the_languages_that_are_really_human_reviewed(extras, monkeypatch):
     monkeypatch.setattr(extras.app, "current_user", lambda request: None)
-    band = extras.client.get("/").text.split('class="tk-band"')[1].split("</section>")[0]
-    assert "Turn conversations into global opportunities" in band
-    assert "with a human editor when it has to be right" in band and "Start Free Now" in band
-    assert 'href="/human-review"' in band and "See which languages" in band                          # it points at the list instead of naming languages
+    teaser = extras.client.get("/").text.split('id="pricing"')[1].split("</section>")[0]
+    assert 'href="/human-review"' in teaser and "selected languages" in teaser    # points at the list, names none
+    assert "Swahili" not in teaser and "Chinese" not in teaser
 
 
-def test_the_blue_band_before_the_extra_languages_are_switched_on(studio, monkeypatch):
+def test_the_home_pricing_before_the_extra_languages_are_switched_on(studio, monkeypatch):
     monkeypatch.setattr(studio.app, "current_user", lambda request: None)
-    band = studio.client.get("/").text.split('class="tk-band"')[1].split("</section>")[0]
-    assert 'href="/human-review"' in band and "Swahili" not in band and "Chinese" not in band           # no language is named before it is switched on
+    teaser = studio.client.get("/").text.split('id="pricing"')[1].split("</section>")[0]
+    assert 'href="/human-review"' in teaser and "selected languages" in teaser    # points at the list, names none
+    assert "Swahili" not in teaser and "Chinese" not in teaser
 
 
 # ------------------------------------------------------------------- the services section
@@ -296,7 +295,7 @@ def test_integrations_section_has_descriptions_chevrons_and_honest_statuses(stud
     monkeypatch.setattr(studio.app, "current_user", lambda request: None)
     html = studio.client.get("/").text
     section = re.search(r'<section class="m-section" id="integrations">.*?</section>', html, re.S).group(0)
-    assert "m-eyebrow-lined" in section and "Connect Kauli to your tools" in section and "Bring your tools together and get more done." in section
+    assert "m-eyebrow-lined" in section and "Connect Kauli to your tools" in section and "Send work in and results out, without copying files around." in section
     for desc in ("Integrate with your developer tools and automate your workflow.", "Publish and distribute your content automatically.",
                  "Keep your customer relationships in sync.", "Schedule and stay on track."):
         assert desc in section

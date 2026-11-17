@@ -93,7 +93,7 @@
         <a class="m-nav-dropdown-foot" href="{{ home }}#integrations">See all integrations &rarr;</a>
       </div>
     </div>
-    <a href="{{ home }}#pricing">Pricing</a>
+    <a href="{% if home and home != '/' %}{{ home }}#pricing{% else %}/pricing{% endif %}">Pricing</a>
 
     <div class="m-nav-dropdown">
       <button type="button" class="m-nav-dropdown-trigger" aria-expanded="false" aria-haspopup="true">
@@ -113,7 +113,7 @@
     </div>
 
     <a href="/login" class="m-nav-signin">Sign in</a>
-    <a href="/login?mode=signup" class="btn cta-olive" data-cta="nav">Start free</a>
+    <a href="/#try-card" class="btn cta-olive" data-cta="nav" data-upload-cta>Upload free</a>
   </div>
 </nav>
 <script>

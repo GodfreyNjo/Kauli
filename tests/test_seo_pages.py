@@ -94,9 +94,10 @@ def test_search_console_and_bing_verification_tags_appear_when_configured(env, m
 
 def test_the_home_try_band_has_upload_and_youtube_and_the_use_case_index_exists(env):
     home = env.client.get("/").text
-    for text in ('id="try-card"', "Upload audio or video", 'id="yt-link"', 'id="yt-go"', "Generate subtitles", "Built for every workflow", "See all use cases",
-                 "Turn conversations into global opportunities", "Start Free Now"):
+    for text in ('id="try-card"', "Choose an audio or video file", 'id="yt-link"', 'id="yt-go"', "Generate subtitles",
+                 "Built for every workflow", "See all use cases"):
         assert text in home, text
+    assert 'class="tk-band"' not in home                                  # the band that repeated the hero is gone
     page = env.client.get("/solutions")
     assert page.status_code == 200 and "Built for every workflow" in page.text and "/solutions/interview-transcription" in page.text
     assert "/solutions</loc>" in env.client.get("/sitemap.xml").text

@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -497,7 +497,8 @@ _CSP = (
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com "
     "https://accounts.google.com https://www.gstatic.com; "
     "font-src 'self' https://fonts.gstatic.com https://cdn.fontshare.com; "
-    "img-src 'self' data: https://i.ytimg.com https://*.googleusercontent.com https://www.gstatic.com https://ssl.gstatic.com; "
+    "img-src 'self' data: https://i.ytimg.com https://*.googleusercontent.com https://www.gstatic.com https://ssl.gstatic.com "
+    "https://*.google-analytics.com https://*.googletagmanager.com https://*.g.doubleclick.net https://www.google.com; "
     # google-analytics.com/analytics.google.com: real bug found and fixed
     # 2026-08-30 - GA's own script (script-src above) was allowed to load,
     # but the actual hit it sends on every pageview was still silently
@@ -507,6 +508,8 @@ _CSP = (
     "connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com "
     "https://calendly.com https://*.calendly.com https://*.r2.cloudflarestorage.com "
     "https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com "
+    # GA4 also posts to analytics.google.com and www.google.com/g/collect (found blocked in the console on 2026-11-17)
+    "https://analytics.google.com https://www.google.com https://stats.g.doubleclick.net "
     "https://accounts.google.com https://www.googleapis.com https://content.googleapis.com https://api.dropboxapi.com https://login.live.com; "
     "frame-src https://calendly.com https://*.calendly.com https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com "
     "https://docs.google.com https://content.googleapis.com https://www.dropbox.com; "
@@ -8106,8 +8109,10 @@ def order_pay_checkout(request: Request, order_id: str, provider: str = Form(...
     if order["status"] != "pending_payment":
         return RedirectResponse(f"/account/orders/{order_id}", status_code=303)
     back_url = f"/account/orders/{order_id}/pay"
+    ga_events.send_event(ga_events.client_id_from_request(request), "checkout_started",     # the step before "purchase"
+                         {"provider": provider, "value": round(float(order["cost_usd"] or 0), 2), "currency": "USD"})
     return _checkout(request, user, provider, order["tier"], order["cost_usd"],
-                      order_id, phone, back_url, back_url)
+                     order_id, phone, back_url, back_url)
 
 
 @app.get("/account/orders/{order_id}/difficulty-surcharge", response_class=HTMLResponse)
@@ -12337,6 +12342,7 @@ caption_render.register(sys.modules[__name__])         # caption colours, sizes 
 blog_faq.register(sys.modules[__name__])              # FAQ structured data for blog posts that have an FAQ section
 regions.register(sys.modules[__name__])               # /regions hubs: the languages for each part of the world
 us_market.register(sys.modules[__name__])             # /us: the page for customers in the United States
+pricing_page.register(sys.modules[__name__])          # /pricing: the full price list on its own page
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

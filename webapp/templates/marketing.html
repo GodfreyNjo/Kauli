@@ -95,8 +95,8 @@
 <div class="marketing-page">
 
   <div class="tk-announce"><span class="tk-announce-tag">New</span>
-    <span><strong>Instant AI in 76+ languages.</strong> Your first {{ free_minutes|int }} minutes of transcription are free every month.</span>
-    <a href="/login?mode=signup" data-cta="announce">Try it now &rarr;</a>
+    <span><strong>Instant AI in 76+ languages.</strong> <span class="tk-announce-long">Your first {{ free_minutes|int }} minutes of transcription are free every month.</span><span class="tk-announce-short">{{ free_minutes|int }} free minutes a month.</span></span>
+    <a href="#try-card" data-upload-cta data-cta="announce">Upload free &rarr;</a>
     <button type="button" class="tk-announce-close" aria-label="Dismiss this announcement">&times;</button></div>
   <script>
     (function () {
@@ -120,35 +120,12 @@
      <div class="hx-copy">
       <p class="hx-eyebrow">Audio &amp; video to text, subtitles, translation</p>
       <h1>Understand any voice. <span class="hx-accent">In any language.</span></h1>
-      <p class="tk-hero-sub">Transcribe, translate and add subtitles in 76+ languages with AI: fast, accurate and effortless. Human-checked when it has to be right.</p>
-      <details class="tk-more">
-        <summary>
-          <span>Learn more</span>
-          <svg viewBox="0 0 12 8" width="12" height="8" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 1.5 6 6.5 11 1.5"/></svg>
-        </summary>
-        <div class="tk-more-body">
-          <p class="tk-more-lede">Instantly with AI, or human-reviewed in selected languages. <a href="/human-review">See which</a>.</p>
-          <p class="tk-more-promise">Instant AI in 76+ languages. Add a real human editor in {{ human_review_languages }}. Word, TXT, SRT and VTT downloads. First {{ free_minutes|int }} minutes free every month.</p>
-          <p class="tk-more-proof">Every human-reviewed transcript is checked against the audio by a dedicated editor before it is marked ready.</p>
-          <ul class="tk-more-grid">
-            <li><strong>Instant AI</strong>
-              Ready in minutes. Transcription and translation in 76+ languages. Clearly labelled as AI-generated, not reviewed by a person.</li>
-            <li><strong>Human-reviewed</strong>
-              In selected languages (<a href="/human-review">see which</a>), with more coming soon. A dedicated editor checks the work against the audio before it is
-              marked ready.</li>
-            <li><strong>Transcripts, subtitles and dubbing</strong>
-              Time-stamped transcripts, synchronised subtitles, and dubbed voice tracks. Download Word, TXT,
-              SRT and VTT. Voice cloning only with the speaker's consent.</li>
-            <li><strong>Simple pricing</strong>
-              Starting at $0: your first {{ free_minutes|int }} minutes of Instant AI transcription are free every month, and any price is
-              shown before you order.</li>
-          </ul>
-        </div>
-      </details>
+      <p class="tk-hero-sub">Transcripts, subtitles, translation and dubbing in 76+ languages. Fast AI, with human review when it has to be right.</p>
       <div class="tk-hero-ctas">
-        <a href="/login?mode=signup" class="btn cta-olive" data-cta="hero">Try It Free <span aria-hidden="true">&rarr;</span></a>
-        <a href="/demo" class="btn secondary" data-cta="hero-demo">Book a Demo</a>
+        <a href="#try-card" data-upload-cta class="btn cta-olive" data-cta="hero">Upload a file, free <span aria-hidden="true">&rarr;</span></a>
+        <a href="/demo" class="btn secondary" data-cta="hero-demo">Book a demo</a>
       </div>
+      <p class="tk-hero-fine">No account needed for your first file. {{ free_minutes|int }} minutes free every month, no card.</p>
      </div>
      <div class="hx-visual" aria-hidden="true">
       <p class="hx-hand hx-hand-a">From audio or video&hellip;</p>
@@ -254,13 +231,13 @@
     </section>
 
     <div class="tk-cards hx-try" id="try-card">
-      <h2 class="hx-try-title">Try it now: no account needed</h2>
+      <h2 class="hx-try-title">Upload a file: no account needed</h2>
       <div class="hx-try-grid">
         <div class="hx-try-up">
-          <input type="file" id="try-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv" hidden>
+          <input type="file" id="try-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv,.opus,.ogg,.oga,.aac,.amr,.3gp,.webm" hidden>
           <label class="hx-drop" for="try-file" id="try-drop" tabindex="0">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-            <span><strong>Upload audio or video</strong><small id="try-label">Or drag and drop, up to 30 minutes free. The result is kept in your free account.</small></span>
+            <span><strong>Choose an audio or video file</strong><small id="try-label"><span class="hx-drop-desk">Or drag it here. </span>Up to 30 minutes free, including WhatsApp voice notes.</small></span>
           </label>
           <div class="tk-try-row">
             <label class="tk-try-lang"><span>Language spoken</span>
@@ -270,6 +247,7 @@
               </select></label>
             <button type="button" class="btn cta-olive" id="try-go" disabled data-cta="hero-try">Transcribe it</button>
           </div>
+          <p class="tk-try-next" id="try-next">Free. Usually ready in a few minutes. We ask for your email so we can send you the link to your transcript.</p>
           <div class="tk-try-progress" id="try-progress" hidden><progress id="try-bar" max="100" value="0" aria-label="Upload progress"></progress><span id="try-pct">0%</span></div>
           <p class="tk-try-msg" id="try-msg" role="status" aria-live="polite"></p>
         </div>
@@ -281,7 +259,7 @@
             <button type="button" class="btn cta-olive" id="yt-go" data-cta="hero-link">Transcribe <span aria-hidden="true">&rarr;</span></button>
           </div>
           <p class="tk-try-msg" id="yt-msg" role="status" aria-live="polite"></p>
-          <ul class="tk-chips" aria-label="Accepted formats"><li>MP4</li><li>MP3</li><li>WAV</li><li>MOV</li><li>M4A</li><li>FLAC</li></ul>
+          <ul class="tk-chips" aria-label="Accepted formats"><li>MP4</li><li>MP3</li><li>WAV</li><li>M4A</li><li>MOV</li><li>OPUS</li><li>OGG</li><li>AAC</li></ul>
           <p class="tk-try-fine">YouTube links need a free account. Your file is used only to make this transcript, and you see it inside your account. <a href="/login?mode=signup" data-cta="hero-upload">Create a free account</a>.</p>
         </div>
         {% set hd = hero_demo() %}
@@ -326,6 +304,8 @@
             if (!f) { go.disabled = true; return; }
             if (f.size > 100 * 1024 * 1024) { msg.textContent = "That file is over 100 MB. Create a free account to upload larger files."; go.disabled = true; return; }
             label.textContent = f.name; go.disabled = false;
+            if (window.kauliTrack) kauliTrack("upload_start", { source: "file", where: "home" });
+            go.focus();
           });
           go.addEventListener("click", function () {
             var f = file.files[0]; if (!f) return;
@@ -335,13 +315,18 @@
             xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; } };
             xhr.onload = function () {
               var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-              if (xhr.status === 200 && d.redirect) { msg.textContent = "Starting your transcript..."; window.location.href = d.redirect; return; }
+              if (xhr.status === 200 && d.redirect) {
+                if (window.kauliTrack) kauliTrack("upload_complete", { source: "file", where: "home", trimmed: !!d.trimmed });
+                msg.textContent = "Starting your transcript..."; window.location.href = d.redirect; return;
+              }
+              if (window.kauliTrack) kauliTrack("upload_error", { source: "file", where: "home", status: xhr.status });
               prog.hidden = true; go.disabled = false;
               msg.innerHTML = ""; msg.appendChild(document.createTextNode((d.error || "Something went wrong. Please try again.") + " "));
               if (d.signup) { var a = document.createElement("a"); a.href = d.signup; a.textContent = "Create a free account"; msg.appendChild(a); }
               if (window.kpToast) kpToast(d.error || "Something went wrong.", "error");
             };
-            xhr.onerror = function () { prog.hidden = true; go.disabled = false; msg.textContent = "Could not reach Kauli. Check your connection and try again."; };
+            xhr.onerror = function () { prog.hidden = true; go.disabled = false; msg.textContent = "Could not reach Kauli. Check your connection and try again.";
+              if (window.kauliTrack) kauliTrack("upload_error", { source: "file", where: "home", status: 0 }); };
             xhr.send(fd);
           });
         })();
@@ -353,10 +338,33 @@
             var v = (input.value || "").trim();
             if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)) { msg.textContent = "Paste a YouTube link, for example https://www.youtube.com/watch?v=..."; return; }
             try { localStorage.setItem("kauli_pending_youtube", v); } catch (e) {}
+            if (window.kauliTrack) kauliTrack("upload_start", { source: "link", where: "home" });
             window.location.href = "/login?mode=signup";
           }
           go.addEventListener("click", start);
           input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); start(); } });
+        })();
+      </script>
+      <script>
+        // Upload first: every "Upload a file, free" button (hero, banner, nav, pricing, the final band) brings the free upload box into view and
+        // opens the file picker in the same click, so a visitor gets a result before being asked for anything. Arriving from another page at
+        // /#try-card highlights the box instead (a browser opens a file picker only from a click).
+        (function () {
+          var card = document.getElementById("try-card"), file = document.getElementById("try-file"); if (!card || !file) return;
+          var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          function bring(smooth) {
+            card.scrollIntoView({ behavior: smooth && !still ? "smooth" : "auto", block: "start" });          // instant before a file dialog: it can halt a smooth scroll
+            card.classList.remove("is-called"); void card.offsetWidth; card.classList.add("is-called");
+          }
+          document.addEventListener("click", function (e) {
+            var a = e.target.closest && e.target.closest("[data-upload-cta]"); if (!a) return;
+            e.preventDefault();
+            var pop = a.closest(".exit-popup-overlay"); if (pop) pop.hidden = true;
+            bring();
+            file.click();
+            if (window.kauliTrack) kauliTrack("upload_picker_opened", { location: a.getAttribute("data-cta") || "" });
+          });
+          if (location.hash === "#try-card") setTimeout(function () { bring(true); }, 50);
         })();
       </script>
     </div>
@@ -376,15 +384,6 @@
       <li><a href="/solutions/accessibility-compliance">Accessibility</a></li>
     </ul>
     <a class="hx-all" href="/solutions">See all use cases <span aria-hidden="true">&rarr;</span></a>
-  </section>
-
-  <section class="tk-band">
-    <div class="tk-band-inner">
-      <h2>Turn conversations into global opportunities</h2>
-      <p>Accurate transcripts, translation and subtitles in 76+ languages, with a human editor when it has to be right. <a href="/human-review" style="color:#fff; text-decoration:underline;">See which languages</a>.</p>
-      <a href="/login?mode=signup" class="btn tk-band-btn" data-cta="band">Start Free Now <span aria-hidden="true">&rarr;</span></a>
-      <p class="tk-band-note">No credit card required</p>
-    </div>
   </section>
 
   <section class="tk-stats" aria-label="Kauli at a glance">
@@ -423,7 +422,7 @@
       <div class="svc-wide">
         <div>
           <h3>Call center transcription</h3>
-          <p>Turn recorded calls into searchable transcripts with the agent and the customer separated. Review more calls, translate them, and send results to your tools through the API and webhooks.</p>
+          <p>Searchable call transcripts with agent and customer separated, sent to your tools by API or webhook.</p>
         </div>
         <div class="svc-wide-actions">
           <a class="btn cta-olive" href="/solutions/call-centers">See call center solutions</a>
@@ -437,7 +436,7 @@
     <div class="m-inner">
       <span class="m-section-eyebrow m-eyebrow-lined">Demos</span>
       <h2 class="m-h2">See Kauli in action</h2>
-      <p class="m-lede">Experience real examples of how Kauli transcribes and translates audio with speaker IDs, timestamps and accurate results.</p>
+      <p class="m-lede">Real recordings, with speakers, timestamps and translation.</p>
       {% if demo %}{% include "_hear_demo.html" %}{% endif %}
       <p class="hd-more"><a href="/try">Open the full demo</a></p>
     </div>
@@ -469,7 +468,7 @@
     <div class="m-inner">
       <span class="m-section-eyebrow m-eyebrow-lined">Integrations</span>
       <h2 class="m-h2">Connect Kauli to your tools</h2>
-      <p class="m-lede">Bring your tools together and get more done.</p>
+      <p class="m-lede">Send work in and results out, without copying files around.</p>
       {% set meet_state = 'live' if meetings_enabled() else 'soon' %}{% set meet_href = '/login?next=/account/meetings' if meetings_enabled() else None %}
       {% set mine = '/login?next=/account/integrations' %}{% set st = integration_state %}
       {% set integrations = [
@@ -532,6 +531,7 @@
         </article>
         {% endfor %}
       </div>
+      <button type="button" class="btn secondary int-more" id="int-more" aria-controls="integrations">Show all {{ integrations|length }} kinds of integration</button>
       <p class="int-note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Need a specific integration sooner? <a href="/demo">Tell us what you use</a> and it moves up the list.</p>
       <p class="int-legal">Logos are trademarks of their respective owners, shown only to identify the tools Kauli works with. Their use does not imply endorsement.</p>
       <script>
@@ -541,6 +541,8 @@
           var cards = [].slice.call(sec.querySelectorAll(".int-card"));
           var buttons = [].slice.call(sec.querySelectorAll(".int-filter"));
           var status = sec.querySelector(".int-status");
+          var more = document.getElementById("int-more");          // phones show four kinds first; this shows the rest
+          if (more) more.addEventListener("click", function () { sec.classList.add("int-all"); more.hidden = true; });
           // Filter: All / Available now / Coming soon. A card with nothing left to show hides itself.
           function apply(filter) {
             var shown = 0;
@@ -600,6 +602,7 @@
           buttons.forEach(function (b) {
             b.addEventListener("click", function () {
               var f = b.getAttribute("data-filter");
+              sec.classList.add("int-all"); if (more) more.hidden = true;
               apply(f);
               if (f !== "all") { stopAuto(); cards.forEach(function (c) { setOpen(c, !c.hidden); }); }
             });
@@ -624,193 +627,7 @@
     </div>
   </section>
 
-  <section class="m-section" id="pricing">
-    <div class="m-inner">
-      <span class="m-section-eyebrow m-eyebrow-lined">Pricing</span>
-      <h2 class="m-h2">Simple pricing. Pay only for what you use.</h2>
-      <p class="m-lede">No subscription required. See the exact price before you order. Your first {{ free_minutes|int }} minutes of Instant AI transcription are free every month.</p>
-      <div class="pz-gift"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.6"/><rect x="2.4" y="6" width="19.2" height="3.6" rx="1.2"/><path d="M12 6v15M12 6C10 6 8 5 8 3.6S10.2 2.6 12 6zM12 6c2 0 4-1 4-2.4S13.8 2.6 12 6z"/></svg></span><div><strong>{{ free_minutes|int }} minutes free</strong><small>Every month</small></div></div>
-
-      {% set in_kenya = (request.headers.get('cf-ipcountry', '') | upper) == 'KE' %}
-      <div class="pz-panel" id="pz">
-        <div class="pz-controls">
-        <div class="pz-ask">
-          <p class="pz-q" aria-hidden="true">What do you need?</p>
-          <fieldset class="pz-services">
-            <legend class="sr-only">What do you need?</legend>
-            {% set short = {'transcribe': 'Transcription', 'translate': 'Transcription + translation', 'dub': 'Full dubbing'} %}
-            {% set sico = {'transcribe': '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>', 'translate': '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/>', 'dub': '<circle cx="12" cy="12" r="9"/><path d="m10 8.5 6 3.5-6 3.5z"/>'} %}
-            {% for key, sl in service_levels.items() %}
-            <label class="pz-service"><input type="radio" name="pz-service" value="{{ key }}"
-                   data-ai="{{ price_card[key]['ai']|rate }}" data-human="{{ '%.2f'|format(price_card[key]['human']) }}"{% if key == 'transcribe' %} checked{% endif %}>
-              <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ (sico.get(key) or sico['transcribe'])|safe }}</svg>{{ short.get(key, sl['name']) }}</span></label>
-            {% endfor %}
-          </fieldset>
-        </div>
-        <div class="pz-minutes">
-          <label for="pz-min" class="pz-q">How long is your audio?</label>
-          <div class="pz-minutes-row">
-            <span class="pz-minutes-field"><input type="number" id="pz-min" min="0" step="1" value="10" inputmode="numeric"> <span>minutes</span></span>
-            <span class="pz-chips" role="group" aria-label="Quick lengths">
-              <button type="button" data-min="10">10 min</button><button type="button" data-min="60">1 hour</button><button type="button" data-min="300">5 hours</button>
-            </span>
-          </div>
-        </div>
-        </div>
-        <h3 class="sr-only">Estimate your cost</h3>
-
-        <div class="pz-cards" aria-live="polite">
-          <article class="pz-card">
-            <header><span class="pz-cic ci-green" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span><div class="pz-ctitle"><h4>Instant AI</h4><span>Fast, accurate results</span></div><span class="pz-free">First {{ free_minutes|int }} min free</span></header>
-            <p class="pz-price"><span class="pz-from">from</span> <b id="pz-rate-ai">$0.00</b><span>/ audio-minute</span></p>
-            <p class="pz-est" id="pz-est-ai"></p>
-            <ul class="pz-list">
-              <li>Ready in minutes</li>
-              <li>Word, text and SRT downloads</li>
-              <li>{{ language_total }} languages</li>
-              <li>Accurate AI transcription and translations</li>
-            </ul>
-            <a href="/login?mode=signup" class="btn cta-olive" data-cta="pricing-ai">Try it free</a>
-          </article>
-          <article class="pz-card featured">
-            <header><span class="pz-cic ci-blue" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6.2 4.5 2.3 4.5 5.1"/></svg></span><div class="pz-ctitle"><h4>Human-reviewed</h4><span>Extra accuracy, professional quality</span></div><span class="pz-flag">Checked by an expert</span></header>
-            <p class="pz-price"><b id="pz-rate-human">$0.00</b><span>/ audio-minute</span></p>
-            <p class="pz-est" id="pz-est-human"></p>
-            <ul class="pz-list">
-              <li>A dedicated editor checks it against your audio</li>
-              <li>Marked ready only after review</li>
-              <li>Selected languages &middot; <a href="/human-review">see which</a></li>
-              <li>Word, text and SRT downloads</li>
-            </ul>
-            <a href="/login?mode=signup" class="btn cta-olive" data-cta="pricing-human">Order human review</a>
-          </article>
-        </div>
-        <p class="pz-fine">All prices are in US dollars per audio-minute. Free minutes apply to Instant AI transcription only, to process and read; to download or edit a result you pay for that order.
-          {% if in_kenya %}In Kenya you can pay in KES with M-Pesa at checkout. {% endif %}Need an invoice or volume pricing? <a href="/demo">Talk to us</a>.</p>
-      </div>
-
-      <ul class="pz-trust" aria-label="Why it is safe to start">
-        <li><span class="pz-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
-          <div><strong>Secure payment via Paystack</strong></div></li>
-        <li><span class="pz-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg></span>
-          <div><strong>No surprises</strong><span>The exact price is shown before you confirm any order. No hidden fees.</span></div></li>
-        <li><span class="pz-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-          <div><strong>Private by default</strong><span>Your files stay in your account, and you can delete your data any time.</span></div></li>
-        <li><span class="pz-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></span>
-          <div><strong>No lock-in</strong><span>Pay as you go. A subscription is optional and never required.</span></div></li>
-      </ul>
-
-      <details class="pz-more" open>
-        <summary><span><strong>Optional extras</strong> <em>added per order, only if you want them</em></span></summary>
-        <div class="price-extras">
-          <div class="price-extra"><div><strong>Video deliverables</strong><span class="small">Burned-in captions and a dubbed video file</span></div><span class="amt">+${{ "%.2f"|format(addons['video_deliverables']['rate_per_min']) }}/min</span></div>
-          <div class="price-extra"><div><strong>Real human voice actor</strong><span class="small">On a human-reviewed full dub</span></div><span class="amt">+${{ "%.2f"|format(addons['human_voice_over']['rate_per_min']) }}/min</span></div>
-        </div>
-      </details>
-
-      {% set pro = plans['pro'] %}{% set prem = plans['premium'] %}
-      <div class="pz-plans" id="pz-plans">
-        <h3 class="pz-plans-title">Monthly plans</h3>
-        <p class="pz-plans-sub">Commit once and Instant AI minutes, for both transcription and translation, are included every month. Anything beyond them is the same standard per-minute price for everyone, shown before you order.</p>
-
-        {# How much a month of audio costs in each way of paying, worked out from the real prices (the plan prices, the minutes they
-           include, and the standard per-minute price for anything beyond them). Instant AI transcription only. #}
-        <div class="pv" id="pv" data-payg="{{ '%.4f'|format(price_card['transcribe']['ai']) }}" data-free="{{ free_minutes|int }}"
-             data-pro-price="{{ pro['price_usd'] }}" data-pro-min="{{ pro['included_ai_minutes']|int }}"
-             data-prem-price="{{ prem['price_usd'] }}" data-prem-min="{{ prem['included_ai_minutes']|int }}">
-          <label class="pv-label" for="pv-hours">How much audio do you process in a month? <b id="pv-hours-out">20 hours</b></label>
-          <input type="range" id="pv-hours" min="0" max="200" step="1" value="20" aria-describedby="pv-note">
-          <div class="pv-scale" aria-hidden="true"><span>0</span><span>50 h</span><span>100 h</span><span>150 h</span><span>200 h</span></div>
-          <div class="pv-grid" role="list" aria-live="polite">
-            <div class="pv-card" role="listitem" data-k="payg"><span class="pv-name">Pay as you go</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
-            <div class="pv-card" role="listitem" data-k="pro"><span class="pv-name">{{ pro['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
-            <div class="pv-card" role="listitem" data-k="prem"><span class="pv-name">{{ prem['name'] }}</span><b class="pv-cost">$0</b><span class="pv-per"></span></div>
-          </div>
-          <p class="pv-note" id="pv-note">Instant AI transcription starts at ${{ plan_rate_from() }} a minute; the exact rate for your language is shown before you order. Translation, dubbing and human review are priced separately and shown before you order.</p>
-        </div>
-        <script src="/static/plan_slider.js?v={{ static_version('plan_slider.js') }}" defer></script>
-
-        <div class="pz-plan-grid pz-plan-grid-3">
-          <article class="pz-plan">
-            <h4>{{ pro['name'] }}</h4>
-            <p class="pz-plan-for">For steady, smaller projects</p>
-            <p class="pz-plan-price"><span class="pz-m"><b>${{ pro['price_usd'] }}</b><span>/ month</span></span></p>
-            <p class="pz-plan-for">About ${{ '%.3f'|format(pro['price_usd'] / pro['included_ai_minutes']) }} per Instant AI minute</p>
-            <ul class="pz-list">
-              <li><strong>All benefits in Free</strong> included</li>
-              <li><strong>{{ '{:,}'.format(pro['included_ai_minutes']|int) }} Instant AI minutes</strong> included every month, for both transcription and translation</li>
-              <li><strong>{{ pro['included_human_minutes']|int }} human-reviewed minutes</strong> included every month</li>
-              <li>Anything beyond that is the standard per-minute price</li>
-              <li>Downloads and delivery unlocked</li>
-              {% if meetings_enabled() %}<li>Kauli can join your meetings</li>{% endif %}
-              <li>Email support</li>
-            </ul>
-            <a href="/login?mode=signup" class="btn secondary" data-cta="pricing-plan-pro">Choose {{ pro['name'] }}</a>
-          </article>
-          <article class="pz-plan featured">
-            <span class="pz-plan-flag">Best for regular premium work</span>
-            <h4>{{ prem['name'] }}</h4>
-            <p class="pz-plan-for">For premium work, small or in bulk</p>
-            <p class="pz-plan-price"><span class="pz-m"><b>${{ prem['price_usd'] }}</b><span>/ month</span></span></p>
-            <p class="pz-plan-for">About ${{ '%.3f'|format(prem['price_usd'] / prem['included_ai_minutes']) }} per Instant AI minute</p>
-            <ul class="pz-list">
-              <li><strong>All benefits in Pro</strong> included</li>
-              <li><strong>{{ '{:,}'.format(prem['included_ai_minutes']|int) }} Instant AI minutes{{ hours_suffix(prem['included_ai_minutes']) }}</strong> included every month, for both transcription and translation</li>
-              <li><strong>{{ prem['included_human_minutes']|int }} human-reviewed minutes</strong> included every month</li>
-              <li>Anything beyond that is the standard per-minute price</li>
-              <li>Burned-in captions and dubbed video included (worth +${{ '%.2f'|format(addons['video_deliverables']['rate_per_min']) }}/min)</li>
-              <li>Faster turnaround</li>
-              <li>Realistic voices and high-quality translations, allocated to your orders automatically</li>
-            </ul>
-            <a href="/login?mode=signup" class="btn cta-olive" data-cta="pricing-plan-premium">Choose {{ prem['name'] }}</a>
-          </article>
-          <article class="pz-plan pz-plan-custom">
-            <h4>Enterprise</h4>
-            <p class="pz-plan-for">For heavy users and organisations</p>
-            <p class="pz-plan-price"><b>Custom</b></p>
-            <ul class="pz-list">
-              <li><strong>All benefits in Pro and Premium</strong> included</li>
-              <li>A volume rate set for your usage</li>
-              <li>Managed billing and invoicing</li>
-              <li>Higher limits and priority handling</li>
-              <li>Dedicated account manager</li>
-            </ul>
-            <a href="/demo?interest=enterprise" class="btn secondary" data-cta="pricing-plan-enterprise">Talk to us</a>
-          </article>
-        </div>
-        <p class="pz-fine">Included minutes are Instant AI transcription and renew every month.{% if meetings_enabled() %} Kauli can also join your meetings and use the same minutes.{% endif %}</p>
-      </div>
-      <script>
-        (function () {
-          var panel = document.getElementById('pz');
-          if (!panel) return;
-          var free = {{ free_minutes|int }};
-          var min = document.getElementById('pz-min');
-          var radios = panel.querySelectorAll('input[name="pz-service"]');
-          function money(n) { return '$' + n.toFixed(2); }
-          function rate(n) { return '$' + (n < 0.1 ? n.toFixed(3) : n.toFixed(2)); }       // a per-minute price: $0.008, $0.12
-          function update() {
-            var m = Math.max(0, Number(min.value) || 0);
-            var r = panel.querySelector('input[name="pz-service"]:checked');
-            var ai = Number(r.getAttribute('data-ai')), hu = Number(r.getAttribute('data-human'));
-            var freeApplied = r.value === 'transcribe' ? Math.min(m, free) : 0;
-            document.getElementById('pz-rate-ai').textContent = rate(ai);
-            document.getElementById('pz-rate-human').textContent = money(hu);
-            document.getElementById('pz-est-ai').textContent = m + ' min = about ' + money(Math.max(0, m - freeApplied) * ai) +
-              (freeApplied > 0 ? ' (first ' + freeApplied + ' free)' : '');
-            document.getElementById('pz-est-human').textContent = m + ' min = ' + money(m * hu);
-            [].forEach.call(panel.querySelectorAll('.pz-chips button'), function (b) { b.classList.toggle('is-on', Number(b.getAttribute('data-min')) === m); });
-          }
-          min.addEventListener('input', update);
-          [].forEach.call(radios, function (x) { x.addEventListener('change', update); });
-          [].forEach.call(panel.querySelectorAll('.pz-chips button'), function (b) {
-            b.addEventListener('click', function () { min.value = b.getAttribute('data-min'); update(); });
-          });
-          update();
-        })();
-      </script>
-    </div>
-  </section>
+  {% include "_pricing_teaser.html" %}
 
   <section class="m-section" id="how" style="background:var(--sidebar-bg);">
     <div class="m-inner">
@@ -868,30 +685,12 @@
     </div>
   </section>
 
-  <section class="m-section" id="languages">
-    <div class="m-inner">
-      <span class="lg-badge"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg>Languages</span>
-      <h2 class="m-h2">Transcription in <span class="lg-num">{{ ai_only_languages|length + source_languages|length }}</span> languages</h2>
-      <p class="m-lede">Instantly transcribe and translate between languages.</p>
-      <div class="lang-strip">
-        {% for code, label in source_languages.items() %}<span class="m-lang-pill{{ ' is-first' if loop.first else '' }}">{{ label }}</span>{% endfor %}
-        {% for code, label in (ai_only_languages.items()|sort(attribute='1'))[:14] %}<span class="m-lang-pill">{{ label }}</span>{% endfor %}
-      </div>
-      <p class="lg-more"><a class="m-lang-pill m-lang-more" href="/languages"><span aria-hidden="true">+</span> {{ ai_only_languages|length - 14 }} more languages <span aria-hidden="true">&rarr;</span></a></p>
-      <ul class="lg-feats" aria-label="What each language can do">
-        <li><span class="lg-fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span>Transcribe instantly</li>
-        <li><span class="lg-fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M8.5 4v2M6 6c.5 3 2.5 5.5 5.5 7M12 6c-.5 3-3 5.5-7 7"/><path d="m12.5 20 4-9 4 9M13.9 17h5.2"/></svg></span><span>Translate seamlessly<small>except Kikuyu</small></span></li>
-        <li><span class="lg-fi"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z"/></svg></span><span>Dubbing &amp; human review<small>in <a href="/human-review">selected languages</a></small></span></li>
-      </ul>
-    </div>
-  </section>
-
   <section class="m-section" id="faq">
     <div class="m-inner faq-wrap">
       <div class="faq-head">
         <span class="m-section-eyebrow m-eyebrow-lined">FAQ</span>
         <h2 class="m-h2">Common questions</h2>
-        <p class="m-lede">Straight answers about pricing, languages and human review.</p>
+        
         <div class="faq-ask">
           <span class="faq-ask-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg></span>
           <div><strong>Still have a question?</strong><p>Our team replies within one business day.</p></div>
@@ -910,10 +709,10 @@
   </section>
 
   <section class="cta-band" id="start">
-    <h2>Ready to localize your content?</h2>
-    <p>Upload a file or paste a link and see your price before you commit.</p>
+    <h2>Try it on your own recording</h2>
+    <p>Your first file is free. See the price before you pay for anything.</p>
     <div class="m-hero-ctas">
-      <a href="/login?mode=signup" class="btn cta-olive" data-cta="final">Start a project</a>
+      <a href="#try-card" data-upload-cta class="btn cta-olive" data-cta="final">Upload a file, free</a>
       <a href="/demo" class="btn secondary" data-cta="final-talk">Talk to us</a>
     </div>
   </section>
@@ -951,7 +750,7 @@
       <h2 id="exit-popup-title">Still deciding?</h2>
       <p class="exit-popup-lede">Try Kauli with your first {{ free_minutes|int }} minutes of Instant AI transcription free.</p>
       <p class="exit-popup-sub">See real results before you commit to anything.</p>
-      <a href="/login?mode=signup" class="btn cta-olive exit-popup-cta">Start free now</a>
+      <a href="#try-card" data-upload-cta class="btn cta-olive exit-popup-cta" data-cta="exit">Upload a file, free</a>
     </div>
   </div>
 </div>
