@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12381 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12362 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -37,7 +37,7 @@ docstring instead, then run the script.
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 174 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 105 | The routes behind diagnostics and the engineering guide |
-| `display.py` | 33 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
+| `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
@@ -49,6 +49,7 @@ docstring instead, then run the script.
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
+| `job_recovery.py` | 59 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
@@ -73,9 +74,11 @@ docstring instead, then run the script.
 | `order_ai_assist.py` | 164 | AI summary and Q&A for a client's own delivered order - a real Claude call grounded in that order's own final, human-reviewed transcript text, not a feature "pulled from Transkriptor": Transkriptor's ... |
 | `order_delete.py` | 89 | A customer deletes an order: the recording and every file made from it go at once, like the leading services |
 | `order_emails.py` | 100 | The "your order is ready" email, written the way the leading services write it |
+| `order_instructions.py` | 72 | Change an order's instructions after reaching the payment page, then carry on paying |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
 | `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `pay_reminder.py` | 162 | The payment reminder: someone placed an order, did not pay, and was never told it is still waiting |
+| `pay_retry.py` | 190 | One checkout per order: paying again is never refused, and the same order cannot be paid for twice |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
 | `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
@@ -97,13 +100,13 @@ docstring instead, then run the script.
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |
 | `supabase_auth.py` | 414 | Thin wrapper around supabase-py for email/password auth |
-| `tat.py` | 138 | Turnaround-time (deadline) calculation - a real, deterministic formula from known variables (plan tier, service level, audio duration), not a guess and not an AI estimate |
+| `tat.py` | 147 | Turnaround-time (deadline) calculation - a real, deterministic formula from known variables (plan tier, service level, audio duration), not a guess and not an AI estimate |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 123 | Nothing is transcribed twice |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
 | `ui_text.py` | 1817 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_pay.py` | 97 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
-| `unlock_payments.py` | 22 | Paying to open one transcript, when the price is less than the smallest card payment |
+| `unlock_payments.py` | 22 | Paying to open one transcript |
 | `upload_security.py` | 501 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `us_market.py` | 105 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |

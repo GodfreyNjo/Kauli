@@ -9865,3 +9865,10 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
   body.client-ui .sidebar-nav::-webkit-scrollbar { display: none; }
   body.client-ui .sidebar-nav a { scroll-snap-align: start; }
 }
+
+/* Order instructions (order_instructions.html): change them before paying */
+.oi-form { display: grid; gap: 16px; }
+.oi-form .oi-set { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; }
+.oi-form .oi-set legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
+.oi-form .pay-btn { justify-self: start; }
+.pay-edit a { font-weight: 600; }

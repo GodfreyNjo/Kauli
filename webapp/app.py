@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -7453,7 +7453,7 @@ def buy_wallet_credits(request: Request, package: str = Form(""), provider: str 
 # exactly that amount; when they come back the file is uploaded and the order uses those credits, so it starts straight away. Nothing is uploaded
 # until the money has arrived. Orders that need no payment (inside the free minutes) upload and process as before, and so do orders with add-ons,
 # human review, dubbing or rush, whose price has parts that credits do not cover.
-PREPAY_MIN_USD = 1.00            # the smallest card payment worth taking; any extra stays in the wallet for the next order
+PREPAY_MIN_USD = 0.01            # customers pay exactly what they order (owner's decision, 2026-11-17); one cent so nothing rounds to 0
 
 
 def _prepay_quote(user, minutes: float, service_level: str, review_tier: str, source_lang: str, target_lang: str,
@@ -7667,13 +7667,11 @@ def _activate_payment(payment, provider_reference: str, base_url: str = "") -> b
     subscription gets activated (plan purchase). db.complete_payment does
     the idempotency check (already-completed / duplicate provider_reference
     both short-circuit here), so this never runs twice for the same
-    payment even if a webhook fires more than once.
-
-    base_url (e.g. from str(request.base_url)) is only used to build the
-    receipt link in the auto-sent email below - every caller has a real
-    request in scope, so this is never fabricated; if a caller genuinely
-    can't supply one, the receipt is simply still created and viewable,
-    just not auto-emailed with a working link, same as before this existed."""
+    payment even if a webhook fires more than once. A payment for something already paid for is not kept
+    (pay_retry.refund_if_duplicate). base_url (str(request.base_url)) only builds the receipt link in the email
+    below; without one the receipt is still created and viewable, just not emailed with a working link."""
+    if pay_retry.refund_if_duplicate(payment, provider_reference):
+        return False
     if not db.complete_payment(payment["id"], provider_reference, billing.PLAN_PERIOD_DAYS):
         return False
     if not payment["order_id"]:
@@ -7868,19 +7866,11 @@ def _checkout(request: Request, user, provider: str, plan: str, amount_usd: floa
     already-delivered order's approved surcharge, which must NOT
     re-queue the job - see _activate_payment)."""
     if order_id:
-        # The actual double-payment guard - not "can this order be
-        # processed twice" (already handled in _activate_payment), but
-        # "can the client's money actually be taken twice for it". A
-        # recent unresolved payment blocks a new one; a stale one (client
-        # abandoned the first attempt) doesn't, so nobody gets stuck.
-        existing = db.get_active_pending_payment_for_order(order_id)
-        if existing:
-            minutes_ago = max(1, int((time.time() - existing["created_at"]) / 60))
-            return RedirectResponse(
-                f"{back_url}?error=A+payment+for+this+order+is+already+in+progress+"
-                f"(started+{minutes_ago}+minute(s)+ago+via+{existing['provider']}).+"
-                f"Give+it+a+few+minutes%2C+or+contact+us+if+it+seems+stuck.",
-                status_code=303)
+        # Paying again is never refused and never charges twice: an earlier checkout that went through is confirmed,
+        # a recent one for the same amount is reopened, the rest are replaced (pay_retry.settle).
+        outcome, detail = pay_retry.settle(order_id, payment_kind, amount_usd, provider, str(request.base_url))
+        if outcome != "new":
+            return pay_retry.response(outcome, detail, order_id, back_url)
     payment_id = billing.new_reference()  # ours, generated before the provider ever hears about this
     # Captured here, not at _activate_payment - a payment webhook (Paystack/
     # M-Pesa's own servers) carries none of the customer's cookies, so this
@@ -8090,20 +8080,9 @@ def order_pay_page(request: Request, order_id: str, notice: str | None = None, e
     order = db.get_order(order_id)
     if not order or order["client_id"] != user["client_scope_id"]:
         return HTMLResponse("Order not found.", status_code=404)
-    # Real seconds left before get_active_pending_payment_for_order (the
-    # actual guard - see _checkout) stops blocking a retry - drives the
-    # live countdown on the "already in progress" error (order_pay.html),
-    # computed from the same real payment row and the same constant the
-    # guard itself uses, not a client-side guess re-parsed out of the
-    # error string.
-    pending_retry_after_s = None
+    # A checkout already started: the page says pressing Pay picks it up again, charged once (pay_retry.settle).
+    pending_retry_after_s = 0 if db.get_active_pending_payment_for_order(order_id) else None
     resume_url = None
-    existing_payment = db.get_active_pending_payment_for_order(order_id)
-    if existing_payment:
-        pending_retry_after_s = max(0, round(
-            db.PENDING_PAYMENT_MAX_AGE_S - (time.time() - existing_payment["created_at"])))
-        if existing_payment["provider"] == "paystack" and existing_payment["meta"]:
-            resume_url = json.loads(existing_payment["meta"]).get("authorization_url")
     try:
         explanation = _price_explanation(json.loads(order["cost_breakdown_json"])) if order["cost_breakdown_json"] else None
     except (ValueError, TypeError):
@@ -8144,15 +8123,8 @@ def order_surcharge_page(request: Request, order_id: str, notice: str | None = N
     order = db.get_order(order_id)
     if not order or order["client_id"] != user["client_scope_id"]:
         return HTMLResponse("Order not found.", status_code=404)
-    # Same real countdown as order_pay.html - see that route's comment.
-    pending_retry_after_s = None
+    pending_retry_after_s = 0 if db.get_active_pending_payment_for_order(order_id) else None   # see order_pay_page
     resume_url = None
-    existing_payment = db.get_active_pending_payment_for_order(order_id)
-    if existing_payment:
-        pending_retry_after_s = max(0, round(
-            db.PENDING_PAYMENT_MAX_AGE_S - (time.time() - existing_payment["created_at"])))
-        if existing_payment["provider"] == "paystack" and existing_payment["meta"]:
-            resume_url = json.loads(existing_payment["meta"]).get("authorization_url")
     return templates.TemplateResponse(request, "order_surcharge_pay.html", {
         "user": user, "order": order, "notice": notice, "error": error,
         "pending_retry_after_s": pending_retry_after_s, "resume_url": resume_url,
@@ -8221,6 +8193,9 @@ def paystack_callback(request: Request, payment_id: str, reference: str | None =
         dest = return_to                                      # paid before uploading: back to the order form, where the file goes up next
     if result.get("status") == "success" and payment:
         _activate_payment(payment, result.get("reference", payment_id), base_url=str(request.base_url))
+        if db.get_payment(payment_id)["status"] == pay_retry.REFUNDED:
+            refunded = quote("This order was already paid for, so this second payment is being refunded in full.")
+            return RedirectResponse(f"{dest}{'&' if '?' in dest else '?'}notice={refunded}", status_code=303)
         try:
             unlocking = json.loads(payment["meta"] or "{}").get("kind") == "trial_verification"
         except (ValueError, TypeError):
@@ -8232,8 +8207,11 @@ def paystack_callback(request: Request, payment_id: str, reference: str | None =
         return RedirectResponse(f"{dest}{'&' if '?' in dest else '?'}notice=Payment+confirmed.", status_code=303)
     if return_to and dest == return_to:
         dest = "/account/pay-first"                        # not confirmed yet: back to the pay-first page, not the order form
-    return RedirectResponse(f"{dest}?error=Payment+wasn%27t+confirmed+yet+-+give+it+a+minute+and+check+again.",
-                             status_code=303)
+    order = db.get_order(payment["order_id"]) if payment and payment["order_id"] else None
+    if order and order["status"] == "pending_payment":
+        dest = f"/account/orders/{order['id']}/pay"           # not paid: back to the payment page, ready to try again
+    not_yet = quote("Your payment is not finished yet. Press Pay when you are ready: you will only be charged once.")
+    return RedirectResponse(f"{dest}?notice={not_yet}", status_code=303)
 
 
 @app.post("/webhooks/paystack")
@@ -12365,6 +12343,9 @@ regions.register(sys.modules[__name__])               # /regions hubs: the langu
 us_market.register(sys.modules[__name__])             # /us: the page for customers in the United States
 pricing_page.register(sys.modules[__name__])          # /pricing: the full price list on its own page
 order_delete.register(sys.modules[__name__])          # a customer deletes an order and its files
+job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again
+pay_retry.register(sys.modules[__name__])             # paying again: never refused, never charged twice
+order_instructions.register(sys.modules[__name__])    # change the instructions of an order that is not paid yet
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

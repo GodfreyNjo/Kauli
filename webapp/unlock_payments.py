@@ -1,8 +1,8 @@
-"""Paying to open one transcript, when the price is less than the smallest card payment.
+"""Paying to open one transcript.
 
-Instant AI is cheap, so a short recording can cost a few cents to open. A card payment below the smallest amount worth
-taking (PREPAY_MIN_USD, $1) is not asked for: the person pays the minimum, the order opens, and what is over stays in
-their wallet as credit for their next order. Nothing is kept: the surplus is exactly the payment minus the order price.
+The customer pays exactly what the order costs (PREPAY_MIN_USD is one cent, only so a price never rounds to nothing).
+If a payment ever comes in above the price, what is over stays in their wallet as credit for their next order; nothing
+is kept: the surplus is exactly the payment minus the order price.
 
   charge_amount(price, minimum)     what the card is charged for an order of this price (0 when there is nothing to pay)
   open_order(db, billing, payment, unlock_price)   open the order after the payment, and credit any surplus

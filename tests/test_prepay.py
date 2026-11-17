@@ -87,7 +87,7 @@ def test_a_failed_payment_goes_back_to_the_pay_first_page_not_the_order_form(env
     conn.close()
     monkeypatch.setattr(env.app.billing, "paystack_verify", lambda p: {"status": "failed"})
     back = env.client.get(f"/billing/callback/paystack?payment_id={pid}")
-    assert back.status_code == 303 and back.headers["location"].startswith("/account/pay-first?error=")
+    assert back.status_code == 303 and back.headers["location"].startswith("/account/pay-first?notice=")
 
 
 def test_the_pay_page_for_an_order_shows_how_the_price_is_worked_out(env, wav_bytes, monkeypatch):

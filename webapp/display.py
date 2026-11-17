@@ -17,8 +17,70 @@ def speaker_name(label) -> str:
     return f"Speaker {n + 1 if zero_based else n}"
 
 
-def delivery_estimate(order) -> str:
-    """When the customer can expect the result, from the same deadline formula staff work to (tat.compute_deadlines)."""
+# Instant AI: seconds of processing per audio-minute when there is too little history to learn from (a margin above
+# what the providers usually take), plus a fixed start-up allowance.
+AI_SECONDS_PER_MINUTE = {"transcribe": 15.0, "translate": 22.0, "dub": 60.0}
+AI_STARTUP_SECONDS = 60.0
+_AI_CACHE: dict = {"at": 0.0, "rates": {}}
+
+
+def _ai_rates(now: float) -> dict:
+    """Seconds per audio-minute that 4 in 5 recent Instant AI orders finished within, per service, from the orders
+    table: only orders with nothing to pay (their clock starts when they are placed) and under three hours (a stuck
+    order says nothing about speed). Learned again every 15 minutes; a service with fewer than 8 orders keeps the
+    default. Returns {service: seconds per minute}."""
+    import time as _time
+    from . import db
+    if now - _AI_CACHE["at"] < 900:
+        return _AI_CACHE["rates"]
+    rates = dict(AI_SECONDS_PER_MINUTE)
+    try:
+        conn = db.get_conn()
+        rows = conn.execute(
+            "SELECT service_level, duration_minutes, created_at, status_changed_at FROM orders "
+            "WHERE review_tier = 'ai' AND status IN ('ready_for_delivery', 'delivered') "
+            "AND COALESCE(cost_usd, 0) = 0 AND duration_minutes > 0.2 "
+            "AND created_at > ?", (now - 90 * 86400,)).fetchall()
+        conn.close()
+    except Exception:  # noqa: BLE001 - an estimate must never break a page
+        rows = []
+    by: dict = {}
+    for r in rows:
+        took = float(r["status_changed_at"] or 0) - float(r["created_at"] or 0)
+        if 0 < took < 3 * 3600:
+            per_minute = max(1.0, took - AI_STARTUP_SECONDS) / r["duration_minutes"]
+            by.setdefault(r["service_level"] or "transcribe", []).append(per_minute)
+    for service, values in by.items():
+        if len(values) >= 8:
+            values.sort()
+            rates[service] = max(5.0, values[int(0.8 * (len(values) - 1))])
+    _AI_CACHE.update(at=now or _time.time(), rates=rates)
+    return rates
+
+
+def _ai_words(minutes: float) -> str:
+    for limit in (5, 10, 15, 30):
+        if minutes <= limit:
+            return f"in about {limit} minutes"
+    if minutes <= 60:
+        return "within about an hour"
+    return f"within about {int(-(-minutes // 60))} hours"
+
+
+def _human_words(hours: float) -> str:
+    """Rounded up, never down, the way the leading services quote it."""
+    if hours <= 12:
+        return "within 12 hours"
+    if hours <= 24:
+        return "within 24 hours"
+    return f"within {int(-(-hours // 24))} days"
+
+
+def delivery_estimate(order, now: float | None = None, paid: bool = False) -> str:
+    """This order's own delivery time, in the words the payment page and the order page show.
+    Instant AI: learned from how long recent Instant AI orders really took, for this length and service.
+    Human review: the client-facing deadline staff work to (tat.compute_deadlines), rounded up."""
+    import time as _time
     from . import tat
     try:
         tier, service = order["review_tier"], order["service_level"] or "transcribe"
@@ -26,8 +88,8 @@ def delivery_estimate(order) -> str:
     except (KeyError, IndexError, TypeError, ValueError):
         return ""
     if tier not in ("human", "studio"):
-        return "Ready in minutes after you pay."
+        rate = _ai_rates(now or _time.time()).get(service, AI_SECONDS_PER_MINUTE.get(service, 20.0))
+        when = _ai_words((AI_STARTUP_SECONDS + rate * max(minutes, 0.5)) / 60)
+        return f"Ready {when}." if paid else f"Ready {when} after you pay."
     hours = tat.compute_deadlines(plan, service, minutes, rush=rush)["client_tat_hours"]
-    if hours <= 24:
-        return f"Ready within about {max(1, round(hours))} hours after you pay, checked by an editor."
-    return f"Ready within about {max(2, round(hours / 24))} days after you pay, checked by an editor."
+    return f"Ready {_human_words(hours)}{'' if paid else ' after you pay'}, checked by an editor."

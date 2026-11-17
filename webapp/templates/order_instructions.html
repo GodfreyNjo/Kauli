@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Order instructions{% endblock %}
+{% block content %}
+{% set lvl = order['instr_verbatim_level'] or 'clean_read' %}
+<div class="pay-wrap">
+  <a href="/account/orders/{{ order['id'] }}/pay" class="breadcrumb">&larr; Back to payment</a>
+  <h1 class="pay-title">Order instructions</h1>
+  <p class="pay-lede">{{ order['original_filename'] }}. Change anything here; the price stays the same.</p>
+
+  <form method="post" action="/account/orders/{{ order['id'] }}/instructions" class="pay-card oi-form">
+    {% if order['review_tier'] in ('human', 'studio') %}
+    <fieldset class="oi-set">
+      <legend>How exact should the transcript be?</legend>
+      <label class="checkbox"><input type="radio" name="instr_verbatim_level" value="clean_read" {% if lvl == 'clean_read' %}checked{% endif %}> Clean read: tidy and easy to read</label>
+      <label class="checkbox"><input type="radio" name="instr_verbatim_level" value="verbatim_light" {% if lvl == 'verbatim_light' %}checked{% endif %}> Verbatim, lightly cleaned: natural speech, fewer "um"s</label>
+      <label class="checkbox"><input type="radio" name="instr_verbatim_level" value="verbatim" {% if lvl == 'verbatim' %}checked{% endif %}> Full verbatim: every word exactly as spoken</label>
+    </fieldset>
+    <fieldset class="oi-set">
+      <legend>Extras</legend>
+      <label class="checkbox"><input type="checkbox" name="instr_speaker_ids" value="1" {% if order['instr_speaker_ids'] %}checked{% endif %}> Label the speakers</label>
+      <label class="checkbox"><input type="checkbox" name="instr_transcribe_lyrics" value="1" {% if order['instr_transcribe_lyrics'] %}checked{% endif %}> Transcribe song lyrics</label>
+      <label class="checkbox"><input type="checkbox" name="instr_use_italics" value="1" {% if order['instr_use_italics'] %}checked{% endif %}> Italics for on-screen text and off-screen narration</label>
+    </fieldset>
+    <div class="row">
+      <label>If a file has no audio
+        <select name="instr_no_audio">
+          <option value="tag" {% if order['instr_no_audio'] != 'return' %}selected{% endif %}>Tag it and continue</option>
+          <option value="return" {% if order['instr_no_audio'] == 'return' %}selected{% endif %}>Return it to me</option>
+        </select>
+      </label>
+      <label>If the language is not the one I chose
+        <select name="instr_wrong_language">
+          <option value="tag" {% if order['instr_wrong_language'] != 'return' %}selected{% endif %}>Tag it and continue</option>
+          <option value="return" {% if order['instr_wrong_language'] == 'return' %}selected{% endif %}>Return it to me</option>
+        </select>
+      </label>
+    </div>
+    {% else %}
+    <input type="hidden" name="instr_verbatim_level" value="{{ lvl }}">
+    {% for f in ('instr_speaker_ids', 'instr_transcribe_lyrics', 'instr_use_italics') %}{% if order[f] %}<input type="hidden" name="{{ f }}" value="1">{% endif %}{% endfor %}
+    <input type="hidden" name="instr_no_audio" value="{{ order['instr_no_audio'] or 'tag' }}">
+    <input type="hidden" name="instr_wrong_language" value="{{ order['instr_wrong_language'] or 'tag' }}">
+    <p class="muted">Instant AI gives a clean read with speakers marked. Your note below stays with the order.</p>
+    {% endif %}
+    <label>Anything else we should know?
+      <textarea name="instr_notes" rows="4" maxlength="2000" placeholder="e.g. names to spell a certain way, or a section in another language">{{ order['instr_notes'] or '' }}</textarea>
+    </label>
+    <button type="submit" class="pay-btn">Save and continue to payment <span aria-hidden="true">&rarr;</span></button>
+  </form>
+</div>
+{% endblock %}

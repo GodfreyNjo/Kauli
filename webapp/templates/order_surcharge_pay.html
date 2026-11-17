@@ -8,37 +8,7 @@
   {% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if pending_retry_after_s is not none %}
-  {% if resume_url %}
-  <p class="muted">Still have that Paystack tab open? Finish there. Otherwise:
-     <a href="{{ resume_url }}">Resume payment</a> - takes you back to the same checkout page, no new charge started.</p>
-  {% endif %}
-  <p class="muted" id="pending-payment-countdown" data-seconds="{{ pending_retry_after_s }}">
-    {% if pending_retry_after_s > 0 %}{% if not resume_url %}You can try again in <strong><span id="pending-countdown-value"></span></strong>.{% endif %}
-    {% else %}You can try again now - <a href="javascript:location.reload()">refresh this page</a>.{% endif %}
-  </p>
-  <script>
-    (function () {
-      var el = document.getElementById('pending-payment-countdown');
-      var valueEl = document.getElementById('pending-countdown-value');
-      if (!el || !valueEl) return;
-      var remaining = Number(el.dataset.seconds) || 0;
-      function render() {
-        var m = Math.floor(remaining / 60), s = remaining % 60;
-        valueEl.textContent = m + ':' + String(s).padStart(2, '0');
-      }
-      if (remaining <= 0) return;
-      render();
-      var timer = setInterval(function () {
-        remaining -= 1;
-        if (remaining <= 0) {
-          clearInterval(timer);
-          location.reload();
-          return;
-        }
-        render();
-      }, 1000);
-    })();
-  </script>
+  <p class="pay-pending" data-persist>You started paying a moment ago. Press Pay to pick up where you left off: you will only be charged once for this order.</p>
   {% endif %}
 
   {% if order['difficulty_surcharge_status'] != 'pending_approval' %}

@@ -8,12 +8,31 @@ def test_machine_speaker_labels_read_as_people_would_write_them():
     assert display.speaker_name("Amara") == "Amara" and display.speaker_name(None) == ""
 
 
-def test_the_delivery_estimate_matches_the_deadline_staff_work_to():
-    ai = {"review_tier": "ai", "service_level": "transcribe", "duration_minutes": 10, "tier": "free", "is_rush": 0}
-    assert display.delivery_estimate(ai) == "Ready in minutes after you pay."
-    human = {**ai, "review_tier": "human"}
-    hours = tat.compute_deadlines("free", "transcribe", 10)["client_tat_hours"]
-    text = display.delivery_estimate(human)
-    assert "checked by an editor" in text
-    assert (f"about {round(hours / 24)} days" in text) if hours > 24 else (f"about {round(hours)} hours" in text)
+def _order(tier, service, minutes, plan="free"):
+    return {"review_tier": tier, "service_level": service, "duration_minutes": minutes, "tier": plan, "is_rush": 0}
+
+
+def test_instant_ai_says_minutes_and_grows_with_the_length():
+    assert display.delivery_estimate(_order("ai", "transcribe", 2)) == "Ready in about 5 minutes after you pay."
+    assert display.delivery_estimate(_order("ai", "transcribe", 2), paid=True) == "Ready in about 5 minutes."
+    long_one = display.delivery_estimate(_order("ai", "dub", 180))
+    assert "hours" in long_one and "minutes" not in long_one
+
+
+def test_human_review_is_rounded_up_and_never_shorter_than_the_staff_deadline():
+    for service in ("transcribe", "translate", "dub"):
+        for minutes in (1, 10, 60, 180):
+            hours = tat.compute_deadlines("free", service, minutes)["client_tat_hours"]
+            text = display.delivery_estimate(_order("human", service, minutes))
+            days = text.split("within ")[1].split(" days")[0]
+            promised = 12 if "12 hours" in text else 24 if "24 hours" in text else 24 * int(days)
+            assert promised >= hours, (service, minutes, text)
+    assert display.delivery_estimate(_order("human", "transcribe", 2)).startswith("Ready within 24 hours")
     assert display.delivery_estimate({}) == ""
+
+
+def test_short_human_files_get_a_shorter_window_and_long_ones_a_realistic_one():
+    short = tat.compute_deadlines("free", "transcribe", 2)["client_tat_hours"]
+    hour = tat.compute_deadlines("free", "transcribe", 60)["client_tat_hours"]
+    three = tat.compute_deadlines("free", "transcribe", 180)["client_tat_hours"]
+    assert short < 24 < hour < three and three > 48

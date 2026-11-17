@@ -52,12 +52,20 @@ SERVICE_LEVEL_TAT_MULTIPLIER = {
 
 # Real human-review time added on top of the base window, scaled by the
 # file's actual length - a 2-hour file needs more reviewer minutes than a
-# 10-minute one, whatever the tier. Minutes of review per audio-minute.
+# 10-minute one, whatever the tier. Minutes of editor work per audio-minute
+# (raised 2026-11-18 from 0.15/0.35/0.60, which promised a 3-hour file in under
+# 2 days; an editor checking against the audio works at several times real time).
 REVIEW_MINUTES_PER_AUDIO_MINUTE = {
-    "transcribe": 0.15,
-    "translate": 0.35,
-    "dub": 0.60,
+    "transcribe": 3.0,
+    "translate": 4.0,
+    "dub": 5.0,
 }
+
+# A short file does not need the whole base window: it is checked in one sitting. The base is scaled from
+# SHORT_FILE_FLOOR of its value for a tiny file up to all of it at SHORT_FILE_MINUTES and longer, so a 2-minute
+# human-reviewed transcript is promised within a day, not two, and nothing long is shortened.
+SHORT_FILE_MINUTES = 30.0
+SHORT_FILE_FLOOR = 0.4
 
 # The client-facing promise is set this much later than the real internal
 # deadline - the "always deliver early" margin, not a lie about how long
@@ -92,6 +100,7 @@ def compute_deadlines(tier: str, service_level: str, duration_minutes: float,
     (client-facing), and the hour figures behind them, for transparency."""
     start_at = start_at if start_at is not None else time.time()
     base = TIER_BASE_HOURS.get(tier, TIER_BASE_HOURS["free"])
+    base *= min(1.0, SHORT_FILE_FLOOR + (1 - SHORT_FILE_FLOOR) * max(0.0, duration_minutes) / SHORT_FILE_MINUTES)
     multiplier = SERVICE_LEVEL_TAT_MULTIPLIER.get(service_level, 1.0)
     review_rate = REVIEW_MINUTES_PER_AUDIO_MINUTE.get(service_level, 0.6)
     duration_component_hours = (max(0.0, duration_minutes) * review_rate) / 60.0

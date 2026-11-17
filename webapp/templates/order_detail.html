@@ -37,7 +37,7 @@
     <span class="od-state-dot" aria-hidden="true"></span>
     <div>
       <strong>{{ 'Order ready' if od_done else order['status']|client_status_label }}</strong>
-      <small>{{ 'Your files are ready to download' if od_done else ('Something went wrong. We have been told.' if od_bad else 'This page updates as it moves along.') }}</small>
+      <small>{{ 'Your files are ready to download' if od_done else ('Something went wrong. We have been told.' if od_bad else (delivery_estimate(order, paid=order['status'] != 'pending_payment') ~ ' This page updates as it moves along.')) }}</small>
     </div>
     {% if od_done and order_locked %}<button type="button" class="od-dl" data-unlock-open aria-haspopup="dialog">Download</button>
     {% elif od_done %}<a class="od-dl" href="#order-files">Download</a>{% endif %}

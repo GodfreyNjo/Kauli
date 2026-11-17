@@ -14,39 +14,7 @@
   {% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if pending_retry_after_s is not none %}
-  <div class="pay-pending">
-    {% if resume_url %}
-    <p>Still have that Paystack tab open? Finish there. Otherwise:
-       <a href="{{ resume_url }}">Resume payment</a> - takes you back to the same checkout page, no new charge started.</p>
-    {% endif %}
-    <p id="pending-payment-countdown" data-seconds="{{ pending_retry_after_s }}">
-      {% if pending_retry_after_s > 0 %}{% if not resume_url %}You can try again in <strong><span id="pending-countdown-value"></span></strong>.{% endif %}
-      {% else %}You can try again now - <a href="javascript:location.reload()">refresh this page</a>.{% endif %}
-    </p>
-  </div>
-  <script>
-    (function () {
-      var el = document.getElementById('pending-payment-countdown');
-      var valueEl = document.getElementById('pending-countdown-value');
-      if (!el || !valueEl) return;
-      var remaining = Number(el.dataset.seconds) || 0;
-      function render() {
-        var m = Math.floor(remaining / 60), s = remaining % 60;
-        valueEl.textContent = m + ':' + String(s).padStart(2, '0');
-      }
-      if (remaining <= 0) return; // already at "try again now" - nothing to count down
-      render();
-      var timer = setInterval(function () {
-        remaining -= 1;
-        if (remaining <= 0) {
-          clearInterval(timer);
-          location.reload(); // the real 15-minute window is up server-side too - reload clears the block for real, not just visually
-          return;
-        }
-        render();
-      }, 1000);
-    })();
-  </script>
+  <p class="pay-pending" data-persist>You started paying a moment ago. Press Pay to pick up where you left off: you will only be charged once for this order.</p>
   {% endif %}
 
   {% if order['status'] != 'pending_payment' %}
@@ -66,6 +34,7 @@
         <div><dt><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 8-10h-6z"/></svg>{{ t('pay_delivery') }}</dt><dd>{{ tier_name }}</dd></div>
         {% if has_video_addon %}<div><dt>Add-on</dt><dd>Video deliverables (burned captions + dubbed video)</dd></div>{% endif %}
       </dl>
+      <p class="pay-sub pay-edit"><a href="/account/orders/{{ order['id'] }}/instructions">Change the instructions for this order</a></p>
       {% if explanation %}
       <details class="pay-math pay-fold">
         <summary class="pay-math-title">How this price is worked out</summary>
@@ -145,14 +114,8 @@
     [].forEach.call(form.querySelectorAll('input[name="provider"]'), function (r) { r.addEventListener('change', update); });
     update();
 
-    // Real problem this fixes: paystack_initialize (webapp/billing.py) makes
-    // a real network call to Paystack's API before the redirect response
-    // comes back - a genuine few seconds, during which the button gave no
-    // feedback at all. That silence read as "nothing happened", so a client
-    // would click Pay again - and the SECOND click hit the server's
-    // already-in-progress guard (db.get_active_pending_payment_for_order),
-    // locking them out of a real retry for up to 15 minutes even though
-    // the first click was actually working correctly the whole time.
+    // Opening the card checkout takes a few seconds (a call to the provider): the button shows it is working and
+    // cannot be pressed twice. Pressing Pay again later is fine: the same checkout is reopened (pay_retry.settle).
     var btn = document.getElementById('pay-submit');
     form.addEventListener('submit', function () {
       btn.disabled = true;

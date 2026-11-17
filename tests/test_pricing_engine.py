@@ -140,27 +140,27 @@ def test_receipts_and_the_price_sentence_print_the_small_rate_correctly(env):
 
 
 # ---------------------------------------------------------------- tiny charges and plan members
-def test_a_tiny_unlock_charges_the_card_minimum_and_keeps_the_rest_as_credit(env, wav_bytes):
+def test_a_tiny_unlock_charges_exactly_the_order_price(env, wav_bytes):
     from test_plan_gate import _ready_order, _unchoose
     order = _ready_order(env, wav_bytes)
     _unchoose(env)
     env.monkeypatch.setattr(env.app, "_unlock_price", lambda o: 0.37)  # a short recording
     charge = env.app._free_plan_charge("u1", order["id"])
-    assert charge["price"] == 0.37 and charge["amount"] == env.app.PREPAY_MIN_USD == 1.00
+    assert charge["price"] == 0.37 and charge["amount"] == 0.37         # no minimum card payment
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert "The smallest card payment is $1.00" in page and "$0.63" in page and "$0.37" in page
+    assert "Pay $0.37 and open this transcript" in page and "smallest card payment" not in page
     payment_id = env.app.billing.new_reference()
-    env.db.create_payment(payment_id, "u1", "free", 1.00, None, "USD", "paystack", order_id=order["id"],
+    env.db.create_payment(payment_id, "u1", "free", 0.37, None, "USD", "paystack", order_id=order["id"],
                           meta='{"kind": "preview_unlock"}')
     assert env.app._activate_payment(env.db.get_payment(payment_id), "ref-unlock")
     assert not env.db.get_order(order["id"])["is_free_preview"]                      # the transcript is open
-    assert abs(env.db.wallet_credits_remaining("u1") - billing.usd_to_credits(0.63)) < 1e-6   # and the rest is credit
+    assert env.db.wallet_credits_remaining("u1") < 1e-6                              # and nothing left over
 
 
 def test_nothing_is_asked_for_when_there_is_nothing_to_pay():
     from webapp import unlock_payments
-    assert unlock_payments.charge_amount(0.0, 1.0) == 0.0
-    assert unlock_payments.charge_amount(0.37, 1.0) == 1.0 and unlock_payments.charge_amount(5.58, 1.0) == 5.58
+    assert unlock_payments.charge_amount(0.0, 0.01) == 0.0
+    assert unlock_payments.charge_amount(0.37, 0.01) == 0.37 and unlock_payments.charge_amount(0.004, 0.01) == 0.01
 
 
 def test_a_plan_member_sees_the_included_minutes_left_not_an_estimated_price(env):
