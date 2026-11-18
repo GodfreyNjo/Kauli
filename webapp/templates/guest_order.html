@@ -11,8 +11,9 @@
   <p>Something went wrong with this recording. <a href="/login?mode=signup">Create a free account</a> and we will help you get it done.</p>
   {% elif not ready %}
   <div class="guest-progress" aria-live="polite">
-    <progress id="go-bar" max="100" value="15" aria-label="Progress"></progress>
-    <span id="go-status">Working on it. This usually takes a few minutes.</span>
+    <div id="go-ring" class="go-ring" aria-label="Progress"></div>
+    <div class="go-words"><strong id="go-activity">Preparing your file</strong>
+      <span id="go-status">Working on it. This usually takes a few minutes.</span></div>
   </div>
   <p class="hz-stay" role="note">Please keep this page open. If you leave, your transcript is lost.</p>
   {% else %}
@@ -52,11 +53,15 @@
         body: JSON.stringify({ order: "{{ order['id'] }}" }) }).catch(function () {}).then(function () { window.location.href = "/"; });
     });
     {% if not ready and not failed %}
-    var bar = document.getElementById("go-bar"), status = document.getElementById("go-status");
+    var status = document.getElementById("go-status"), activity = document.getElementById("go-activity"), ring = null;
+    function circle() { if (!ring && window.kpRing) ring = window.kpRing.mount(document.getElementById("go-ring"), "kp-ring--blue"); return ring; }
+    document.addEventListener("DOMContentLoaded", circle);
     function poll() {
       fetch("/account/orders/{{ order['id'] }}/progress", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
-        if (d && typeof d.pct === "number") bar.value = Math.max(10, Math.min(100, d.pct));
-        if (d && d.done) { bar.value = 100; status.textContent = "Ready."; window.location.reload(); return; }
+        var c = circle();
+        if (d && c) { if (d.queued) c.reset(); else if (typeof d.pct === "number") c.fill(d.pct); }
+        if (d && d.activity) activity.textContent = d.activity;
+        if (d && d.done) { if (c) c.done(); status.textContent = "Ready."; window.location.reload(); return; }
         setTimeout(poll, 4000);
       }).catch(function () { setTimeout(poll, 8000); });
     }

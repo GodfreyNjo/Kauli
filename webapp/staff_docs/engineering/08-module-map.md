@@ -102,6 +102,7 @@ docstring instead, then run the script.
 | `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
+| `solution_creators.py` | 72 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
 | `solution_pages.py` | 794 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
 | `start_intents.py` | 84 | From a button on the pricing page to the account, with the choice already made |

@@ -748,9 +748,9 @@ def refresh(pages: dict, hr_names: str) -> None:
     for slug, extra in extras.items():
         if slug in pages:
             pages[slug].update(extra)
-    for slug, demo in DEMO_FOR.items():
-        if slug in pages:
-            pages[slug]["demo"] = demo
+    pages.update({s: {**pages[s], "demo": d} for s, d in DEMO_FOR.items() if s in pages})
+    from . import solution_creators
+    solution_creators.apply(pages)                        # the two pages an ad lands on are dressed in their own way
 
 
 # Which blog guide helps someone weighing this option. Matched on the option's own words, so a new option finds its guide without

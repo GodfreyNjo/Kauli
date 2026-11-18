@@ -16,10 +16,11 @@
   </header>
 
   <div class="dm-bar">
-    <fieldset class="dm-fieldset">
+    {% set _only = page.demo_tabs if page is defined else none %}
+    <fieldset class="dm-fieldset"{% if _only and _only|length == 1 %} hidden{% endif %}>
       <legend class="sr-only">What are you making?</legend>
       <div class="dm-tabs">
-        {% for key, s in demo.scenarios.items() %}
+        {% for key, s in demo.scenarios.items() if (not _only or key in _only) %}
         <label class="dm-tab"><input type="radio" name="hd-scenario" value="{{ key }}"{% if key == demo.scenario %} checked{% endif %}>
           <span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ (_icons.get(key) or _icons['meeting'])|safe }}</svg>{{ _tabs.get(key, s.label) }}</span></label>
         {% endfor %}

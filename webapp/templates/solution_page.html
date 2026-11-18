@@ -81,8 +81,13 @@
     'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     'card': '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
     'video': '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10 5-3v10l-5-3z"/>',
-    'tag': '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>'} %}
+    'tag': '<path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
+    'link': '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'} %}
   {% macro fact_key(t) %}{% set l = t|lower %}{% if 'languag' in l %}globe{% elif 'accura' in l %}target{% elif 'access' in l or 'secure' in l %}shield{% elif 'youtube' in l %}play{% else %}bolt{% endif %}{% endmacro %}
+
+  {% if page.hero_bar %}
+  <div class="sp-bar"><ul class="sp-trust sp-trust-bar">{% for f in (page.hero_facts or ['Fast', '76+ languages', 'High Accuracy']) %}<li><span class="sp-fi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20">{{ I[fact_key(f)|trim]|safe }}</svg></span>{{ f }}</li>{% endfor %}</ul></div>
+  {% endif %}
 
   {# Hero. One look on every solution and language page, in three layouts (page.hero_layout):
        inline (the default)  centered: headline, the upload card (drop area, then language + button on one row), facts underneath
@@ -94,7 +99,7 @@
   {% set intro_parts = page.intro.split('. ', 1) %}
   {% set hh = page.hero_h1 or page.h1 %}
   {% set sp_facts = page.hero_facts or ['Fast', '76+ languages', 'High Accuracy'] %}
-  <section class="m-hero sp-hero sp-h-{{ layout }}">
+  <section class="m-hero sp-hero sp-h-{{ layout }}{% if layout == 'art' %} sp-h-inline{% endif %}">
     <div class="sp-hero-top">
       <a href="/" class="m-breadcrumb-back">&larr; Back to Kauli</a>
       <span class="kicker">{% if page.kicker_icon %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I[page.kicker_icon]|safe }}</svg>{% endif %}{{ page.kicker }}</span>
@@ -143,7 +148,11 @@
               <svg class="sp-sel-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['chev']|safe }}</svg></span></label>
             {% endif %}
             {% endmacro %}
-            {% if layout == 'split' %}
+            {% if layout == 'art' and page.hero_try == 'button' %}
+            <div class="sp-btnrow"><button type="button" class="btn cta-olive sp-go sp-go-lg" id="sp-go" data-cta="solution-try">{{ page.hero_cta or 'Upload Now' }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+            <label class="sp-microdrop" for="sp-file" id="sp-dropzone" tabindex="0"><span id="sp-label">{{ page.hero_dz_sub or 'Drag & drop or click to upload' }}</span></label>
+            {{ lang_select() }}
+            {% elif layout == 'split' %}
             <div class="sp-row">
               <label class="sp-drop sp-drop-btn" for="sp-file" id="sp-dropzone" tabindex="0">
                 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['cloud']|safe }}</svg>
@@ -165,6 +174,7 @@
             {% endif %}
             <div class="tk-try-progress" id="sp-progress" hidden><div id="sp-ring" aria-label="Upload progress"></div></div>
             <p class="tk-try-msg sp-msg" id="sp-msg" role="status" aria-live="polite"></p>
+            <button type="button" class="sp-cancel" id="sp-cancel" hidden>Cancel</button>
           </div>
         </div>
         {% if layout == 'split' %}
@@ -178,6 +188,29 @@
         </div>
         {% endif %}
       </div>
+      {% if layout == 'art' %}
+      <div class="sp-visual sp-art sp-art-{{ page.hero_art }}" aria-hidden="true">
+        {% if page.hero_art == 'link' %}
+        <div class="art-link">
+          <div class="al-file"><span class="al-play"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span><i></i><i></i></div>
+          <span class="al-arrow"><svg viewBox="0 0 60 16" width="56" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10c14-6 30-6 50-2M46 3l7 5-8 4"/></svg></span>
+          <div class="al-pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="22" height="22">{{ I['link']|safe }}</svg><span>Paste YouTube link</span><b>&times;</b></div>
+          <div class="al-wave">{% for h in [4, 10, 18, 26, 36, 46, 56, 48, 38, 30, 42, 54, 44, 32, 24, 34, 46, 38, 28, 20, 30, 40, 30, 22, 16, 24, 18, 12, 8, 6, 4] %}<i style="--h: {{ h }}px; --o: {{ [1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3][(loop.index0 // 4) % 9] }}"></i>{% endfor %}</div>
+          <span class="al-chip">Auto-fetches audio</span>
+        </div>
+        {% else %}
+        <div class="art-pod">
+          <div class="ap-side ap-left">{% for h in [10, 22, 36, 28, 16, 26, 14, 8] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div>
+          <div class="ap-card">
+            <div class="ap-player"><span class="ap-play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+              <div class="ap-wave">{% for h in [8, 18, 28, 14, 34, 22, 30, 12, 26, 36, 20, 28, 16, 32, 24, 12, 20, 30, 18, 10, 24, 28, 14, 8, 20, 12, 6] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div></div>
+            <ul class="ap-lines"><li><time>[00:00]</time><span><b>Host:</b> Welcome to the show.</span></li><li><time>[00:12]</time><span><b>Guest:</b> Thanks for having me.</span></li><li><time>[00:28]</time><span><b>Host:</b> Let&rsquo;s get started.</span></li></ul>
+          </div>
+          <div class="ap-side ap-right">{% for h in [8, 14, 26, 18, 32, 22, 12, 20, 10] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
       {% if layout == 'split' %}
       {# The real before / after: the original demo video and the same video AI-dubbed into Spanish (the clips the home-page demo plays). #}
       <div class="sp-visual">
@@ -198,45 +231,103 @@
       {% for s in page.hero_flow %}<li><span class="sp-flow-ic"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I[s.icon]|safe }}</svg></span><b>{{ loop.index }}. {{ s.text }}</b></li>{% endfor %}
     </ol>
     {% endif %}
-    {% if layout != 'stack' %}{{ hero_facts() }}{% endif %}
+    {% if layout not in ('stack', 'art') %}{{ hero_facts() }}{% endif %}
+    <script src="/static/guest_try_client.js?v=1" defer></script>
     <script>
-      (function () {
-        var file = document.getElementById("sp-file"), go = document.getElementById("sp-go"), label = document.getElementById("sp-label"), msg = document.getElementById("sp-msg"),
-            ringBox = document.getElementById("sp-ring"), prog = document.getElementById("sp-progress"), lang = document.getElementById("sp-lang"),
-            drop = document.getElementById("sp-dropzone");
-        if (!file) return;
-        ["dragover", "dragenter"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
-        ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove("is-over"); }); });
-        drop.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) { file.files = e.dataTransfer.files; file.dispatchEvent(new Event("change")); } });
-        drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+      document.addEventListener("DOMContentLoaded", function () {      // the link band is further down the page: wait until it exists
+        var $ = function (id) { return document.getElementById(id); };
+        var file = $("sp-file"), go = $("sp-go"), label = $("sp-label"), msg = $("sp-msg"), ringBox = $("sp-ring"), prog = $("sp-progress"),
+            lang = $("sp-lang"), drop = $("sp-dropzone"), stop = $("sp-cancel");
+        if (!file || !go) return;
+        var IDLE = label ? label.textContent : "", pass = null, xhr = null, working = false, ring = null;
+        function G() { return window.kauliGuest; }
+        function R() { return ring || (ring = window.kpRing.mount(ringBox)); }
+        function choice() { return { source_lang: (lang && lang.value) || "en", service: "transcribe", target_lang: "" }; }
+        function say(text, link) {
+          msg.textContent = text + " ";
+          if (link) { var a = document.createElement("a"); a.href = link; a.textContent = "Create a free account"; msg.appendChild(a); }
+        }
+        // the checks run: the circle turns in our colours; the upload goes: it fills with green
+        function busy(on, text) {
+          working = on; go.disabled = on; prog.hidden = !on; if (stop) stop.hidden = !on;
+          if (on) { R().spin(); msg.textContent = text || ""; }
+        }
+        function reset() { try { file.value = ""; } catch (e) {} pass = null; if (label) label.textContent = IDLE; }
+        // while a try is running, leaving the page loses it: the browser asks first
+        window.addEventListener("beforeunload", function (e) { if (working) { e.preventDefault(); e.returnValue = ""; } });
+        if (drop) {
+          ["dragover", "dragenter"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
+          ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove("is-over"); }); });
+          drop.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) { try { file.files = e.dataTransfer.files; } catch (x) {} file.dispatchEvent(new Event("change")); } });
+          drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
+        }
         file.addEventListener("change", function () {
-          var f = file.files[0]; msg.textContent = "";
+          var f = file.files[0]; msg.textContent = ""; pass = null;
           if (!f) return;
-          if (f.size > 100 * 1024 * 1024) { msg.textContent = "That file is over 100 MB. Create a free account to upload larger files."; file.value = ""; return; }
-          label.textContent = f.name;
+          var why = G().problem(f);
+          if (why) { say(why, f.size > G().MAX_BYTES ? "/login?mode=signup" : ""); reset(); return; }
+          if (label) label.textContent = f.name;
+          busy(true, "Checking your file...");
+          G().checkFile(f, choice()).then(function (r) {
+            if (file.files[0] !== f) return;
+            busy(false);
+            if (r.ok && r.d.token) { pass = r.d.token; msg.textContent = ""; if (label) label.textContent = f.name + " - ready"; }
+            else { say((r.d && r.d.error) || "We could not check that file. Please try again.", r.d && r.d.signup); reset(); }
+          }).catch(function () { busy(false); say("We could not reach Kauli. Check your connection and try again."); reset(); });
         });
         go.addEventListener("click", function () {
           var f = file.files[0];
-          if (!f) { file.click(); return; }                       // no file yet: the button opens the file picker
-          var fd = new FormData(); fd.append("audio", f); fd.append("source_lang", lang.value);
-          var xhr = new XMLHttpRequest(); xhr.open("POST", "/try/start");
-          go.disabled = true; prog.hidden = false; msg.textContent = "Uploading...";
-          var ring = window.kpRing.mount(ringBox); xhr.upload.onloadstart = function () { ring.fill(0); };      // green fills as it goes up
-          xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); ring.fill(p); if (p >= 100) busy(); } };
-          xhr.upload.onload = busy;         // sent: the spinner and "Processing" until the transcript is set up
-          function busy() { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
-          xhr.onload = function () {
-            var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-            if (xhr.status === 200 && d.redirect) { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; return; }
-            prog.hidden = true; go.disabled = false;
-            msg.innerHTML = ""; msg.appendChild(document.createTextNode((d.error || "Something went wrong. Please try again.") + " "));
-            if (d.signup) { var a = document.createElement("a"); a.href = d.signup; a.textContent = "Create a free account"; msg.appendChild(a); }
-            if (window.kpToast) kpToast(d.error || "Something went wrong.", "error");
-          };
-          xhr.onerror = function () { prog.hidden = true; go.disabled = false; msg.textContent = "Could not reach Kauli. Check your connection and try again."; };
-          xhr.send(fd);
+          if (!f) { file.click(); return; }                         // no file yet: the button opens the file picker
+          if (!pass || working) return;
+          var fd = new FormData(), c = choice();
+          fd.append("audio", f); fd.append("source_lang", c.source_lang); fd.append("service", c.service); fd.append("target_lang", c.target_lang);
+          busy(true, "Uploading... please stay on this page.");
+          xhr = G().send("file", pass, fd, {
+            start: function () { R().fill(0); },
+            progress: function (p) { R().fill(p); },
+            sent: function () { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; },
+            done: function (d) { working = false; msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; },
+            fail: function (status, d) {
+              busy(false); pass = null;
+              say((d && d.error) || (status === 413 ? "That file is too large to send here." : "Something interrupted the upload. Please choose your file again."), d && d.signup);
+              reset();
+            }
+          });
         });
-      })();
+        if (stop) stop.addEventListener("click", function () {
+          var token = pass; working = false;
+          if (xhr) { try { xhr.abort(); } catch (e) {} xhr = null; }
+          G().cancel(token); busy(false); msg.textContent = ""; reset();
+        });
+
+        // a video link, from the band under the benefits
+        var form = $("sp-link-form"), input = $("sp-link"), lmsg = $("sp-link-msg");
+        if (form && input) form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          var v = input.value.trim(), btn = form.querySelector("button"); lmsg.textContent = "";
+          if (!/^https?:\/\//i.test(v)) { lmsg.textContent = "Paste the link of a video, for example https://www.youtube.com/watch?v=..."; return; }
+          btn.disabled = true; lmsg.textContent = "Checking your link...";
+          G().checkLink(v, choice()).then(function (r) {
+            if (r.ok && r.d.token) {
+              lmsg.textContent = "Fetching your video...";
+              var fd = new FormData(), c = choice();
+              fd.append("source_lang", c.source_lang); fd.append("service", c.service); fd.append("target_lang", c.target_lang);
+              G().send("link", r.d.token, fd, {
+                done: function (d) { window.location.href = d.redirect; },
+                fail: function (status, d) { btn.disabled = false; lmsg.textContent = (d && d.error) || "We could not fetch that link. Please try again."; }
+              });
+              return;
+            }
+            var m = (r.d && r.d.error) || "";
+            if (/blocking automatic downloads|recorded from your own browser/i.test(m)) {
+              // YouTube is captured in the person's own browser: sign up, then the recorder opens with the steps for this video
+              window.location.href = "/login?mode=signup&next=" + encodeURIComponent("/account?new=1&source=record&watch=" + encodeURIComponent(v));
+              return;
+            }
+            btn.disabled = false; lmsg.textContent = m || "We could not check that link. Please try again.";
+          }).catch(function () { btn.disabled = false; lmsg.textContent = "We could not reach Kauli. Check your connection and try again."; });
+        });
+      });
     </script>
     {% if page.tour %}
     {% set tour_mode = page.tour.mode %}
@@ -245,18 +336,27 @@
     {% endif %}
   </section>
 
+  {% macro demo_block() %}
   {# The real demo from the home page ("See Kauli in action": original audio, then the same words translated, playable) on the pages
      that set real_demo, in place of the animated mock-up. The samples are pre-recorded, so playing them costs nothing. #}
   {% if page.real_demo and demo %}
-  <section class="m-section" id="demo">
+  <section class="m-section{% if page.demo_video %} sp-demo-has-video{% endif %}" id="demo">
     <div class="m-inner">
       <span class="m-section-eyebrow m-eyebrow-lined">Demos</span>
-      <h2 class="m-h2">See Kauli translate</h2>
-      <p class="m-lede">Play the original audio, then the same words translated. Pick a recording type and a language to try it.</p>
+      <h2 class="m-h2">{{ page.demo_h2 or 'See Kauli translate' }}</h2>
+      <p class="m-lede">{{ page.demo_lede or 'Play the original audio, then the same words translated. Pick a recording type and a language to try it.' }}</p>
+      {% if page.demo_video %}
+      <figure class="sp-demo-video">
+        <video controls preload="metadata" playsinline poster="{{ page.demo_video.poster }}" src="{{ page.demo_video.src }}" aria-label="{{ page.demo_video.title }}"></video>
+        <figcaption><b>{{ page.demo_video.title }}</b><span>{{ page.demo_video.sub }}</span></figcaption>
+      </figure>
+      {% endif %}
       {% include "_hear_demo.html" %}
     </div>
   </section>
   {% endif %}
+  {% endmacro %}
+  {% if layout != 'art' %}{{ demo_block() }}{% endif %}
 
   {# Key benefits: one card per point, the same look on every solution and language page, in three styles (page.kb_style):
        cards (the default)   icon tile on the left, title and one short line
@@ -269,7 +369,7 @@
   {% set kbs = page.kb_style or 'cards' %}
   {% set wh = page.why_heading %}
   {% set wa = page.why_accent or (wh.split(' ')[-2:]|join(' ')) %}
-  <section class="m-section kb kb-{{ kbs }}" id="why-you">
+  <section class="m-section kb kb-{{ kbs }}{% if page.kb_cols == 4 %} kb-wide{% endif %}" id="why-you">
     <div class="m-inner">
       <span class="kb-pill"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['bolt']|safe }}</svg>Key benefits</span>
       <h2 class="m-h2">{% if wa and wa in wh %}{{ wh.rsplit(wa, 1)[0] }}<span class="kb-accent">{% set wa_parts = wa.rsplit(' ', 1) %}{% if wa_parts|length > 1 %}{{ wa_parts[0] }} <span class="kb-u">{{ wa_parts[1] }}</span>{% else %}<span class="kb-u">{{ wa }}</span>{% endif %}</span>{{ wh.rsplit(wa, 1)[1] }}{% else %}{{ wh }}{% endif %}</h2>
@@ -277,7 +377,7 @@
       {% if page.kb_checks %}
       <ul class="kb-checks">{% for c in page.kb_checks %}<li><span class="kb-tick"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['check']|safe }}</svg></span>{{ c }}</li>{% endfor %}</ul>
       {% endif %}
-      <div class="kb-grid">
+      <div class="kb-grid{% if page.kb_cols %} kb-cols-{{ page.kb_cols }}{% endif %}">
         {% for point in page.points %}
         {% set t = point.title|lower %}
         {% if point.icon %}{% set ik = point.icon %}
@@ -298,10 +398,12 @@
         </article>
         {% endfor %}
       </div>
+      {% if page.kb_cta != false %}
       <div class="kb-cta">
         <a href="/login?mode=signup" class="btn cta-olive" data-cta="solution-benefits">{% if kbs == 'rows' %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{% endif %}{{ page.benefit_cta or page.cta_label or page.cta_heading }} &rarr;</a>
         {% if page.kb_ghost %}<a href="{{ page.kb_ghost.href }}" class="kb-ghost" data-cta="solution-benefits-see"><span class="kb-ghost-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>{{ page.kb_ghost.text }}</a>{% endif %}
       </div>
+      {% endif %}
       {% if page.kb_assure %}
       <ul class="kb-assure">
         {% for a in page.kb_assure %}{% if a is string %}{% set ai = ['card', 'bolt', 'shield'][loop.index0 % 3] %}{% set at = a %}{% else %}{% set ai = a.icon %}{% set at = a.text %}{% endif %}
@@ -322,6 +424,29 @@
       </details>
     </div>
   </section>
+
+  {% if page.link_bar %}
+  <section class="m-section sp-linkbar" id="get-link">
+    <div class="m-inner">
+      <div class="sp-lb">
+        <div class="sp-lb-art" aria-hidden="true">
+          <span class="lb-yt"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M9.5 8v8l7-4z"/></svg></span>
+          <span class="lb-play"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8.5 6v12l9-6z"/></svg></span>
+          <span class="lb-card"><i></i><i></i><i></i></span>
+          <span class="lb-bar"><b></b></span>
+        </div>
+        <div class="sp-lb-copy"><h2>{{ page.link_bar.heading }}</h2><a href="#sp-try" class="sp-lb-try" data-cta="solution-linkbar">{{ page.link_bar.cta or 'Try It Now' }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+        <form class="sp-lb-form" id="sp-link-form" novalidate>
+          <label for="sp-link">Paste YouTube link</label>
+          <div class="sp-lb-field"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><input id="sp-link" type="url" inputmode="url" autocomplete="off" placeholder="https://"><button type="submit" class="btn cta-olive">Get Audio</button></div>
+          <p class="sp-lb-msg" id="sp-link-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if layout == 'art' %}{{ demo_block() }}{% endif %}
 
   {% if page.comparison %}
   <section class="m-section" id="compare">
