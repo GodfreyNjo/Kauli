@@ -33,7 +33,7 @@
 
       <div class="auth-panel" id="panel-signin" {% if mode == 'signup' %}hidden{% endif %}>
         <h1>{{ t('lg_welcome') }}</h1>
-        <p class="auth-sub">{{ t('lg_signin_sub') }}</p>
+        <p class="auth-sub">{{ t('lg_signin_sub') }} <span class="auth-newhere">{{ t('lg_new_here') }} <button type="button" class="auth-link-btn" data-show="panel-signup">{{ t('lg_create_link') }}</button></span></p>
         {% if mode == 'signin' and error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
         {% if mode == 'signin' and notice %}<p class="ok" role="status">{{ notice }}</p>{% endif %}
         <a rel="nofollow" href="/login/google?next={{ (next or '')|urlencode }}" class="auth-google-btn">
@@ -57,17 +57,24 @@
             </span>
           </label>
           <p class="auth-forgot"><a href="/forgot-password">{{ t('lg_forgot') }}</a></p>
-          <button type="submit">{{ t('lg_btn_signin') }}</button>
-          <button type="submit" class="secondary auth-magic-btn" formaction="/login/magic" formnovalidate>Email me a sign-in link instead</button>
-          <p class="auth-magic-note">No password needed. The link works once, and it creates your account if you do not have one yet.</p>
+          <div class="auth-actions">
+            <label class="auth-linkrow">
+              <span class="auth-link-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7 4 12l5 5M15 7l5 5-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="auth-link-text"><b>Email me a sign-in link instead</b><small>Get a link that signs you in once</small></span>
+              <input type="checkbox" class="auth-magic-toggle" role="switch" aria-label="Email me a sign-in link instead">
+              <span class="auth-toggle" aria-hidden="true"></span>
+            </label>
+            <button type="submit" class="auth-submit" data-label="{{ t('lg_btn_signin') }}" data-magic="Email me the link">{{ t('lg_btn_signin') }}</button>
+          </div>
+          <noscript><button type="submit" class="secondary auth-magic-btn" formaction="/login/magic" formnovalidate>Email me a sign-in link instead</button></noscript>
+          <p class="auth-magic-note" hidden>No password needed. The link works once, and it creates your account if you do not have one yet.</p>
         </form>
-        <p class="auth-switch">{{ t('lg_new_here') }} <button type="button" class="auth-link-btn" data-show="panel-signup">{{ t('lg_create_link') }}</button></p>
         <p class="auth-consent">{{ t('lg_consent_in', terms=terms_link, privacy=privacy_link, cookies=cookies_link) }}</p>
       </div>
 
       <div class="auth-panel" id="panel-signup" {% if mode != 'signup' %}hidden{% endif %}>
         <h1>{{ t('lg_create_title') }}</h1>
-        <p class="auth-sub">{{ t('lg_create_sub', n=free_minutes|int) }}</p>
+        <p class="auth-sub">{{ t('lg_create_sub', n=free_minutes|int) }} <span class="auth-newhere">{{ t('lg_have_account') }} <button type="button" class="auth-link-btn" data-show="panel-signin">{{ t('lg_signin') }}</button></span></p>
         {% if mode == 'signup' and error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
         <label class="auth-checkbox-row">
           <input type="checkbox" name="marketing_consent" value="1" form="signup-form" id="signup-marketing" {% if marketing_consent %}checked{% endif %}>
@@ -100,11 +107,18 @@
             <li data-rule="digit">{{ t('pw_digit') }}</li>
             <li data-rule="symbol">{{ t('pw_symbol') }}</li>
           </ul>
-          <button type="submit">{{ t('lg_btn_create') }}</button>
-          <button type="submit" class="secondary auth-magic-btn" formaction="/login/magic" formnovalidate>Email me a sign-in link instead</button>
-          <p class="auth-magic-note">No password needed. The link works once, and it creates your account if you do not have one yet.</p>
+          <div class="auth-actions">
+            <label class="auth-linkrow">
+              <span class="auth-link-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M9 7 4 12l5 5M15 7l5 5-5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="auth-link-text"><b>Email me a sign-in link instead</b><small>Get a link that signs you in once</small></span>
+              <input type="checkbox" class="auth-magic-toggle" role="switch" aria-label="Email me a sign-in link instead">
+              <span class="auth-toggle" aria-hidden="true"></span>
+            </label>
+            <button type="submit" class="auth-submit" data-label="{{ t('lg_btn_create') }}" data-magic="Email me the link">{{ t('lg_btn_create') }}</button>
+          </div>
+          <noscript><button type="submit" class="secondary auth-magic-btn" formaction="/login/magic" formnovalidate>Email me a sign-in link instead</button></noscript>
+          <p class="auth-magic-note" hidden>No password needed. The link works once, and it creates your account if you do not have one yet.</p>
         </form>
-        <p class="auth-switch">{{ t('lg_have_account') }} <button type="button" class="auth-link-btn" data-show="panel-signin">{{ t('lg_signin') }}</button></p>
         <p class="auth-consent">{{ t('lg_consent_up', terms=terms_link, privacy=privacy_link, cookies=cookies_link) }}</p>
       </div>
     </div>
@@ -120,7 +134,9 @@
     <div class="auth-showcase">
       {% set words = t('lg_panel_h').split(' ') %}{% set cut = (words|length / 2)|round(0, 'ceil')|int %}
       <h2>{{ words[:cut]|join(' ') }}{% if words[cut:] %} <span class="auth-hl">{{ words[cut:]|join(' ') }}</span>{% endif %}</h2>
-      <p class="auth-welcome-lede">{{ t('lg_panel_sub', n=free_minutes|int) }}</p>
+      <p class="auth-welcome-lede"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l9-11h-6.2L13 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>{{ t('lg_panel_sub', n=free_minutes|int) }}</p>
+    </div>
+    <div class="auth-showcase auth-showcase--facts">
       <ul class="auth-facts">
         <li><span class="auth-fact-ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l9-11h-6.2L13 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><div><strong>{{ t('lg_f3_t', n=free_minutes|int) }}</strong><span>{{ t('lg_f3_s') }}</span></div></li>
         <li><span class="auth-fact-ic"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v5.5c0 4.4 2.9 8 7 9.5 4.1-1.5 7-5.1 7-9.5V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2.2 2.2L15.5 10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>{{ t('lg_f2_t') }}</strong><span>{{ t('lg_f2_s') }}</span></div></li>
@@ -132,16 +148,15 @@
 <script>
   // The card keeps its normal spacing; when the window is too short for it, it is scaled down evenly so the whole card fits
   // (no scrolling to reach the button and nothing squeezed together).
-  (function kpFitCard() {
+  window.kpFitCard = (function kpFitCard() {
     var card = document.querySelector('.auth-shell--welcome .auth-form-inner');
     if (!card) return;
     function fit() {
       card.style.zoom = '';
       if (window.innerWidth < 901) return;
-      if (window.innerHeight < 700) return;                // a short window is usually the person's own zoom: keep their size, the page scrolls
-      var room = window.innerHeight - 76;                   // the language switch above, a little air below
+      var room = window.innerHeight - 84;                   // the language switch above, a little air below
       var h = card.offsetHeight;
-      var z = Math.max(0.85, Math.min(1, room / h));
+      var z = Math.max(0.62, Math.min(1, room / h));
       if (z < 0.999) card.style.zoom = String(z);
     }
     fit();
@@ -150,7 +165,25 @@
     ['focusin', 'input', 'transitionend'].forEach(function (ev) { card.addEventListener(ev, function () { setTimeout(fit, ev === 'transitionend' ? 0 : 420); }); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-show]')) setTimeout(fit, 0); });
+    return fit;
   })();
+
+  // "Email me a sign-in link instead": the switch hides the password, the form goes to /login/magic and the button says what it
+  // will do. Switched off again, everything is as it was. (Without scripts, the plain button inside <noscript> does the same.)
+  document.querySelectorAll('.auth-magic-toggle').forEach(function (toggle) {
+    var form = toggle.closest('form'), button = form.querySelector('.auth-submit'), pw = form.querySelector('input[type="password"]');
+    var field = pw ? pw.closest('.auth-field') : null, rules = form.querySelector('.password-checklist'), forgot = form.querySelector('.auth-forgot');
+    var action = form.getAttribute('action');
+    toggle.addEventListener('change', function () {
+      var magic = toggle.checked;
+      form.setAttribute('action', magic ? '/login/magic' : action);
+      form.noValidate = magic;
+      if (pw) { pw.disabled = magic; pw.required = !magic; }
+      [field, rules, forgot].forEach(function (el) { if (el) el.hidden = magic; });
+      button.textContent = magic ? button.dataset.magic : button.dataset.label;
+      if (window.kpFitCard) setTimeout(window.kpFitCard, 0);
+    });
+  });
 
   // The sign-up tips box covers all three ways in. The password form and "email me a link" send it with the form; the Google
   // button is a plain link, so its address carries the box as it is ticked at the moment of the click (never ticked for them).

@@ -100,7 +100,7 @@ docstring instead, then run the script.
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
 | `solution_pages.py` | 794 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
-| `start_intents.py` | 83 | From a button on the pricing page to the account, with the choice already made |
+| `start_intents.py` | 84 | From a button on the pricing page to the account, with the choice already made |
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |
 | `supabase_auth.py` | 414 | Thin wrapper around supabase-py for email/password auth |

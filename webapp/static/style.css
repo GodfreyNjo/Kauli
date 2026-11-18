@@ -10016,3 +10016,68 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .bl2-rates-sub { margin: 0 0 12px; font-size: 0.86rem; }
 .bl2-rush { margin: 12px 0 0; font-size: 0.86rem; }
 .usage-rates-table td, .usage-rates-table th { padding: 10px 8px; }
+
+/* ---- Sign in and sign up on one screen: a compact card, the "email me a link" switch beside the button, the facts on one line ---- */
+@media (min-width: 901px) {
+  .auth-shell--welcome { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  .auth-shell--welcome .auth-brand { display: none; }
+  .auth-shell--welcome .auth-form-panel { padding: 56px clamp(20px, 3vw, 56px) 24px; }
+  .auth-shell--welcome .auth-form-inner { max-width: 560px; padding: 30px 40px 24px; background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .auth-shell--welcome .auth-brand-panel.auth-welcome { justify-content: center; padding-bottom: 130px; }
+  .auth-shell--welcome .auth-showcase--facts { position: absolute; left: clamp(32px, 6vw, 88px); bottom: 36px; max-width: none; }
+}
+.auth-shell--welcome h1 { margin: 0 0 2px; }
+.auth-shell--welcome .auth-sub { margin: 0 0 14px; font-size: 1rem; }
+.auth-shell--welcome .auth-newhere { margin-left: 6px; white-space: nowrap; }
+.auth-shell--welcome .auth-link-btn { font: inherit; font-weight: 600; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
+.auth-shell--welcome .auth-google-btn { padding: 12px; }
+.auth-shell--welcome .auth-divider { margin: 12px 0; }
+.auth-shell--welcome .auth-field { margin-bottom: 10px; }
+.auth-shell--welcome input[type="email"], .auth-shell--welcome input[type="password"], .auth-shell--welcome input[type="text"] { padding-top: 12px; padding-bottom: 12px; }
+.auth-shell--welcome .auth-forgot { margin: -2px 0 12px; }
+.auth-shell--welcome .auth-checkbox-row { margin: 0 0 10px; font-size: 0.85rem; }
+.auth-shell--welcome .auth-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 4px; }
+.auth-shell--welcome .auth-linkrow { position: relative; display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+.auth-shell--welcome .auth-link-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #3b5bdb; color: #fff; }
+.auth-shell--welcome .auth-link-ic svg { width: 22px; height: 22px; }
+.auth-shell--welcome .auth-link-text { display: grid; gap: 2px; min-width: 0; }
+.auth-shell--welcome .auth-link-text b { font-size: 0.95rem; font-weight: 600; color: var(--auth-ink); line-height: 1.25; }
+.auth-shell--welcome .auth-link-text small { font-size: 0.8rem; color: var(--auth-muted); }
+.auth-shell--welcome .auth-magic-toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.auth-shell--welcome .auth-toggle { flex: none; width: 44px; height: 26px; border-radius: 999px; background: #c5cfdf; position: relative; transition: background 0.15s ease; }
+.auth-shell--welcome .auth-toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(11, 36, 71, 0.3); transition: transform 0.15s ease; }
+.auth-shell--welcome .auth-magic-toggle:checked + .auth-toggle { background: #3b5bdb; }
+.auth-shell--welcome .auth-magic-toggle:checked + .auth-toggle::after { transform: translateX(18px); }
+.auth-shell--welcome .auth-magic-toggle:focus-visible + .auth-toggle { outline: 3px solid #0a4fb4; outline-offset: 2px; }
+.auth-shell--welcome .auth-submit { flex: none; min-width: 138px; padding: 14px 22px; background: #3b5bdb; }
+.auth-shell--welcome .auth-submit:hover { background: #2f4bc0; }
+.auth-shell--welcome .auth-consent { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #e3e9f3; text-align: center; font-size: 0.8rem; }
+.auth-shell--welcome .password-checklist { margin: 0 0 8px; }
+.auth-shell--welcome [hidden] { display: none !important; }
+/* the left side: a pill for the free minutes, the three facts on one line at the bottom */
+.auth-shell--welcome .auth-welcome-lede { display: inline-flex; align-items: center; gap: 10px; width: auto; max-width: none; margin: 4px 0 0; padding: 14px 24px; border-radius: 999px; background: #3b5bdb; color: #fff; font-size: 1.1rem; font-weight: 600; }
+.auth-shell--welcome .auth-showcase--facts .auth-facts { display: flex; flex-wrap: wrap; gap: 28px 36px; }
+.auth-shell--welcome .auth-showcase--facts .auth-facts li { min-width: 0; }
+@media (max-width: 900px) { .auth-shell--welcome .auth-actions { flex-wrap: wrap; } .auth-shell--welcome .auth-submit { width: 100%; } }
+.auth-shell--welcome .auth-actions .auth-submit { width: auto; flex: none; margin: 0; }
+.auth-shell--welcome .auth-actions .auth-linkrow { flex: 1 1 0; }
+@media (min-width: 901px) {
+  .auth-shell--welcome .auth-showcase--facts { right: 24px; width: auto; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts { flex-wrap: nowrap; gap: 18px 24px; }
+  .auth-shell--welcome .auth-showcase--facts .auth-fact-ic { width: 40px; height: 40px; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts strong { font-size: 0.98rem; white-space: nowrap; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts span { font-size: 0.82rem; white-space: nowrap; }
+}
+@media (min-width: 901px) and (max-width: 1500px) {
+  .auth-shell--welcome .auth-showcase--facts .auth-facts { gap: 12px 16px; }
+  .auth-shell--welcome .auth-showcase--facts .auth-fact-ic { width: 34px; height: 34px; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts li { gap: 10px; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts strong { font-size: 0.9rem; }
+  .auth-shell--welcome .auth-showcase--facts .auth-facts span { font-size: 0.74rem; }
+}
+@media (max-width: 900px) {
+  .auth-shell--welcome .auth-actions { flex-direction: column; align-items: stretch; gap: 14px; }
+  .auth-shell--welcome .auth-actions .auth-linkrow { flex: none; width: 100%; }
+  .auth-shell--welcome .auth-actions .auth-submit { width: 100%; }
+  .auth-shell--welcome .auth-link-text b { font-size: 0.92rem; }
+}
