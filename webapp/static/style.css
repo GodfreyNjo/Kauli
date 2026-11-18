@@ -9839,6 +9839,7 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
 .lx-logos img { width: 30px; height: 30px; }
 .lx-trust { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
 .lx-trust li { padding: 6px 12px; border-radius: 999px; background: #e4edfb; color: #0858a8; font-size: 0.86rem; font-weight: 600; }
+.lx-trust li.lx-seal { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; cursor: help; }
 .lx-trust a { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .lx-flags:hover .lang-flag { transition: none; } }
 /* the lock note on a free-minute result opens the unlock window itself */

@@ -288,11 +288,13 @@ def visitor(env, monkeypatch):
 def test_the_languages_row_is_one_line_with_flags_and_what_kauli_works_with(visitor):
     html = visitor.client.get("/").text
     section = re.search(r'<section class="tk-langs lx".*?</section>', html, re.S).group(0)
-    assert re.search(r"Transcribe audio to text in \d+ languages", section)
+    assert re.search(r"Transcribe, translate, subtitle and dub in \d+ languages", section)
+    assert section.index("lx-line") < section.index("lx-flags") < section.index("Works with")   # flags sit under the statement
     flags = re.findall(r'class="lang-flag [^"]+"', section)
     assert 3 <= len(flags) <= 8 and 'href="/languages"' in section
     assert "Works with" in section and 'src="/static/integrations/youtube.svg"' in section
-    assert "Never used to train AI" in section and "SOC 2 Type II" in section
+    assert "Never used to train AI" in section and 'class="lx-seal"' in section and "SOC 2 Type II" in section   # a short seal: icon + "SOC 2 network"
+    assert "</svg>SOC 2 network</li>" in section and ">Encrypted, behind" not in section                                                                      # not a wordy pill
     assert "tk-marquee" not in section                                   # no endless scrolling strip any more
 
 
