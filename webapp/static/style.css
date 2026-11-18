@@ -10424,3 +10424,29 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .bd-grid .demo-form label { font-weight: 600; }
 @media (max-width: 1100px) { .bd-grid { grid-template-columns: 1fr; gap: 36px; } }
 @media (max-width: 760px) { .bd-cards { grid-template-columns: 1fr; } .bd-hero { padding: 32px 16px 48px; } .bd-grid .demo-card { padding: 22px 18px; } .bd-billing { width: 100%; } }
+
+/* ---- Billing: room to breathe. The three cards start on the same line (the sibling-card gap used to push two of them down), have more padding and
+        spacing inside, and below 1200px the billing details sit under the other two instead of squeezing the row ---- */
+.bl3-top, .bl3-mid { gap: 22px; align-items: stretch; }
+.bl3-top > .ds-card, .bl3-mid > .ds-card, .bl3-top > section, .bl3-mid > section { margin-top: 0; padding: 28px 30px; }
+.bl3-mid { margin-top: 22px; } .bl3-plans, .bl3-history { margin-top: 22px; }
+.bl3-title { margin: 0 0 20px; }
+.bl3 .bl2-eyebrow { margin: 0 0 8px; }
+.bl3 .bl2-price { margin: 6px 0 20px; }
+.bl3-minutes { margin: 0 0 22px; padding-top: 20px; }
+.bl3 .bl-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.bl3-meter { margin-bottom: 22px; padding-bottom: 22px; }
+.bl3-big { margin: 8px 0 12px; }
+.bl3-meter .billing-progress-track { margin-bottom: 12px; }
+.bl3-meter small.muted { display: block; line-height: 1.5; }
+.bl3-link { margin: 4px 0 14px; }
+.bl3-inc .od-more { margin-top: 12px; } .bl3-inc .muted { line-height: 1.5; }
+.bl3 .bl2-pay { gap: 16px; margin-bottom: 22px; } .bl3 .bl2-pay > div { display: grid; gap: 4px; line-height: 1.45; }
+.bl3 .bl2-two { gap: 22px; margin: 22px 0 20px; padding-top: 22px; }
+.bl3 .bl2-two .ds-btn { white-space: nowrap; margin-top: 4px; }
+.bl3 .bl2-more { margin-top: 4px; }
+@media (max-width: 1200px) {
+  .bl3-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .bl3-top > section:nth-child(3) { grid-column: 1 / -1; }
+}
+@media (max-width: 720px) { .bl3-top, .bl3-mid { grid-template-columns: minmax(0, 1fr); } .bl3-top > section:nth-child(3) { grid-column: auto; } .bl3-top > .ds-card, .bl3-mid > .ds-card, .bl3-top > section, .bl3-mid > section { padding: 22px 20px; } }
