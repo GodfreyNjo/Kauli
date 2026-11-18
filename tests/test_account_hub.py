@@ -241,8 +241,13 @@ def test_the_integrations_page_lists_real_options_and_takes_requests(env):
     page = env.client.get("/account/integrations").text
     for name in ("Slack", "Microsoft Teams", "Notion", "Zapier", "HubSpot", "Webhooks", "Google Drive"):
         assert name in page
-    assert 'data-kind="built"' in page and 'data-kind="zapier"' in page and "Built in" in page and "Feedback &amp; requests" in page
-    assert "Coming soon" in page and "Connect your calendar" in page and "Google Calendar" in page and "Outlook Calendar" in page
+    assert 'data-kind="built"' in page and 'data-kind="zapier"' in page and "Built in" in page
+    assert "Missing a tool?" in page and "Coming soon" in page and "Connect a calendar" in page
+    assert "Google Calendar" in page and "Outlook Calendar" in page
+    for pill in ("Scheduling", "Communication", "Docs", "CRM", "Project management", "Developer"):
+        assert f'data-cat="{pill}">{pill}</button>' in page, pill
+    order = [page.index(m) for m in (">Google Calendar<", ">Slack<", ">Zapier<", "Connect Discord")]
+    assert order == sorted(order)
     r = env.client.post("/account/integrations/request", data={"body": "Please add Airtable"})
     assert r.status_code == 303
     assert env.db.get_conn().execute("SELECT body FROM integration_requests").fetchone()[0] == "Please add Airtable"

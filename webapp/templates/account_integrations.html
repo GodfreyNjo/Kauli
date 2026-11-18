@@ -1,97 +1,150 @@
 {% extends "base.html" %}
 {% set translated = true %}
 {% block title %}Integrations{% endblock %}
+
+{# the little picture on each card #}
+{% macro art(kind) -%}
+<svg class="ig3-svg" viewBox="0 0 120 64" aria-hidden="true" focusable="false">
+  {% if kind == 'cal' %}
+    <rect x="8" y="10" width="38" height="38" rx="5" class="a-fill a-line"/><path d="M8 20h38" class="a-line"/><path d="M16 6v8M38 6v8" class="a-line a-bold"/>
+    <path d="M16 28h4M26 28h4M36 28h4M16 36h4M26 36h4M36 36h4" class="a-line a-bold"/>
+    <path d="M54 30h12m-4-4 4 4-4 4" class="a-line"/>
+    <rect x="74" y="12" width="34" height="38" rx="4" class="a-fill a-line"/><path d="M80 22h22M80 30h22M80 38h14" class="a-line a-soft"/>
+  {% elif kind == 'chat' %}
+    <rect x="30" y="8" width="62" height="38" rx="6" class="a-fill a-line"/><path d="M42 46v8l10-8" class="a-fill a-line"/>
+    <path d="M40 20h30M40 28h42M40 36h24" class="a-line a-soft"/><rect x="88" y="4" width="20" height="26" rx="3" class="a-fill a-line"/><path d="M93 12h10M93 18h10" class="a-line a-soft"/>
+  {% elif kind == 'video' %}
+    <rect x="18" y="6" width="84" height="52" rx="8" class="a-dark"/>
+    <path d="M40 24h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H40a3 3 0 0 1-3-3V27a3 3 0 0 1 3-3zM57 29l8-4v14l-8-4z" class="a-light"/>
+    <rect x="76" y="22" width="8" height="14" rx="4" class="a-light"/><path d="M72 33a8 8 0 0 0 16 0M80 41v4" class="a-stroke-light"/>
+  {% elif kind == 'crm' %}
+    <rect x="10" y="12" width="34" height="38" rx="5" class="a-fill a-line"/><circle cx="27" cy="26" r="6" class="a-line a-accent"/><path d="M17 42c2-7 18-7 20 0" class="a-line a-soft"/>
+    <path d="M52 31h12m-4-4 4 4-4 4" class="a-line"/><rect x="72" y="12" width="38" height="38" rx="4" class="a-fill a-line"/><path d="M78 22h26M78 30h26M78 38h16" class="a-line a-soft"/>
+  {% elif kind == 'board' %}
+    <rect x="8" y="10" width="40" height="40" rx="4" class="a-fill a-line"/><path d="M14 18h12M14 26h28M14 34h20M14 42h26" class="a-line a-soft"/>
+    <path d="M54 31h12m-4-4 4 4-4 4" class="a-line"/>
+    <rect x="72" y="8" width="38" height="44" rx="4" class="a-fill a-line"/><rect x="77" y="14" width="12" height="8" rx="2" class="a-accent-fill"/><rect x="92" y="14" width="12" height="8" rx="2" class="a-soft-fill"/><rect x="77" y="28" width="12" height="8" rx="2" class="a-soft-fill"/><rect x="92" y="28" width="12" height="8" rx="2" class="a-accent-fill"/>
+  {% elif kind == 'flow' %}
+    <rect x="10" y="16" width="30" height="30" rx="7" class="a-fill a-line"/><circle cx="25" cy="31" r="7" class="a-accent-fill"/>
+    <path d="M46 31h26m-6-6 6 6-6 6" class="a-line a-accent-line"/>
+    <rect x="80" y="16" width="30" height="30" rx="7" class="a-fill a-line"/><circle cx="95" cy="31" r="7" class="a-soft-fill"/>
+  {% elif kind == 'code' %}
+    <path d="M10 18h38M10 28h28M10 38h34" class="a-line a-bold a-soft"/>
+    <path d="M56 31h16m-5-5 5 5-5 5" class="a-line"/>
+    <rect x="80" y="14" width="30" height="34" rx="6" class="a-fill a-line"/><path d="M91 24l10 7-10 7z" class="a-red"/>
+  {% else %}
+    <rect x="30" y="6" width="52" height="52" rx="6" class="a-fill a-line"/><rect x="38" y="14" width="20" height="14" rx="2" class="a-accent-fill"/>
+    <path d="M38 36h36M38 44h28" class="a-line a-soft"/><rect x="72" y="22" width="26" height="32" rx="4" class="a-fill a-line"/><path d="M78 32h14M78 40h14" class="a-line a-soft"/>
+  {% endif %}
+</svg>
+{%- endmacro %}
+
+{# a card's buttons: what it does today, and only that #}
+{% macro actions(i) -%}
+  {% if i.connect %}
+    {% if i.connected %}
+      <span class="ig-on">Connected{% if i.account %} &middot; {{ i.account }}{% endif %}</span>
+      <button type="button" class="btn" data-settings="{{ i.connect }}">Settings</button>
+      <button type="button" class="ig-link" data-disconnect="{{ i.connect }}">Disconnect</button>
+      {% if i.import %}<a class="ig-link" href="/account#order-form">Import a file</a>{% endif %}
+    {% elif i.connectable %}
+      <button type="button" class="btn" data-connect="{{ i.connect }}">Connect</button>
+      {% if i.import %}<a class="ig-link" href="/account#order-form">Import a file</a>{% endif %}
+    {% elif i.paste %}
+      <form method="post" action="/account/integrations/discord/paste" class="ig3-paste">
+        <input type="url" name="url" placeholder="Webhook URL" required aria-label="Discord webhook link" autocomplete="off">
+        <button type="submit" class="btn">Connect</button>
+      </form>
+    {% else %}
+      <span class="ig-via">Coming soon</span>
+    {% endif %}
+  {% elif i.state == 'live' %}
+    <a class="btn" href="{{ i.href }}">{{ 'Import a file' if i.import else ('Create endpoint' if i.id == 'webhooks' else ('Get API key' if i.id == 'api' else ('Connect' if i.kind == 'built' else 'Set up'))) }}</a>
+    {% if i.id in ('zapier', 'make', 'webhooks', 'api') %}<a class="ig-link ig3-explore" href="/docs/api">{{ 'View docs' if i.id in ('webhooks', 'api') else 'Explore' }}</a>{% endif %}
+  {% else %}
+    <span class="ig-via">Coming soon</span>
+    <form method="post" action="/account/integrations/request" class="ig-notify"><input type="hidden" name="body" value="Please tell me when {{ i.name }} connects"><button type="submit" class="ig-link">Tell me when it is ready</button></form>
+  {% endif %}
+{%- endmacro %}
+
+{% macro logo(i) -%}
+  {% if i.logo %}<img class="ig3-logo" src="/static/integrations/{{ i.logo }}.svg" alt="" width="36" height="36" loading="lazy">
+  {% else %}<span class="ig3-logo ig3-initial" style="background: {{ i.color }};">{{ i.name[0] }}</span>{% endif %}
+{%- endmacro %}
+
 {% block content %}
-<div class="hub" lang="en">
-  <div class="hub-top">
+<div class="hub ig3" lang="en">
+  <header class="ig3-head">
+    <div class="ig3-head-art">{{ art('cal') }}</div>
     <div>
       <h1>Integrations</h1>
-      <p class="muted">Connect Kauli to the tools you already use.</p>
+      <p class="ig3-lead">Connect the tools you already use.</p>
+      <p class="muted">Automate meeting notes and transcripts across your calendar, communication, and work tools. Connect a calendar and Kauli joins your Zoom, Google Meet and Teams calls by itself. It can only read your events, and you can disconnect any time.</p>
     </div>
-  </div>
+  </header>
   {% if notice %}<p class="hub-flash ok" role="status">{{ notice }}</p>{% endif %}
 
-  <section class="hub-card cal" aria-labelledby="cal-h">
-    <div>
-      <h2 id="cal-h">Connect your calendar</h2>
-      <p class="muted">Connect your calendar and Kauli Notetaker joins your Zoom, Google Meet and Teams calls by itself, then sends you the transcript and notes. It can only read your events, and you can disconnect any time.</p>
+  <div class="ig3-bar">
+    <label class="ig3-search"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input type="search" id="ig-search" placeholder="Search integrations" aria-label="Search integrations"></label>
+    <select id="ig-kind" class="ig3-kind" aria-label="Integration type">
+      <option value="all">All</option>
+      <option value="built">Built in</option>
+      <option value="zapier">Zapier &amp; Make</option>
+    </select>
+    <div class="ig3-pills" id="ig-cats" role="group" aria-label="Category">
+      <button type="button" class="is-on" data-cat="all">All</button>
+      {% for c in categories %}<button type="button" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
     </div>
-    <div class="cal-cards">
-      {% for c in calendars %}
-      <div class="cal-card">
-        <span class="ws-badge">{{ c.name[0] }}</span><strong>{{ c.name }}</strong>
-        {% if c.connected %}
-          <span class="ig-on">Connected{% if c.account %} &middot; {{ c.account }}{% endif %}</span>
-          <button type="button" class="btn" data-settings="{{ c.provider }}">Settings</button>
-          <button type="button" class="ig-link" data-disconnect="{{ c.provider }}">Disconnect</button>
-        {% elif c.oneclick %}
-          <button type="button" class="btn" data-connect="{{ c.provider }}">Connect</button>
-        {% else %}
-          <a class="btn" href="/account/calendar">Connect</a>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-  </section>
-
-  <div class="ig-bar">
-    <div class="ig-toggle" role="tablist" aria-label="Integration type">
-      <button type="button" role="tab" class="is-on" data-kind="all" aria-selected="true">All</button>
-      <button type="button" role="tab" data-kind="built" aria-selected="false">Built in</button>
-      <button type="button" role="tab" data-kind="zapier" aria-selected="false">Zapier &amp; Make</button>
-    </div>
-    <input type="search" id="ig-search" placeholder="Search integrations" aria-label="Search integrations">
-  </div>
-  <div class="hub-chips" id="ig-cats" role="group" aria-label="Category">
-    <button type="button" class="is-on" data-cat="all">All</button>
-    {% for c in categories %}<button type="button" data-cat="{{ c }}">{{ c }}</button>{% endfor %}
   </div>
 
-  <div class="ig-grid" id="ig-grid">
-    {% for i in items %}
-    <article class="hub-card ig-card" data-kind="{{ i.kind }}" data-cat="{{ i.cat }}" data-text="{{ (i.name ~ ' ' ~ i.desc ~ ' ' ~ i.cat)|lower }}">
-      <div class="ig-head"><span class="ws-badge" style="background: {{ i.color }}; color: #fff;">{{ i.name[0] }}</span><div><h3>{{ i.name }}</h3><span class="ig-cat">{{ i.cat }}</span></div></div>
-      <p>{{ i.desc }}</p>
-      <div class="ig-actions">
-        {% if i.connect %}
-          {% if i.connected %}
-            <span class="ig-on">Connected{% if i.account %} &middot; {{ i.account }}{% endif %}</span>
-            <button type="button" class="btn" data-settings="{{ i.connect }}">Settings</button>
-            <button type="button" class="ig-link" data-disconnect="{{ i.connect }}">Disconnect</button>
-            {% if i.import %}<a class="ig-link" href="/account#order-form">Import a file</a>{% endif %}
-          {% elif i.connectable %}
-            <button type="button" class="btn" data-connect="{{ i.connect }}">Connect</button>
-            {% if i.import %}<a class="ig-link" href="/account#order-form">Import a file</a>{% endif %}
-          {% elif i.paste %}
-            <form method="post" action="/account/integrations/discord/paste" class="ig-paste">
-              <input type="url" name="url" placeholder="Paste your Discord channel's webhook link" required aria-label="Discord webhook link" autocomplete="off">
-              <button type="submit" class="btn">Connect</button>
-              <small>In Discord: channel settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook &rarr; Copy Webhook URL.</small>
-            </form>
-          {% else %}
-            <span class="ig-via">Coming soon</span>
-          {% endif %}
-        {% elif i.state == 'live' %}
-          <a class="btn" href="{{ i.href }}">{{ 'Import a file' if i.import else ('Connect' if i.kind == 'built' else 'Set up') }}</a>
-          {% if i.kind == 'zapier' %}<span class="ig-via">via Zapier / Make</span>{% endif %}
-        {% else %}
-          <span class="ig-via">Coming soon</span>
-          <form method="post" action="/account/integrations/request" class="ig-notify"><input type="hidden" name="body" value="Please tell me when {{ i.name }} connects"><button type="submit" class="ig-link">Tell me when it is ready</button></form>
-        {% endif %}
-      </div>
+  <div class="ig3-grid" id="ig-grid">
+    {% for i in grid %}
+    <article class="ig3-card ig-card" data-kind="{{ i.kind }}" data-cat="{{ i.group }}" data-text="{{ (i.name ~ ' ' ~ i.desc ~ ' ' ~ i.label)|lower }}">
+      <div class="ig3-top">{{ logo(i) }}<div><h3>{{ i.name }}</h3><span>{{ i.label }}</span></div></div>
+      <div class="ig3-row"><div class="ig-actions">{{ actions(i) }}</div><div class="ig3-art">{{ art(i.art) }}</div></div>
     </article>
     {% endfor %}
   </div>
   <p class="muted" id="ig-none" hidden>No integrations match. Tell us what you need below.</p>
 
-  <section class="hub-card" aria-labelledby="ig-req">
-    <h2 id="ig-req">Feedback &amp; requests</h2>
-    <p class="muted">Missing the tool you need? Tell us and we will look at it.</p>
-    <form method="post" action="/account/integrations/request" class="vc-form">
-      <textarea name="body" rows="3" maxlength="1000" placeholder="I would like Kauli to connect to..." required aria-label="Your request"></textarea>
-      <button type="submit">Send request</button>
+  <div class="ig3-pair" id="ig-pair">
+    {% for i in pair %}
+    <article class="ig3-card ig3-wide ig-card" data-kind="{{ i.kind }}" data-cat="{{ i.group }}" data-text="{{ (i.name ~ ' ' ~ i.desc ~ ' ' ~ i.label)|lower }}">
+      {% if i.id == 'discord' %}
+        <h3 class="ig3-wide-title">Connect Discord</h3>
+        {% if i.connected or i.connectable or not i.paste %}
+          <div class="ig3-top">{{ logo(i) }}<div><h3>{{ i.name }}</h3><span>{{ i.label }}</span></div></div>
+          <p class="muted">{{ i.desc }}</p>
+          <div class="ig-actions">{{ actions(i) }}</div>
+        {% else %}
+          <ol class="ig3-steps"><li><b>1</b> In Discord:</li><li>Channel settings</li><li>Integrations</li><li>Webhooks</li><li>New Webhook</li><li>Copy Webhook URL.</li></ol>
+          <form method="post" action="/account/integrations/discord/paste" class="ig3-webhook">
+            <input type="url" name="url" placeholder="Webhook URL" required aria-label="Discord webhook link" autocomplete="off">
+            <button type="submit" class="btn">Connect</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <div class="ig3-top">{{ logo(i) }}<div><h3>{{ i.name }}</h3><span>{{ i.label }}</span></div></div>
+        <div class="ig3-wide-row">
+          <div><p>{{ i.desc }}</p><div class="ig-actions">{{ actions(i) }}</div></div>
+          <div class="ig3-art ig3-art-big">{{ art(i.art) }}</div>
+        </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+
+  <section class="ig3-missing" aria-labelledby="ig-req">
+    <h2 id="ig-req">Missing a tool?</h2>
+    <form method="post" action="/account/integrations/request" class="ig3-req">
+      <p class="muted">Request an integration.</p>
+      <label for="ig-tool">Tool name</label>
+      <input id="ig-tool" type="text" name="body" maxlength="200" placeholder="e.g. Dropbox, Asana" required autocomplete="off">
+      <div class="ig3-req-foot"><button type="submit" class="btn">Send request</button></div>
     </form>
   </section>
+  <p class="ig3-more"><a href="/docs/api">Developer docs &#8599;</a></p>
 </div>
 <dialog id="ig-dialog" class="ig-dialog" aria-labelledby="ig-dialog-title">
   <form method="dialog" class="ig-dialog-box" id="ig-dialog-form">
@@ -156,22 +209,17 @@
 <script>
   (function () {
     var kind = "all", cat = "all", q = "";
-    var cards = [].slice.call(document.querySelectorAll(".ig-card")), none = document.getElementById("ig-none");
+    var cards = [].slice.call(document.querySelectorAll(".ig-card")), none = document.getElementById("ig-none"), pair = document.getElementById("ig-pair");
     function apply() {
       var shown = 0;
       cards.forEach(function (c) {
         var ok = (kind === "all" || c.dataset.kind === kind) && (cat === "all" || c.dataset.cat === cat) && (!q || c.dataset.text.indexOf(q) !== -1);
         c.hidden = !ok; if (ok) shown++;
       });
+      pair.hidden = ![].some.call(pair.children, function (c) { return !c.hidden; });
       none.hidden = shown !== 0;
     }
-    [].forEach.call(document.querySelectorAll(".ig-toggle button"), function (b) {
-      b.addEventListener("click", function () {
-        kind = b.dataset.kind;
-        [].forEach.call(document.querySelectorAll(".ig-toggle button"), function (x) { var on = x === b; x.classList.toggle("is-on", on); x.setAttribute("aria-selected", on); });
-        apply();
-      });
-    });
+    document.getElementById("ig-kind").addEventListener("change", function (e) { kind = e.target.value; apply(); });
     [].forEach.call(document.querySelectorAll("#ig-cats button"), function (b) {
       b.addEventListener("click", function () {
         cat = b.dataset.cat;

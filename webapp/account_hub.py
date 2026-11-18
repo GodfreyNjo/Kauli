@@ -23,7 +23,7 @@ from fastapi import APIRouter, Form, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from . import site_analytics as analytics_engine
-from . import assistant_core, billing, blog_audio, client_view, cloud_import, connections, db, ga_events, ga_reports, mailer, meeting_bot, order_ai_assist, rate_limit, transcript_export
+from . import assistant_core, billing, blog_audio, client_view, cloud_import, connections, db, integration_cards, ga_events, ga_reports, mailer, meeting_bot, order_ai_assist, rate_limit, transcript_export
 
 router = APIRouter()
 A = None          # the app module, set by register()
@@ -675,7 +675,7 @@ def plans_page(request: Request):
 
 
 # ================================================================================================ INTEGRATIONS
-CATEGORIES = ["CRM", "Project Management", "Notes & Documentation", "Communication", "Meetings", "Developer"]
+CATEGORIES = ["Scheduling", "Communication", "Docs", "CRM", "Project management", "Developer"]       # the filter pills
 # kind "built" = connected from Kauli itself; "zapier" = connected through Zapier/Make with the API key and webhooks;
 # state "soon" = not available yet (shown honestly, with a way to ask for it).
 INTEGRATIONS = [
@@ -746,24 +746,28 @@ def integrations_page(request: Request, notice: str | None = None):
         return _to_login(request)
     on = cloud_import.config()
     cloud = {"gdrive": "google", "onedrive": "onedrive", "dropbox": "dropbox"}
-    items = [({**i, "state": "live", "href": "/account#order-form", "import": True} if cloud.get(i["id"]) in on else i) for i in INTEGRATIONS]
+    items = [{**i, "state": "live", "href": "/account#order-form", "import": True} if cloud.get(i["id"]) in on else dict(i)
+             for i in INTEGRATIONS]
     # one-click connections: Google Docs always shows (as "Coming soon" until its keys are set); Slack switches from the old
     # webhook set-up to Connect only once its app is set up
     mine = connections.connections_for(user["client_scope_id"])
     for i in items:
-        i["color"] = BRAND.get(i["id"], "#2563eb")
         if i["id"] in connections.PROVIDERS and (i["id"] in ("gdocs", "discord") or connections.configured(i["id"])):
             i["connect"], i["connectable"] = i["id"], connections.configured(i["id"])
             i["connected"] = i["id"] in mine
             i["account"] = mine.get(i["id"], {}).get("label", "")
             if i["id"] == "discord" and not i["connectable"]:             # no Kauli app yet: pasting the channel's link works today
                 i["paste"] = True
-    calendars = []
-    for c in CALENDARS:
+    for c in CALENDARS:                                       # the calendars are cards in the same grid
         prov = {"google_calendar": "gcal", "outlook_calendar": "outlook"}[c["id"]]
-        calendars.append({**c, "provider": prov, "oneclick": connections.configured(prov), "connected": prov in mine, "account": mine.get(prov, {}).get("label", "")})
-    return _render(request, "account_integrations.html", user, items=items, categories=CATEGORIES, calendars=calendars,
-                   interest=calendar_interest(user["client_scope_id"]), notice=notice)
+        card = {"id": prov, "name": c["name"], "cat": "Scheduling", "kind": "built", "state": "live",
+                "href": "/account/calendar", "desc": "Kauli joins your calls by itself and sends the transcript and notes."}
+        if connections.configured(prov) or prov in mine:
+            card.update(connect=prov, connectable=connections.configured(prov), connected=prov in mine,
+                        account=mine.get(prov, {}).get("label", ""))
+        items.append(card)
+    grid, pair = integration_cards.finish(items, BRAND)
+    return _render(request, "account_integrations.html", user, grid=grid, pair=pair, categories=CATEGORIES, notice=notice)
 
 
 @router.post("/account/integrations/request")

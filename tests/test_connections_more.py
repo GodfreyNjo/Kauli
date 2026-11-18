@@ -148,7 +148,7 @@ def test_cards_that_are_not_built_offer_a_one_click_tell_me_instead_of_developer
     hubspot = next(c for c in cards if "HubSpot" in c)
     assert "Coming soon" in hubspot and "Please tell me when HubSpot connects" in hubspot and "/docs/api" not in hubspot
     assert "/docs/api" in next(c for c in cards if "<h3>Zapier</h3>" in c)                  # the developer tools still point to their docs
-    assert "background: #1a73e8" in page                                                    # each card has its coloured initial
+    assert "/static/integrations/googledocs.svg" in page and "background: #1f2937" in page   # a logo, or a coloured initial
 
 
 def test_staff_see_exactly_what_to_register_with_each_service(env):

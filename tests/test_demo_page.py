@@ -36,8 +36,13 @@ def test_demo_page_content_and_form(demo):
     page = demo.client.get("/demo")
     assert page.status_code == 200
     html = page.text
-    assert "<h1>See Kauli on your own audio and video</h1>" in html
-    for field in ("first_name", "last_name", "email", "company", "job_title", "interest", "languages",
+    assert "<h1>See Kauli in action</h1>" in html
+    assert "A 30-minute walkthrough of your audio and video workflow." in html
+    for card in ("Your content, live", "AI or human review", "Integrations", "Pricing &amp; billing"):
+        assert card in html, card
+    assert "76+" in html and "24h" in html and "Explore Kauli" in html
+    assert 'value="transcription" selected' in html                          # the form opens on Transcription
+    for field in ("first_name", "last_name", "email", "company", "job_title", "interest",
                   "volume_estimate", "org_type", "message", "website"):
         assert f'name="{field}"' in html, field
     assert 'name="website"' in html and "demo-honeypot" in html            # spam trap, hidden off-screen

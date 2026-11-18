@@ -11,29 +11,67 @@
 {% endblock %}{% block content %}
 {% include "_nav.html" %}
 
-<section class="demo-hero">
-  <div class="demo-grid">
-    <div class="demo-info">
+<section class="demo-hero bd-hero">
+  <div class="bd-grid">
+    <div class="bd-info">
       <span class="demo-eyebrow">Book a demo</span>
-      <h1>See Kauli on your own audio and video</h1>
-      <p class="demo-lede">A 30-minute walkthrough with our team. Bring a file or a YouTube link and we will run it
-         live, then talk through the right setup for your languages, volume and team.</p>
-      <ul class="demo-points">
-        {% for point in [
-          "A live run on your own content, from upload to transcript, subtitles and dub",
-          "Instant AI or human review: which fits your work, and what each costs",
-          "Our API, MCP server and integrations with Slack, Notion and webhooks",
-          "Team accounts, invoicing and pricing for your monthly volume",
-          "Answers on languages, accuracy, turnaround and how your data is handled"] %}
-        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>{{ point }}</span></li>
-        {% endfor %}
-      </ul>
-      <dl class="demo-facts">
-        <div><dt>{{ language_total }}</dt><dd>languages transcribed</dd></div>
-        <div><dt>3</dt><dd>languages with human review</dd></div>
+      <h1>See Kauli in action</h1>
+      <p class="bd-lede">A 30-minute walkthrough of your audio and video workflow.</p>
+
+      <div class="bd-cards">
+        <article class="bd-card">
+          <div class="bd-art bd-art-live">
+            <img src="/static/demo/vid-call-en.jpg" alt="Two speakers on a call, with live captions under them" width="480" height="270">
+            <span class="bd-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span>
+          </div>
+          <h2>Your content, live</h2>
+          <p>Upload. Transcribe. Subtitle. Dub.</p>
+        </article>
+        <article class="bd-card">
+          <div class="bd-art">
+            <svg viewBox="0 0 300 150" role="img" aria-label="An AI assistant and a human reviewer on either side of a sound wave">
+              <rect width="300" height="150" fill="#e8effc"/>
+              <g transform="translate(26 30)"><rect x="6" y="14" width="58" height="46" rx="14" fill="#fff" stroke="#8aa0c4" stroke-width="2"/><rect x="14" y="24" width="42" height="24" rx="9" fill="#14284b"/><circle cx="27" cy="36" r="4" fill="#3fd0ff"/><circle cx="43" cy="36" r="4" fill="#3fd0ff"/><path d="M35 14V4" stroke="#8aa0c4" stroke-width="2"/><circle cx="35" cy="3" r="3.5" fill="#f08a24"/><rect x="14" y="62" width="42" height="34" rx="12" fill="#dfe8f8" stroke="#8aa0c4" stroke-width="2"/><circle cx="35" cy="78" r="5" fill="#3b82f6"/></g>
+              <g fill="#5b8bd6">{% for h in [10, 18, 30, 44, 62, 44, 28, 40, 54, 30, 18, 26, 12] %}<rect x="{{ 112 + loop.index0 * 6.4 }}" y="{{ 75 - h / 2 }}" width="3.4" height="{{ h }}" rx="1.7"/>{% endfor %}</g>
+              <g transform="translate(212 28)"><path d="M0 122c0-30 18-44 36-44s36 14 36 44z" fill="#3b6fd4"/><rect x="29" y="58" width="14" height="22" rx="5" fill="#e0ad86"/><circle cx="36" cy="40" r="25" fill="#f0c19b"/><path d="M11 36c-2-22 14-30 27-28 14 2 24 12 22 28-6-10-14-13-24-13-9 0-19 3-25 13z" fill="#4a3426"/><circle cx="27" cy="42" r="2.4" fill="#2b1d14"/><circle cx="45" cy="42" r="2.4" fill="#2b1d14"/><path d="M27 52c5 6 13 6 18 0" fill="none" stroke="#8a4a35" stroke-width="2.4" stroke-linecap="round"/></g>
+            </svg>
+          </div>
+          <h2>AI or human review</h2>
+          <p>Compare workflow fit and cost.</p>
+        </article>
+        <article class="bd-card">
+          <div class="bd-art">
+            <svg viewBox="0 0 300 150" role="img" aria-label="The Kauli API sending transcripts to Slack, a database, Notion and other tools">
+              <rect width="300" height="150" fill="#e8effc"/>
+              <g fill="none" stroke="#8aa0c4" stroke-width="2" stroke-linecap="round"><path d="M92 75h12c10 0 10-30 22-30h10M92 75h12c10 0 10 30 22 30h10"/><path d="M174 45h38M174 105h38"/></g>
+              <rect x="30" y="55" width="62" height="40" rx="9" fill="#fff" stroke="#8aa0c4" stroke-width="2"/><text x="61" y="81" text-anchor="middle" font-family="system-ui, sans-serif" font-size="19" font-weight="700" fill="#1d4ed8">API</text>
+              <rect x="136" y="26" width="38" height="38" rx="9" fill="#fff" stroke="#c9d6ee"/><image href="/static/integrations/slack.svg" x="144" y="34" width="22" height="22"/>
+              <rect x="136" y="86" width="38" height="38" rx="9" fill="#fff" stroke="#c9d6ee"/><image href="/static/integrations/notion.svg" x="144" y="94" width="22" height="22"/>
+              <rect x="212" y="26" width="38" height="38" rx="9" fill="#fff" stroke="#c9d6ee"/><g fill="#7aa6a0" stroke="#4c7f7a" stroke-width="1.2"><ellipse cx="231" cy="37" rx="11" ry="4.5"/><path d="M220 37v6c0 2.5 5 4.5 11 4.5s11-2 11-4.5v-6M220 43v6c0 2.5 5 4.5 11 4.5s11-2 11-4.5v-6" fill="none"/></g>
+              <rect x="212" y="86" width="38" height="38" rx="9" fill="#fff" stroke="#c9d6ee"/><g fill="none" stroke="#3b4a6b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M231 94v22M220 105h22M231 94l-3 3M231 94l3 3M231 116l-3-3M231 116l3-3M220 105l3-3M220 105l3 3M242 105l-3-3M242 105l-3 3"/></g>
+            </svg>
+          </div>
+          <h2>Integrations</h2>
+          <p>API &middot; Slack &middot; Notion &middot; webhooks.</p>
+        </article>
+      </div>
+
+      <div class="bd-billing">
+        <span class="bd-bill-icons" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5l5 4v-13l-5 4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="8" r="3.2"/><circle cx="5.5" cy="10" r="2.4"/><circle cx="18.5" cy="10" r="2.4"/><path d="M6.5 19c0-3.4 2.4-5.4 5.5-5.4s5.5 2 5.5 5.4z"/></svg>
+        </span>
+        <div><h2>Pricing &amp; billing</h2><p>Accounts, invoicing and volume pricing.</p></div>
+      </div>
+
+      <dl class="bd-facts">
+        <div><dt>76+</dt><dd>languages transcribed</dd></div>
         <div><dt>24h</dt><dd>support</dd></div>
       </dl>
-      <p class="demo-contact">Prefer to write? Email <a href="mailto:{{ email }}">{{ email }}</a>.</p>
+      <div class="bd-more">
+        <a class="btn bd-explore" href="/try"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg> Explore Kauli</a>
+        <p><span class="bd-dot" aria-hidden="true"></span>Try it on a sample, no sign-up needed. Prefer to write? Email <a href="mailto:{{ email }}">{{ email }}</a>.</p>
+      </div>
     </div>
 
     <div class="demo-card">
@@ -55,31 +93,30 @@
       <p class="demo-small"><a href="/demo/new">Use a different email</a></p>
       {% else %}
       <h2>Request your demo</h2>
+      <p class="bd-form-sub">We&rsquo;ll show you Kauli with your content.</p>
       {% if demo_error %}<p class="error" role="alert">{{ demo_error }}</p>{% endif %}
       <form method="post" action="/demo" class="demo-form">
         <div class="demo-honeypot" aria-hidden="true">
           <label>Leave this field blank <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
         </div>
         <div class="demo-row">
-          <label>First name <input type="text" name="first_name" autocomplete="given-name" required value="{{ form.get('first_name', '') }}"></label>
-          <label>Last name <input type="text" name="last_name" autocomplete="family-name" required value="{{ form.get('last_name', '') }}"></label>
+          <label>First name <b class="bd-req" aria-hidden="true">*</b> <input type="text" name="first_name" autocomplete="given-name" required value="{{ form.get('first_name', '') }}"></label>
+          <label>Last name <b class="bd-req" aria-hidden="true">*</b> <input type="text" name="last_name" autocomplete="family-name" required value="{{ form.get('last_name', '') }}"></label>
         </div>
-        <label>Work email <input type="email" name="email" autocomplete="email" required value="{{ form.get('email', '') }}"></label>
+        <label>Work email <b class="bd-req" aria-hidden="true">*</b> <input type="email" name="email" autocomplete="email" required value="{{ form.get('email', '') }}"></label>
         <div class="demo-row">
-          <label>Company <input type="text" name="company" autocomplete="organization" required value="{{ form.get('company', '') }}"></label>
+          <label>Company <b class="bd-req" aria-hidden="true">*</b> <input type="text" name="company" autocomplete="organization" required value="{{ form.get('company', '') }}"></label>
           <label>Job title <input type="text" name="job_title" autocomplete="organization-title" value="{{ form.get('job_title', '') }}"></label>
         </div>
-        <label>What are you interested in?
+        <label>I&rsquo;m interested in
           <select name="interest" required>
-            <option value="">Select one...</option>
             {% for key, label in interests.items() %}
-            <option value="{{ key }}" {% if form.get('interest') == key %}selected{% endif %}>{{ label }}</option>
+            <option value="{{ key }}" {% if form.get('interest', 'transcription') == key %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </label>
-        <label>Languages you work in <input type="text" name="languages" placeholder="e.g. English, Swahili, Arabic" value="{{ form.get('languages', '') }}"></label>
         <div class="demo-row">
-          <label>Audio or video per month
+          <label>Monthly audio or video volume
             <select name="volume_estimate" required>
               <option value="">Select one...</option>
               {% for key, label in [("under_30min", "Under 30 minutes"), ("30_100min", "30-100 minutes"), ("100min_plus", "100+ minutes"), ("not_sure", "Not sure yet")] %}
@@ -87,7 +124,7 @@
               {% endfor %}
             </select>
           </label>
-          <label>Your organization
+          <label>Organization type
             <select name="org_type" required>
               <option value="">Select one...</option>
               {% for key, label in [("media_broadcast", "Media / Broadcast"), ("ngo", "NGO / Non-profit"), ("corporate", "Corporate / Brand"), ("education", "Education / E-learning"), ("individual", "Individual creator")] %}

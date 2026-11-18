@@ -23,7 +23,7 @@ def _clean(monkeypatch):
 
 def test_discord_connects_by_pasting_a_link_and_proves_it_with_a_first_message(env, monkeypatch, wav_bytes):
     _clean(monkeypatch)
-    card = env.client.get("/account/integrations").text.split("<h3>Discord</h3>")[1].split("</article>")[0]
+    card = env.client.get("/account/integrations").text.split('class="ig3-wide-title"')[1].split("</article>")[0]
     assert 'action="/account/integrations/discord/paste"' in card and "Copy Webhook URL" in card and "Coming soon" not in card
     sent = []
     monkeypatch.setattr(connections.httpx, "post", lambda url, **k: sent.append((url, k)) or Reply({}, 204))
@@ -33,7 +33,7 @@ def test_discord_connects_by_pasting_a_link_and_proves_it_with_a_first_message(e
     row = connections.get_connection("u1", "discord")
     assert connections._dec(row["target_enc"]) == HOOK and HOOK not in row["target_enc"]
     page = env.client.get("/account/integrations").text.split("<h3>Discord</h3>")[1].split("</article>")[0]
-    assert 'data-settings="discord"' in page and 'data-disconnect="discord"' in page and "ig-paste" not in page
+    assert 'data-settings="discord"' in page and 'data-disconnect="discord"' in page and "ig3-webhook" not in page
     sent.clear()                                                                                             # and finished orders arrive there
     connections.deliver_order_ready(_order(env, wav_bytes), "https://kauli.test")
     assert sent and sent[0][0] == HOOK and "Weekly sync.mp4" in sent[0][1]["json"]["content"]

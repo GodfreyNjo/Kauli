@@ -111,9 +111,9 @@ def _button(text: str, url: str, center: bool) -> str:
 
 
 def _hero(title: str) -> str:
-    return (f'<div style="background:{HERO_BG}; padding:34px 24px; text-align:center;">'
-            f'<h1 style="margin:0; font-size:28px; line-height:1.25; font-weight:800; color:{BRAND_DEEP};">'
-            f'{html_lib.escape(title)}</h1></div>')
+    return (f'<div class="k-hero" style="background:{HERO_BG}; padding:32px 22px; text-align:center;">'
+            f'<h1 style="margin:0; font-size:26px; line-height:1.3; font-weight:800; color:{BRAND_DEEP}; '
+            f'overflow-wrap:anywhere; word-break:break-word;">{html_lib.escape(title)}</h1></div>')
 
 
 def _art(image: tuple[str, str] | None, site: str) -> str:
@@ -144,6 +144,18 @@ def _footer(site: str) -> str:
             f'<a href="{site}/privacy" style="{soft}">Privacy</a></p></td>')
 
 
+TOP_BAND = f"background:{FOOTER_BG}; border-radius:14px; padding:20px 16px; text-align:center;"
+BODY_STYLE = (f"padding:28px 26px 8px; font-size:16px; line-height:1.6; color:{BRAND_INK}; "
+              f"overflow-wrap:anywhere; word-break:break-word;")
+# for the clients that read a style block: a deliberate dark palette, and a smaller headline and side padding on phones
+EMAIL_STYLES = ("@media (prefers-color-scheme: dark) { .k-page{background:#0b1424 !important}"
+                ".k-card{background:#101c30 !important;border-color:#24344f !important}"
+                ".k-hero{background:#16304f !important}.k-hero h1{color:#cfe0ff !important}"
+                ".k-ink,.k-ink p{color:#e8eefb !important} }"
+                "@media (max-width: 480px) { .k-hero h1{font-size:22px !important}"
+                ".k-ink{padding:24px 20px 6px !important} }")
+
+
 def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | None = None,
                     footer_note: str | None = None, base_url: str = "",
                     title: str = "", image: tuple[str, str] | None = None, signoff: str = "") -> str:
@@ -160,19 +172,22 @@ def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | 
     hidden = html_lib.escape(preview_text(body_html))
     hide = "display:none; max-height:0; overflow:hidden; opacity:0; color:transparent; mso-hide:all;"
     font = "-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"
-    logo = (f'<img src="{site}/static/kauli-logo-nav.png" width="200" height="54" alt="Kauli" style="display:block; '
-            f'margin:0 auto; border:0; height:54px; width:200px; font-size:26px; font-weight:800; color:{BRAND_INK};">')
+    logo = (f'<img src="{site}/static/kauli-logo-nav-light.png" width="170" height="46" alt="Kauli" '
+            f'style="display:block; margin:0 auto; border:0; height:46px; width:170px; font-size:26px; '
+            f'font-weight:800; color:#ffffff;">')
     card = (f"background:{BRAND_CARD_BG}; border:1px solid {BRAND_BORDER}; border-radius:14px; overflow:hidden; "
             f"padding:0;")
     home = f'<a href="{site}/" style="text-decoration:none;">{logo}</a>'
     return f"""<!--[if mso]><style>table {{ border-collapse: collapse; }}</style><![endif]-->
 <div style="{hide}">{hidden}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
-<div style="background:{BRAND_PAGE_BG}; padding:28px 12px; font-family:{font};">
+<style>{EMAIL_STYLES}</style>
+<div class="k-page" style="background:{BRAND_PAGE_BG}; padding:20px 10px; font-family:{font};">
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto;">
-    <tr><td style="padding:4px 4px 22px; text-align:center;">{home}</td></tr>
-    <tr><td style="{card}">
+    <tr><td style="{TOP_BAND}">{home}</td></tr>
+    <tr><td style="height:12px; line-height:12px; font-size:0;">&nbsp;</td></tr>
+    <tr><td class="k-card" style="{card}">
       {_hero(title) if title else ""}
-      <div style="padding:28px 26px 8px; font-size:15px; line-height:1.6; color:{BRAND_INK};">
+      <div class="k-ink" style="{BODY_STYLE}">
         {body_html}
         {cta_html}
         {f'<p style="margin:22px 0 0;">{signoff}</p>' if signoff else ""}
