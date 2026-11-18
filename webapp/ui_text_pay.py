@@ -9,7 +9,7 @@ TEXT = {
     "en": (
         "Proceed to checkout",
         "Review and pay",
-        "Confirm your order to get started.",
+        "Confirm your order, choose a payment method and pay.",
         "Check the details of your order.",
         "Choose a payment method to continue.",
         "You'll be redirected to Paystack to complete your payment.",
