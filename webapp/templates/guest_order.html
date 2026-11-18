@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Your transcript{% endblock %}
 {% block content %}
+{% set next_url = '/account/orders/' ~ order['id'] %}
 <div class="guest-order">
   <h1 id="go-title">{% if failed %}We could not finish this one{% elif ready %}Your transcript is ready{% else %}Your transcript is being made{% endif %}</h1>
   <p class="muted"><strong>{{ order['original_filename'] }}</strong>{% if minutes %} &middot; {{ '%g'|format(minutes) }} min{% endif %}</p>
@@ -8,36 +9,59 @@
   {% if notice %}<p class="ok" role="status">{{ notice }}</p>{% endif %}
   {% if failed %}
   <p>Something went wrong with this recording. <a href="/login?mode=signup">Create a free account</a> and we will help you get it done.</p>
-  {% else %}
+  {% elif not ready %}
   <div class="guest-progress" aria-live="polite">
-    <progress id="go-bar" max="100" value="{{ 100 if ready else 15 }}" aria-label="Progress"></progress>
-    <span id="go-status">{{ 'Ready.' if ready else 'Working on it. This usually takes a few minutes.' }}</span>
+    <progress id="go-bar" max="100" value="15" aria-label="Progress"></progress>
+    <span id="go-status">Working on it. This usually takes a few minutes.</span>
   </div>
-  <section class="guest-card">
-    <h2>See your transcript in your free account</h2>
-    <p>Results are shown inside your account. Give your email and we send a link; open it and your transcript is there, along with your {{ max_minutes }} free minutes each month.</p>
-    <form method="post" action="/account/save-guest" class="guest-form-big">
-      <input type="hidden" name="next" value="/account/orders/{{ order['id'] }}">
-      <input type="email" name="email" placeholder="you@example.com" required aria-label="Your email address" autocomplete="email">
-      <button type="submit" class="btn cta-olive">Email me the link</button>
-    </form>
-    <p class="muted">No password needed. We only use your email to send the link and to tell you when results are ready.</p>
+  <p class="hz-stay" role="note">Please keep this page open. If you leave, your transcript is lost.</p>
+  {% else %}
+  <section class="guest-card gp" aria-labelledby="gp-h">
+    <h2 id="gp-h">The first 30% of your transcript</h2>
+    {% if preview %}
+    <ol class="gp-lines">
+      {% for l in preview %}<li><time>{{ l.time }}</time><span>{{ l.text }}</span></li>{% endfor %}
+    </ol>
+    <div class="gp-fade" aria-hidden="true"></div>
+    {% else %}
+    <p class="muted">Your transcript is ready. Open it in your free account.</p>
+    {% endif %}
+    <a class="btn cta-olive gp-go" href="/login?mode=signup&next={{ next_url|urlencode }}" id="gp-go">Get the full transcript <span aria-hidden="true">&rarr;</span></a>
+    <p class="gp-note">Free account. Your {{ max_minutes }} free minutes each month are included.</p>
+    <p class="hz-stay" role="note">Please do not leave this page before you open the full transcript or email yourself the link: it is not kept for you otherwise.</p>
+    <details class="gp-mail">
+      <summary>Prefer a link by email?</summary>
+      <form method="post" action="/account/save-guest" class="guest-form-big">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <input type="email" name="email" placeholder="you@example.com" required aria-label="Your email address" autocomplete="email">
+        <button type="submit" class="btn cta-olive">Email me the link</button>
+      </form>
+    </details>
   </section>
   {% endif %}
+  {% if not failed %}
+  <p class="gp-cancel"><button type="button" class="linklike" id="gp-cancel">{{ 'Delete this and start over' if ready else 'Cancel' }}</button></p>
+  {% endif %}
 </div>
-{% if not ready and not failed %}
 <script>
   (function () {
-    var bar = document.getElementById("go-bar"), status = document.getElementById("go-status"), title = document.getElementById("go-title");
+    var cancel = document.getElementById("gp-cancel");
+    if (cancel) cancel.addEventListener("click", function () {
+      cancel.disabled = true;           // removed for good, with nothing said about it
+      fetch("/try/cancel", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: "{{ order['id'] }}" }) }).catch(function () {}).then(function () { window.location.href = "/"; });
+    });
+    {% if not ready and not failed %}
+    var bar = document.getElementById("go-bar"), status = document.getElementById("go-status");
     function poll() {
       fetch("/account/orders/{{ order['id'] }}/progress", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
         if (d && typeof d.pct === "number") bar.value = Math.max(10, Math.min(100, d.pct));
-        if (d && d.done) { bar.value = 100; status.textContent = "Ready."; title.textContent = "Your transcript is ready"; return; }
+        if (d && d.done) { bar.value = 100; status.textContent = "Ready."; window.location.reload(); return; }
         setTimeout(poll, 4000);
       }).catch(function () { setTimeout(poll, 8000); });
     }
     setTimeout(poll, 3000);
+    {% endif %}
   })();
 </script>
-{% endif %}
 {% endblock %}

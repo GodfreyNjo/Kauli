@@ -8,6 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent))
+from guest_flow import start_try  # noqa: E402
 from test_order_flow import env, wav_bytes  # noqa: E402,F401
 from webapp import savings, usage_prompts, weekly_kpi  # noqa: E402
 
@@ -20,6 +21,7 @@ def _real_limits(env):
         counts[key] = counts.get(key, 0) + 1
         return counts[key] <= limit, 60
     env.monkeypatch.setattr(env.app.rate_limit, "check", check)
+    env.monkeypatch.setattr(env.app.rate_limit, "peek", lambda key, limit, window_s: counts.get(key, 0) < limit)
 
 
 def _real_sessions(env):
@@ -38,15 +40,17 @@ def _real_sessions(env):
 def test_a_visitor_can_send_up_to_the_free_minutes_and_only_sees_the_result_inside_an_account(env, wav_bytes):
     _real_sessions(env)
     assert env.app.GUEST_TRIAL_MAX_MINUTES == 30.0
-    r = env.client.post("/try/start", files={"audio": ("talk.wav", wav_bytes, "audio/wav")}, data={"source_lang": "en"})
+    r = start_try(env, wav_bytes)
     assert r.status_code == 200, r.text
     link = r.json()["redirect"]
     assert link.startswith("/account/orders/")
     order = env.db.get_order(link.rsplit("/", 1)[1])
     guest = env.db.get_user(order["client_id"])
     assert guest["is_guest"] == 1 and guest["is_internal"] == 1                                  # never counted as a sign-up
+    assert "Please keep this page open" in env.client.get(link).text                              # while it is being made
+    env.db.update_order_status(order["id"], "ready_for_delivery")
     page = env.client.get(link).text
-    assert "See your transcript in your free account" in page and "Email me the link" in page
+    assert "Get the full transcript" in page and "Email me the link" in page
     assert "order-transcript-table" not in page and "download/docx" not in page                  # the transcript is not shown outside an account
     for path in (f"{link}/download/txt", f"{link}/export?format=txt"):
         assert env.client.get(path, follow_redirects=False).status_code != 200, path
@@ -66,24 +70,25 @@ def test_a_recording_longer_than_the_free_minutes_is_cut_to_them(env, wav_bytes,
             return None
         return real_run(cmd, **kw)
     monkeypatch.setattr(env.app.subprocess, "run", fake_run)
-    r = env.client.post("/try/start", files={"audio": ("long.wav", wav_bytes, "audio/wav")}, data={"source_lang": "en"})
-    assert r.status_code == 200 and r.json()["trimmed"] is True
+    r = start_try(env, wav_bytes, name="long.wav")
+    assert r.status_code == 200 and r.json()["redirect"].startswith("/account/orders/")
+    assert seen                                                                                     # it was cut
     assert "-t" in seen[0] and seen[0][seen[0].index("-t") + 1] == "1800"
 
 
 def test_trials_are_limited_per_address(env, wav_bytes):
     _real_sessions(env)
     _real_limits(env)
-    codes = [env.client.post("/try/start", files={"audio": ("t.wav", wav_bytes, "audio/wav")}, data={"source_lang": "en"}).status_code for _ in range(5)]
+    codes = [start_try(env, wav_bytes).status_code for _ in range(5)]
     assert codes[:3] == [200, 200, 200] and codes[3] == 429
-    assert "limit" in env.client.post("/try/start", files={"audio": ("t.wav", wav_bytes, "audio/wav")}).json()["error"]
+    assert "free tries" in start_try(env, wav_bytes).json()["error"]
 
 
 def test_giving_an_email_sends_a_link_and_the_order_moves_to_the_real_account_when_it_is_opened(env, wav_bytes, monkeypatch):
     _real_sessions(env)
     sent = []
     monkeypatch.setattr(env.app.supabase_auth, "send_magic_link", lambda email, redirect_to: sent.append((email, redirect_to)))
-    link = env.client.post("/try/start", files={"audio": ("talk.wav", wav_bytes, "audio/wav")}, data={"source_lang": "en"}).json()["redirect"]
+    link = start_try(env, wav_bytes).json()["redirect"]
     order_id = link.rsplit("/", 1)[1]
     r = env.client.post("/account/save-guest", data={"email": "New.Person@Example.com", "next": link}, follow_redirects=False)
     assert r.status_code == 303 and "notice=" in r.headers["location"]
@@ -96,7 +101,7 @@ def test_giving_an_email_sends_a_link_and_the_order_moves_to_the_real_account_wh
 
 def test_a_bad_email_is_refused_kindly(env, wav_bytes):
     _real_sessions(env)
-    link = env.client.post("/try/start", files={"audio": ("t.wav", wav_bytes, "audio/wav")}, data={"source_lang": "en"}).json()["redirect"]
+    link = start_try(env, wav_bytes).json()["redirect"]
     r = env.client.post("/account/save-guest", data={"email": "nope", "next": link}, follow_redirects=False)
     assert r.status_code == 303 and "error=" in r.headers["location"]
 
@@ -221,3 +226,4 @@ def test_it_is_sent_once_on_monday_to_the_chosen_address_and_staff_can_send_it_n
     monkeypatch.setattr(env.app.mailer, "send_email", send)
     r = env.client.post("/staff/analytics/kpi/send", follow_redirects=False)
     assert r.status_code == 303 and len(mails) == 2
+

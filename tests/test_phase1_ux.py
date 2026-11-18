@@ -50,10 +50,11 @@ def test_the_hero_is_short_with_the_button_straight_under_the_headline(visitor):
 
 def test_the_upload_box_says_what_happens_next_and_counts_each_step(visitor):
     page = visitor.client.get("/").text
-    assert "Upload a file: no account needed" in page and "Try it now" not in page
-    assert "We ask for your email so we can send you the link to your transcript." in page
+    assert "Try Kauli free" in page and "Try it now" not in page and "Free for 30 minutes" in page
+    script = (Path(__file__).parent.parent / "webapp" / "static" / "home_try.js").read_text(encoding="utf-8")
+    assert '/static/home_try.js' in page
     for event in ("upload_start", "upload_complete", "upload_error"):
-        assert f'kauliTrack("{event}"' in page
+        assert f'track("{event}"' in script
 
 
 def test_pricing_has_its_own_page_and_the_home_page_shows_the_short_version(visitor):

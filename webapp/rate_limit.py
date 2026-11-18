@@ -36,6 +36,13 @@ def check(key: str, limit: int, window_s: float) -> tuple[bool, int]:
         return True, 0
 
 
+def peek(key: str, limit: int, window_s: float) -> bool:
+    """True if `key` is still under `limit` hits per `window_s` seconds. Looks only: nothing is recorded."""
+    now = time.time()
+    with _lock:
+        return len(_prune(_buckets.get(key, []), window_s, now)) < limit
+
+
 def client_ip(request) -> str:
     """Best-effort real client IP. Real bug this closes: kauli-forgemedia.com
     is genuinely behind Cloudflare now (confirmed live - server: cloudflare

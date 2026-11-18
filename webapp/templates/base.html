@@ -280,7 +280,7 @@
     {% endif %}
     <div class="app-main">
       <main id="main-content" tabindex="-1">
-        {% if user is defined and user and user['role'] == 'client' and user['is_guest'] %}
+        {% if user is defined and user and user['role'] == 'client' and user['is_guest'] and not (guest_page is defined and guest_page) %}
         <div class="plan-banner guest-banner" role="status">
           <form method="post" action="/account/save-guest" class="guest-form">
             <input type="hidden" name="next" value="{{ request.url.path }}">

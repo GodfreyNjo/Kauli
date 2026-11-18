@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12362 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12300 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -46,6 +46,9 @@ docstring instead, then run the script.
 | `funnel_snapshot.py` | 109 | The detailed snapshot under "What happened" in the sign-up analysis: what one customer who has not paid actually did |
 | `ga_events.py` | 97 | Server-side GA4 event tracking via Measurement Protocol |
 | `ga_reports.py` | 219 | Reads this site's Google Analytics 4 numbers through the GA4 Data API so staff can see how the website is doing inside Kauli (Staff > Site analytics), next to what Kauli itself knows (orders, payments... |
+| `guest_cleanup.py` | 143 | Removing a free try completely, with no message to the visitor: the files, the order and the temporary guest account |
+| `guest_limits.py` | 121 | Keeping the free try for the people it is meant for: limits that cannot be reset by cancelling, clearing cookies or waiting for a restart |
+| `guest_try.py` | 524 | The free try-it box on the home page: send a file or a video link with no account, see a short part of the result, and open the whole thing in a free account |
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
@@ -87,7 +90,7 @@ docstring instead, then run the script.
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 120 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
-| `rate_limit.py` | 60 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
+| `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
 | `savings.py` | 38 | Tell a pay-as-you-go customer plainly when a monthly plan would have cost them less |
@@ -111,6 +114,7 @@ docstring instead, then run the script.
 | `us_market.py` | 105 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
 | `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
+| `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 281 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |

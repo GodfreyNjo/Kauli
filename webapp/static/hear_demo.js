@@ -46,7 +46,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         var num = (label.match(/\d+/) || [""])[0];
         var shortName = document.createElement("span");
         shortName.setAttribute("aria-hidden", "true");
-        shortName.textContent = "S" + num;                              // the round badge reads S1, S2; the full name is for screen readers and the tooltip
+        shortName.textContent = "SPK" + num;                            // the chip reads SPK1, SPK2; the full name is for screen readers and the tooltip
         var longName = document.createElement("span");
         longName.className = "sr-only";
         longName.textContent = full;
@@ -154,8 +154,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     paint($("hd-text-in"), inText, inLang, names, startsIn);
     buildWave($("hd-wave-in"), 3);
     buildWave($("hd-wave-out"), dubbed ? 11 : 3);
-    $("hd-time-in").textContent = "0:00";
-    $("hd-time-out").textContent = "0:00";
+    $("hd-time-in").textContent = $("hd-dur-in").textContent || "0:00";       // at rest the player shows how long the clip is
+    $("hd-time-out").textContent = $("hd-dur-out").textContent || "0:00";
     // the left card holds the original lines, the right card the same lines in the other language (or the captions of the dub)
     paint($("hd-text-out"), outText, outLang, names, startsOut);
     var play = $("hd-play-out");

@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -1483,7 +1483,7 @@ AI_ONLY_LANGUAGES = {code: label for code, (label, _t) in TRANSKRIPTOR_LANGUAGES
                       if code not in SOURCE_LANGUAGES}
 # Every code a stored order can carry, for display names.
 LANGUAGE_NAMES = {**AI_ONLY_LANGUAGES, **SOURCE_LANGUAGES}
-templates.env.globals["language_total"] = len(LANGUAGE_NAMES)
+templates.env.globals["language_total"] = "76+"      # said as "76+", never the exact count: Kauli offers more than it lists
 templates.env.globals["language_names"] = LANGUAGE_NAMES
 # Bank transfer is kept only for accounts that already existed when it was switched off for new clients
 # (override the date with BANK_TRANSFER_LEGACY_BEFORE, a Unix time). M-Pesa is offered only to people in Kenya
@@ -2268,6 +2268,7 @@ def _marketing_context(sent: bool = False, lead_error: str | None = None, home: 
         "free_minutes": billing.FREE_MINUTES_PER_MONTH,
         "email": CONTACT_EMAIL,
         "language_marquee": _language_marquee(),
+        "visitor_flags": visitor_flags.for_country(None, LANGUAGE_NAMES),
         "human_review_languages": _human_review_language_list(), "human_review_count": len(_human_review_live()),
         "calendly_url": os.environ.get("KAULI_CALENDLY_URL"),
         "faq": MARKETING_FAQ,
@@ -2738,6 +2739,7 @@ def index(request: Request):
             "/staff" if user["role"] == "staff" else "/actor" if user["role"] == "voice_actor" else "/account/home")
     return templates.TemplateResponse(request, "marketing.html",
         {**_marketing_context(sent=request.query_params.get("sent") == "1", market=_display_market(request)),
+         "visitor_flags": visitor_flags.for_request(request, LANGUAGE_NAMES),
          "demo": _try_context(request), "hreflang_alts": _hreflang_alternates(_site_base(request)),
          "hreflang_default": f"{_site_base(request)}/"})
 
@@ -3580,7 +3582,7 @@ def _complete_auth_session(request: Request, session, next: str, marketing_conse
         marketing_consent=marketing_consent, consent_ip=request.client.host if request.client else None,
         referred_by_blog_post_id=request.session.get("last_blog_post_id"),
     )
-    db.claim_guest_orders(email, user["id"])                     # a short file tried before signing up becomes theirs
+    guest_try.claim(request, email, user["id"])                  # a file tried before signing up becomes theirs
     db.log_security_event(
         "signup" if was_new else "login_success", user_id=user["id"], email=email,
         ip_address=rate_limit.client_ip(request), user_agent=request.headers.get("user-agent"),
@@ -3892,68 +3894,6 @@ def login_magic(request: Request, email: str = Form(...), next: str = Form(""), 
         db.log_security_event("magic_link_sent", email=email, ip_address=ip, user_agent=request.headers.get("user-agent"))
     return templates.TemplateResponse(request, "login.html", {
         "error": None, "notice": "If that email address is valid, a sign-in link is on its way. It works once and expires soon.", "mode": "signin", "next": _safe_next(next)})
-
-
-@app.post("/try/start")
-def guest_trial_start(request: Request, audio: UploadFile = File(...), source_lang: str = Form("en")):
-    """Try Kauli before signing up: up to the free minutes (30) of a file are transcribed with no account. The result is only ever shown inside an
-    account: the guest page asks for an email, and the transcript appears once they open the link (see /account/save-guest). Limited per address
-    and per day, and the file is the only thing asked for."""
-    user = current_user(request)
-    if user and not (user["is_guest"] if "is_guest" in user.keys() else 0):
-        return JSONResponse({"redirect": "/account#new-project"})
-    ip = rate_limit.client_ip(request)
-    allowed, _ = rate_limit.check(f"guest-trial:{ip}", limit=3, window_s=86400)
-    if not allowed or db.guest_trials_today() >= GUEST_TRIALS_PER_DAY:
-        return JSONResponse({"error": "We have reached today's limit for trying without an account. Create a free account to continue.", "signup": "/login?mode=signup"}, status_code=429)
-    if source_lang not in LANGUAGE_NAMES:
-        source_lang = "en"
-    import shutil
-    import tempfile
-    tmp = Path(tempfile.mkdtemp(prefix="guest-"))
-    try:
-        name = Path(audio.filename or "recording").name
-        src = tmp / name
-        size = 0
-        with open(src, "wb") as out:
-            while chunk := audio.file.read(1 << 20):
-                size += len(chunk)
-                if size > GUEST_TRIAL_MAX_BYTES:
-                    return JSONResponse({"error": "That file is over 100 MB. Create a free account to upload larger files."}, status_code=413)
-                out.write(chunk)
-        try:
-            minutes = probe_duration_minutes(str(src))
-        except Exception:  # noqa: BLE001
-            return JSONResponse({"error": "We could not read that recording. Try an MP3, WAV, M4A or MP4 file."}, status_code=400)
-        final = src
-        if minutes > GUEST_TRIAL_MAX_MINUTES:
-            final = tmp / "free-minutes.mp3"                                        # only the free minutes are transcribed
-            subprocess.run(["ffmpeg", "-y", "-i", str(src), "-vn", "-t", str(int(GUEST_TRIAL_MAX_MINUTES * 60)), "-ac", "1", "-ar", "16000", "-b:a", "64k", str(final)],
-                           capture_output=True, timeout=120, check=True)
-        guest_id = db.create_guest_user()
-        guest = dict(db.get_user(guest_id))
-        guest["client_scope_id"] = guest_id
-        request.state.api_user = guest
-        from starlette.datastructures import UploadFile as _Upload
-        with open(final, "rb") as fh:
-            upload = _Upload(file=fh, filename=final.name if final is not src else name)
-            try:
-                resp = create_order(
-                    request, audio=upload, upload_key="", youtube_url="", source_lang=source_lang, target_lang=source_lang, service_level="transcribe",
-                    addon_video_deliverables="", addon_human_voice_over="", addon_premium_voice="", premium_voice_id="", addon_audio_cleanup="",
-                    instr_speaker_ids="", instr_verbatim_level="clean_read", instr_transcribe_lyrics="", instr_use_italics="", instr_existing_subs="ignore",
-                    instr_no_audio="tag", instr_wrong_language="tag", instr_instrumental_only="tag", instr_notes="", style_guide=None, idempotency_key="",
-                    folder_name="", voice_clone_consent="", rush="", review_tier="ai")
-            except ApiOrderError as exc:
-                return JSONResponse({"error": str(exc)}, status_code=400)
-        loc = resp.headers.get("location", "") if isinstance(resp, RedirectResponse) else ""
-        if not re.match(r"^/account/orders/[0-9a-f]+$", loc):
-            return JSONResponse({"error": "We could not start that transcript. Create a free account to try again.", "signup": "/login?mode=signup"}, status_code=400)
-        sessions.sign_in(request, guest_id)
-        ga_events.send_event(ga_events.client_id_from_request(request), "guest_trial_started", {"minutes": round(min(minutes, GUEST_TRIAL_MAX_MINUTES), 1)})
-        return JSONResponse({"redirect": loc, "trimmed": minutes > GUEST_TRIAL_MAX_MINUTES})
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
 
 
 @app.post("/account/save-guest")
@@ -6969,10 +6909,7 @@ def client_order_detail(request: Request, order_id: str, error: str | None = Non
     if not order or order["client_id"] != user["client_scope_id"] or order["status"] == "deleted":
         return HTMLResponse("Order not found.", status_code=404)
     if "is_guest" in user.keys() and user["is_guest"]:
-        return templates.TemplateResponse(request, "guest_order.html", {
-            "user": user, "order": order, "ready": order["status"] in ("ready_for_delivery", "delivered"),
-            "failed": order["status"] in ("failed", "dead_letter"), "error": error, "notice": notice,
-            "max_minutes": int(GUEST_TRIAL_MAX_MINUTES), "minutes": round(order["duration_minutes"] or 0.0, 1)})
+        return guest_try.page(request, user, order, error, notice)
 
     job = locked_preview.shown(_load_job(order), order, _order_locked)
     # include_internal=False here is load-bearing, not decorative - this is
@@ -12346,6 +12283,7 @@ order_delete.register(sys.modules[__name__])          # a customer deletes an or
 job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again
 pay_retry.register(sys.modules[__name__])             # paying again: never refused, never charged twice
 order_instructions.register(sys.modules[__name__])    # change the instructions of an order that is not paid yet
+guest_try.register(sys.modules[__name__])             # the free try-it box on the home page: /try/start, /try/availability
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

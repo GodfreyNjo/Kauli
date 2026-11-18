@@ -195,7 +195,7 @@
     <section class="tk-langs lx" aria-labelledby="langs-title">
       <h2 id="langs-title" class="lx-line">Transcribe, translate, subtitle and dub in {{ language_total }} languages</h2>
       <a href="/languages" class="lx-flags" aria-label="See all {{ language_total }} languages">
-        {% for l in language_marquee if l.flag %}{% if loop.index <= 8 %}<span class="lang-flag {{ l.flag }}" aria-hidden="true"></span>{% endif %}{% endfor %}
+        {% for l in visitor_flags %}{% if l.flag %}<span class="lang-flag {{ l.flag }}" title="{{ l.name }}" aria-hidden="true"></span>{% else %}<span class="lang-dot tone-{{ loop.index0 % 5 }}" title="{{ l.name }}" aria-hidden="true">{{ l.glyph }}</span>{% endif %}{% endfor %}
       </a>
       {# Only tools that work today: the meeting apps when the meeting assistant is switched on, the rest as each connection is set up. #}
       {% set st = integration_state %}
@@ -215,40 +215,64 @@
       </ul>
     </section>
 
-    <div class="tk-cards hx-try" id="try-card">
-      <h2 class="hx-try-title">Upload a file: no account needed</h2>
-      <div class="hx-try-grid">
-        <div class="hx-try-up">
-          <input type="file" id="try-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv,.opus,.ogg,.oga,.aac,.amr,.3gp,.webm" hidden>
-          <label class="hx-drop" for="try-file" id="try-drop" tabindex="0">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-            <span><strong>Choose an audio or video file</strong><small id="try-label"><span class="hx-drop-desk">Or drag it here. </span>Up to 30 minutes free, including WhatsApp voice notes.</small></span>
-          </label>
-          <div class="tk-try-row">
-            <label class="tk-try-lang"><span>Language spoken</span>
-              <select id="try-lang" aria-label="Language spoken in the recording">
-                {% for code, name in source_languages.items() %}<option value="{{ code }}"{{ ' selected' if code == 'en' else '' }}>{{ name }}</option>{% endfor %}
-                {% for code, name in ai_only_languages.items()|sort(attribute='1') %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
-              </select></label>
-            <button type="button" class="btn cta-olive" id="try-go" disabled data-cta="hero-try">Transcribe it</button>
+    {% set go = guest_options(request) %}
+    <div class="tk-cards hx-try hz" id="try-card">
+      <div class="hz-grid">
+        <div class="hz-main">
+          <h2 class="hz-title">Try Kauli free</h2>
+          <div class="hz-tabs" role="group" aria-label="What do you need?">
+            <button type="button" class="is-on" data-svc="transcribe" aria-pressed="true">Transcribe</button>
+            <button type="button" data-svc="translate" aria-pressed="false">Translate</button>
+            <button type="button" data-svc="subtitles" aria-pressed="false">Subtitles</button>
+            <button type="button" data-svc="dub" aria-pressed="false">Dub</button>
           </div>
-          <p class="tk-try-next" id="try-next">Free. Usually ready in a few minutes. We ask for your email so we can send you the link to your transcript.</p>
-          <div class="tk-try-progress" id="try-progress" hidden><progress id="try-bar" max="100" value="0" aria-label="Upload progress"></progress><span id="try-pct">0%</span></div>
-          <p class="tk-try-msg" id="try-msg" role="status" aria-live="polite"></p>
-        </div>
-        <span class="hx-or" aria-hidden="true">or</span>
-        <div class="hx-try-yt">
-          <div class="hx-yt-row">
-            <label class="hx-yt-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-              <input type="url" id="yt-link" placeholder="Paste a YouTube link" aria-label="YouTube link"></label>
-            <button type="button" class="btn cta-olive" id="yt-go" data-cta="hero-link">Transcribe <span aria-hidden="true">&rarr;</span></button>
+          <div id="try-form">
+            <input type="file" id="try-file" accept="audio/*,video/*,.mp3,.wav,.m4a,.flac,.mp4,.mov,.mkv,.opus,.ogg,.oga,.aac,.amr,.3gp,.webm" hidden>
+            <label class="hz-drop" for="try-file" id="try-drop" tabindex="0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+              <strong id="try-title">Choose an audio or video file</strong>
+              <small id="try-label"><span class="hx-drop-desk">or drag it here &middot; </span>30 minutes free</small>
+            </label>
+            <div class="hz-row">
+              <label class="hz-field"><span>Spoken language</span>
+                <select id="try-lang" aria-label="Language spoken in the recording">
+                  {% for code, name in go.sources.items() %}<option value="{{ code }}"{{ ' selected' if code == go.default else '' }}>{{ name }}</option>{% endfor %}
+                </select></label>
+              <label class="hz-field" id="try-to-wrap" hidden><span id="try-to-label">Translate to</span>
+                <select id="try-to" aria-label="Language to translate into">
+                  {% for code, name in go.targets.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+                </select></label>
+            </div>
+            <button type="button" class="btn cta-olive hz-go" id="try-go" disabled data-cta="hero-try">Start free</button>
+            <div class="tk-try-progress" id="try-progress" hidden><progress id="try-bar" max="100" value="0" aria-label="Upload progress"></progress><span id="try-pct">0%</span></div>
+            <p class="hz-msg" id="try-msg" role="status" aria-live="polite"></p>
+            <p class="hz-stay" id="try-stay" role="note" hidden>Please keep this page open. If you leave, your upload is lost.
+              <button type="button" class="hz-cancel" id="try-cancel">Cancel</button></p>
+            <p class="hz-note" id="try-next">Free for 30 minutes. Never used to train AI.</p>
+            <details class="hz-yt">
+              <summary>Have a video link instead?</summary>
+              <div class="hx-yt-row">
+                <label class="hx-yt-in"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+                  <input type="url" id="yt-link" placeholder="Paste a YouTube or video link" aria-label="Video link"></label>
+                <button type="button" class="btn cta-olive" id="yt-go" data-cta="hero-link">Start free</button>
+              </div>
+              <p class="hz-msg" id="yt-msg" role="status" aria-live="polite"></p>
+              <p class="hz-note">YouTube, Vimeo, TikTok and more. No account needed.</p>
+            </details>
           </div>
-          <p class="tk-try-msg" id="yt-msg" role="status" aria-live="polite"></p>
-          <ul class="tk-chips" aria-label="Accepted formats"><li>MP4</li><li>MP3</li><li>WAV</li><li>M4A</li><li>MOV</li><li>OPUS</li><li>OGG</li><li>AAC</li></ul>
-          <p class="tk-try-fine">YouTube links need a free account. Your file is used only to make this transcript, travels encrypted and is never used to train AI. <a href="/login?mode=signup" data-cta="hero-upload">Create a free account</a>.</p>
+          <div class="hz-panel" id="try-dub" hidden>
+            <strong>Dubbing needs a free account</strong>
+            <p>Sign up in a few seconds, then add your file and pick the language.</p>
+            <a class="btn cta-olive" href="/login?mode=signup" data-cta="hero-dub">Create a free account <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="hz-panel" id="try-closed" hidden>
+            <strong>Today's free tries are used up</strong>
+            <p id="try-closed-msg">Create a free account to carry on.</p>
+            <a class="btn cta-olive" href="/login?mode=signup" data-cta="hero-closed">Create a free account <span aria-hidden="true">&rarr;</span></a>
+          </div>
         </div>
         {% set hd = hero_demo() %}
-        <div class="hx-subs">
+        <div class="hz-demo hx-subs">
           <div class="hx-vidbox">
             <video id="hx-demo" class="hx-demo" controls playsinline preload="none" poster="/static/demo/vid-video-en.jpg" src="/static/demo/vid-video-en.mp4" aria-label="Demo video: the same video in another language, with subtitles"></video>
             <span class="hx-gen">Generate subtitles</span>
@@ -259,79 +283,22 @@
             <li class="more">+ 70+ more languages &middot; <a href="/try?use=video">See the full demo</a></li>
           </ul>
         </div>
-        <script>
-          (function () {
-            var v = document.getElementById("hx-demo"); if (!v) return;
-            var buttons = document.querySelectorAll(".hx-subs-list button");
-            buttons.forEach(function (b) {
-              b.addEventListener("click", function () {
-                buttons.forEach(function (x) { x.classList.toggle("is-on", x === b); });
-                var code = b.dataset.v;
-                v.poster = "/static/demo/vid-video-" + code + ".jpg"; v.src = "/static/demo/vid-video-" + code + ".mp4"; v.load();
-                var p = v.play(); if (p && p.catch) p.catch(function () {});
-              });
-            });
-          })();
-        </script>
       </div>
       <script>
         (function () {
-          var file = document.getElementById("try-file"), go = document.getElementById("try-go"), label = document.getElementById("try-label"), msg = document.getElementById("try-msg"),
-              bar = document.getElementById("try-bar"), pct = document.getElementById("try-pct"), prog = document.getElementById("try-progress"), lang = document.getElementById("try-lang"),
-              drop = document.getElementById("try-drop");
-          if (!file) return;
-          ["dragover", "dragenter"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
-          ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function () { drop.classList.remove("is-over"); }); });
-          drop.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) { file.files = e.dataTransfer.files; file.dispatchEvent(new Event("change")); } });
-          drop.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); file.click(); } });
-          file.addEventListener("change", function () {
-            var f = file.files[0]; msg.textContent = "";
-            if (!f) { go.disabled = true; return; }
-            if (f.size > 100 * 1024 * 1024) { msg.textContent = "That file is over 100 MB. Create a free account to upload larger files."; go.disabled = true; return; }
-            label.textContent = f.name; go.disabled = false;
-            if (window.kauliTrack) kauliTrack("upload_start", { source: "file", where: "home" });
-            go.focus();
-          });
-          go.addEventListener("click", function () {
-            var f = file.files[0]; if (!f) return;
-            var fd = new FormData(); fd.append("audio", f); fd.append("source_lang", lang.value);
-            var xhr = new XMLHttpRequest(); xhr.open("POST", "/try/start");
-            go.disabled = true; prog.hidden = false; msg.textContent = "Uploading...";
-            xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; if (p >= 100) busy(); } };
-            xhr.upload.onload = busy;         // sent: the spinner and "Processing" until the transcript is set up
-            function busy() { prog.hidden = true; msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
-            xhr.onload = function () {
-              var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
-              if (xhr.status === 200 && d.redirect) {
-                if (window.kauliTrack) kauliTrack("upload_complete", { source: "file", where: "home", trimmed: !!d.trimmed });
-                msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; return;
-              }
-              if (window.kauliTrack) kauliTrack("upload_error", { source: "file", where: "home", status: xhr.status });
-              prog.hidden = true; go.disabled = false;
-              msg.innerHTML = ""; msg.appendChild(document.createTextNode((d.error || "Something went wrong. Please try again.") + " "));
-              if (d.signup) { var a = document.createElement("a"); a.href = d.signup; a.textContent = "Create a free account"; msg.appendChild(a); }
-              if (window.kpToast) kpToast(d.error || "Something went wrong.", "error");
-            };
-            xhr.onerror = function () { prog.hidden = true; go.disabled = false; msg.textContent = "Could not reach Kauli. Check your connection and try again.";
-              if (window.kauliTrack) kauliTrack("upload_error", { source: "file", where: "home", status: 0 }); };
-            xhr.send(fd);
+          var v = document.getElementById("hx-demo"); if (!v) return;
+          var buttons = document.querySelectorAll(".hx-subs-list button");
+          buttons.forEach(function (b) {
+            b.addEventListener("click", function () {
+              buttons.forEach(function (x) { x.classList.toggle("is-on", x === b); });
+              var code = b.dataset.v;
+              v.poster = "/static/demo/vid-video-" + code + ".jpg"; v.src = "/static/demo/vid-video-" + code + ".mp4"; v.load();
+              var p = v.play(); if (p && p.catch) p.catch(function () {});
+            });
           });
         })();
       </script>
-      <script>
-        (function () {
-          var go = document.getElementById("yt-go"), input = document.getElementById("yt-link"), msg = document.getElementById("yt-msg"); if (!go) return;
-          function start() {
-            var v = (input.value || "").trim();
-            if (!/^https?:\/\/(www\.|m\.)?(youtube\.com|youtu\.be)\//i.test(v)) { msg.textContent = "Paste a YouTube link, for example https://www.youtube.com/watch?v=..."; return; }
-            try { localStorage.setItem("kauli_pending_youtube", v); } catch (e) {}
-            if (window.kauliTrack) kauliTrack("upload_start", { source: "link", where: "home" });
-            window.location.href = "/login?mode=signup";
-          }
-          go.addEventListener("click", start);
-          input.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); start(); } });
-        })();
-      </script>
+      <script src="/static/home_try.js?v=3" defer></script>
       <script>
         // Upload first: every "Upload a file, free" button (hero, banner, nav, pricing, the final band) brings the free upload box into view and
         // opens the file picker in the same click, so a visitor gets a result before being asked for anything. Arriving from another page at
@@ -423,9 +390,8 @@
     <div class="m-inner">
       <span class="m-section-eyebrow m-eyebrow-lined">Demos</span>
       <h2 class="m-h2">See Kauli in action</h2>
-      <p class="m-lede">Real recordings, with speakers, timestamps and translation.</p>
       {% if demo %}{% include "_hear_demo.html" %}{% endif %}
-      <p class="hd-more"><a href="/try">Open the full demo</a></p>
+      <p class="hd-more"><a href="/try">Open the full demo <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
 
