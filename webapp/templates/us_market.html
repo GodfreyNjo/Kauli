@@ -15,48 +15,93 @@
 {% endblock %}{% block content %}
 {% include "_nav.html" %}
 
-<section class="loc-hero">
-  <span class="m-section-eyebrow m-eyebrow-lined">United States</span>
-  <h1>{{ title }}</h1>
-  <p class="loc-lede">{{ lede }}</p>
-  <div class="loc-actions">
-    <a class="btn cta-olive" href="/login?mode=signup" data-cta="us-hub">Try it free</a>
-    <a class="btn secondary" href="/try">Hear a demo</a>
+<section class="us-hero">
+  <svg class="us-art" viewBox="0 0 360 250" fill="none" aria-hidden="true">
+    <rect x="22" y="14" width="236" height="68" rx="12" fill="#fff" stroke="#dbe4f3"/>
+    <rect x="40" y="38" width="22" height="20" rx="4" fill="#e4ebf8"/><path d="M47 42v12" stroke="#5a6b85" stroke-width="3" stroke-linecap="round"/>
+    <g stroke="#3b4a6b" stroke-width="3" stroke-linecap="round"><path d="M84 40v16M94 34v28M104 28v40M114 36v24M124 30v36M134 38v20M144 42v12M154 34v28M164 40v16M174 46v8"/></g>
+    <path d="M186 48h4M196 48h4M206 48h4M216 48h4" stroke="#b8c4d9" stroke-width="3" stroke-linecap="round"/>
+    <rect x="40" y="96" width="250" height="60" rx="12" fill="#fff" stroke="#dbe4f3" style="filter: drop-shadow(0 8px 14px rgba(59,91,219,0.12))"/>
+    <rect x="58" y="112" width="42" height="28" rx="6" fill="#3b5bdb"/><text x="79" y="132" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Inter, sans-serif">CC</text>
+    <path d="M118 126h20M146 126h120" stroke="#9aa8c4" stroke-width="3" stroke-linecap="round"/><path d="M130 120v12" stroke="#3b4a6b" stroke-width="3" stroke-linecap="round"/>
+    <rect x="22" y="170" width="236" height="56" rx="12" fill="#fff" stroke="#dbe4f3"/>
+    <path d="M44 188v22l18-11zM66 192v14l11-7z" fill="#9aa8c4"/><path d="M96 194h110M96 206h74" stroke="#d3dcec" stroke-width="3" stroke-linecap="round"/>
+    <path d="M266 34c34 0 44 18 28 40M300 96h-48m10-10-10 10 10 10" stroke="#7d93e8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </svg>
+  <div class="us-hero-text">
+    <h1>Transcription, Captions and Translation<span class="sr-only"> in the United States</span></h1>
+    <p class="us-lede">{{ lede }}</p>
+    <div class="us-actions">
+      <a class="btn cta-olive" href="/#try-card" data-cta="us-hub">Upload free</a>
+      <a class="btn secondary" href="/try">Hear a demo</a>
+    </div>
   </div>
 </section>
 
-<section class="m-section loc-body">
-  <div class="m-inner">
-    <h2 class="m-h2 loc-h2">What customers in the US use Kauli for</h2>
-    <div class="loc-grid">
-      {% for name, text, href in uses %}
-      <a class="loc-card" href="{{ href }}"><strong>{{ name }}</strong><span>{{ text }}</span></a>
+<div class="us-wrap">
+  <div class="us-main">
+    <h2 class="us-h2">Built for many kinds of work</h2>
+    <div class="us-cards">
+      {% for icon, name, text, href in work %}
+      <a class="us-card" href="{{ href }}">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icon|safe }}</svg>
+        <strong>{{ name }}</strong><span>{{ text }}</span>
+      </a>
       {% endfor %}
     </div>
+    <p class="us-also">Also: {% for name, href in also %}<a href="{{ href }}">{{ name }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
 
-    <h2 class="m-h2 loc-h2">Prices in US dollars</h2>
-    <p class="loc-who">Starting at $0: your first minutes are free, then it is priced per audio-minute and shown before you order, in US dollars, with no subscription required. See <a href="/#pricing">pricing</a> and <a href="/human-review">human review</a>.</p>
+    <section class="us-block" aria-labelledby="us-lang">
+      <h2 class="us-h2" id="us-lang">Many languages. One simple workflow.</h2>
+      <div class="us-lang-row">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></svg>
+        <p>From Spanish to English, English to Spanish, and more.</p>
+        <ul class="us-chips">
+          {% for name, href in chips %}<li><a href="{{ href }}">{{ name }}</a></li>{% endfor %}
+          <li class="us-more"><details><summary>and more <span aria-hidden="true">&middot;&middot;&middot;</span></summary>
+            <p class="us-more-list">{% for l in languages %}<a href="{{ l.url }}">{{ l.label }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
+            <p class="us-more-list">Also <a href="/human-review/swahili">Swahili</a>, <a href="/human-review/kikuyu">Kikuyu</a> and <a href="/human-review/english">English</a> with a person checking the work, and <a href="/regions">languages by region</a>.</p>
+          </details></li>
+        </ul>
+      </div>
+    </section>
 
-    <h2 class="m-h2 loc-h2">Languages spoken in the US</h2>
-    <p class="loc-who">Spanish is spoken across the country, and many families, churches and creators here speak languages from every other part of the world. Choose the language your recording is in:</p>
-    <p class="loc-links">{% for l in languages %}<a href="{{ l.url }}">{{ l.label }}</a>{{ " · " if not loop.last }}{% endfor %}</p>
-    <p class="loc-links">Also <a href="/human-review/swahili">Swahili</a>, <a href="/human-review/kikuyu">Kikuyu</a> and <a href="/human-review/english">English</a> with a person checking the work, and <a href="/regions">languages by region</a>.</p>
+    <section class="us-block us-pay" aria-labelledby="us-pay">
+      <svg class="us-pay-ic" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>
+      <div class="us-pay-text">
+        <h2 class="us-h2" id="us-pay">Pay in USD. Start for free.</h2>
+        <p>Pay-per-minute pricing in US dollars. Your first minutes are free. No subscription required.</p>
+        <p class="us-links"><a href="/pricing">See pricing</a> <a href="/human-review">Add a human review</a></p>
+      </div>
+      <div class="us-price" aria-hidden="true">
+        <span class="us-price-top"><svg viewBox="0 0 24 24" width="30" height="22" fill="none"><rect x="2" y="4" width="20" height="14" rx="3" fill="#1b2b45"/><path d="M2 9h20" stroke="#fff" stroke-width="2"/></svg><em>USD</em></span>
+        <b>$0</b><small>Free trial</small>
+      </div>
+    </section>
 
-    <h2 class="m-h2 loc-h2">Our office in Dallas</h2>
-    <address class="loc-address">
-      <span class="loc-pin" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>
-      <span><strong>Kauli Dallas</strong>{{ office.address_line }}<br><a href="mailto:{{ email }}">{{ email }}</a></span>
-    </address>
-    <p class="loc-links">More on the <a href="/locations/dallas">Dallas office</a>.</p>
+    <section class="us-contact">
+      <div class="us-contact-info">
+        <h2 class="us-h2 us-h2-bar">Contact Kauli</h2>
+        <p><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg><a href="mailto:{{ email }}">{{ email }}</a></p>
+        <address><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><a href="/locations/dallas">{{ office.address_line }}</a></address>
+      </div>
+      <div class="us-contact-go">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 17v-3M13 17v-5M16 17v-2"/></svg>
+        <div><h2 class="us-h2">Let's get to work</h2><p>Upload a file to get started.</p>
+          <a class="btn cta-olive" href="/#try-card" data-cta="us-contact">Upload free</a></div>
+      </div>
+    </section>
+  </div>
 
-    <h2 class="m-h2 loc-h2">Questions</h2>
-    <div class="loc-faq">
+  <aside class="us-aside" aria-labelledby="us-q">
+    <h2 class="us-h2" id="us-q">Questions</h2>
+    <div class="us-faq">
       {% for q, a in faq %}
       <details><summary>{{ q }}</summary><p>{{ a }}</p></details>
       {% endfor %}
     </div>
-  </div>
-</section>
+  </aside>
+</div>
 
 {% include "_footer.html" %}
 {% endblock %}

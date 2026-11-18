@@ -10081,3 +10081,55 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
   .auth-shell--welcome .auth-actions .auth-submit { width: 100%; }
   .auth-shell--welcome .auth-link-text b { font-size: 0.92rem; }
 }
+
+/* ---- The USA page: a hero with a picture, the kinds of work beside the questions, then languages, pricing and contact ---- */
+.us-hero { max-width: 1180px; margin: 0 auto; padding: 36px 24px 20px; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 24px; align-items: center; }
+.us-art { width: 100%; max-width: 380px; height: auto; justify-self: center; }
+.us-hero h1 { margin: 0 0 12px; font-size: clamp(1.9rem, 1.3rem + 2.2vw, 2.9rem); line-height: 1.1; letter-spacing: -0.02em; color: #1b2b45; text-align: left; }
+.us-lede { margin: 0 0 20px; max-width: 640px; font-size: 1.08rem; line-height: 1.6; color: #33445f; }
+.us-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.us-wrap { max-width: 1180px; margin: 0 auto; padding: 8px 24px 48px; display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.us-h2 { margin: 0 0 14px; font-size: 1.35rem; line-height: 1.25; color: #1b2b45; text-align: left; }
+.us-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.us-card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid #dbe4f3; border-radius: 16px; background: #fff; text-decoration: none; color: inherit; }
+.us-card:hover { border-color: #3b5bdb; box-shadow: 0 10px 24px -16px rgba(59, 91, 219, 0.5); }
+.us-card svg { color: #3b4a6b; margin-bottom: 14px; }
+.us-card strong { color: #1b2b45; font-size: 1.02rem; } .us-card span { color: #52627a; font-size: 0.9rem; line-height: 1.45; }
+.us-also { margin: 12px 0 0; font-size: 0.9rem; color: #52627a; } .us-also a { color: #0858a8; }
+.us-block { margin-top: 30px; padding-top: 24px; border-top: 1px solid #e3eaf5; }
+.us-lang-row { display: grid; grid-template-columns: auto minmax(0, 15rem) minmax(0, 1fr); gap: 16px; align-items: center; color: #3b4a6b; }
+.us-lang-row p { margin: 0; font-size: 1rem; line-height: 1.4; color: #33445f; }
+.us-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.us-chips a { display: inline-block; padding: 6px 14px; border-radius: 999px; background: #f0f3f9; color: #33445f; font-size: 0.85rem; text-decoration: none; }
+.us-chips a:hover { background: #e2e9f6; }
+.us-more summary { list-style: none; cursor: pointer; font-size: 0.9rem; color: #52627a; } .us-more summary::-webkit-details-marker { display: none; }
+.us-more[open], .us-more details[open] { flex-basis: 100%; }
+.us-more-list { margin: 10px 0 0; font-size: 0.88rem; line-height: 1.8; color: #52627a; } .us-more-list a { background: none; padding: 0; border-radius: 0; color: #0858a8; font-size: inherit; text-decoration: underline; }
+.us-pay { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.us-pay-ic { color: #3b4a6b; margin-top: 4px; }
+.us-pay p { margin: 0 0 10px; color: #52627a; line-height: 1.55; }
+.us-links { display: flex; gap: 24px; } .us-links a { color: #1b2b45; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.us-price { min-width: 160px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #e3eaf5; box-shadow: 0 10px 24px -18px rgba(11, 36, 71, 0.45); display: grid; gap: 2px; }
+.us-price-top { display: flex; align-items: center; justify-content: space-between; } .us-price-top em { font-style: normal; color: #33445f; font-weight: 500; }
+.us-price b { font-size: 1.7rem; color: #1b2b45; } .us-price small { color: #6a7a94; }
+.us-contact { margin-top: 30px; padding-top: 24px; border-top: 1px solid #e3eaf5; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+.us-h2-bar { border-left: 4px solid #3b5bdb; padding-left: 16px; font-size: 1.5rem; }
+.us-contact p, .us-contact address { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-style: normal; color: #1b2b45; }
+.us-contact a { color: #1b2b45; } .us-contact svg { color: #3b4a6b; flex: none; }
+.us-contact-go { display: flex; gap: 14px; align-items: flex-start; } .us-contact-go p { display: block; color: #52627a; margin: 0 0 12px; }
+.us-aside { padding-top: 0; }
+.us-faq details { border-bottom: 1px solid #e3eaf5; padding: 16px 4px; }
+.us-faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; color: #1b2b45; font-weight: 500; }
+.us-faq summary::-webkit-details-marker { display: none; }
+.us-faq summary::before { content: ""; width: 7px; height: 7px; flex: none; border-right: 2px solid #52627a; border-bottom: 2px solid #52627a; transform: rotate(-45deg); transition: transform 0.15s ease; }
+.us-faq details[open] summary::before { transform: rotate(45deg); }
+.us-faq p { margin: 12px 0 0 19px; color: #52627a; line-height: 1.6; font-size: 0.95rem; }
+@media (max-width: 980px) {
+  .us-hero { grid-template-columns: 1fr; } .us-art { max-width: 240px; }
+  .us-wrap { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 640px) {
+  .us-cards { grid-template-columns: 1fr; } .us-lang-row { grid-template-columns: 1fr; }
+  .us-pay { grid-template-columns: 1fr; } .us-pay-ic { display: none; } .us-contact { grid-template-columns: 1fr; }
+}
+.us-chips li a, .m-public .us-chips li a { text-decoration: none; }
