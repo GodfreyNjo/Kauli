@@ -120,7 +120,7 @@ def test_a_failed_fetch_from_another_site_is_explained_in_plain_words():
 
 def test_the_order_form_says_which_sites_work(env):
     page = env.client.get("/account").text
-    assert "Paste a video link (YouTube, Vimeo, TikTok" in page
+    assert 'placeholder="Paste a video link"' in page and "Supported platforms: YouTube, Vimeo, TikTok" in page
     for site in video_links.SITES:
         assert site in page
 

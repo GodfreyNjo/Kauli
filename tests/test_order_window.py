@@ -292,9 +292,11 @@ def test_the_options_are_rows_that_open_one_at_a_time_as_dropdowns_and_the_drop_
         assert f'<span class="ow-sec-t">{title}</span><span class="ow-sec-v" id="{sec}-v">' in page, sec
     assert page.index('id="sec-delivery"') < page.index('id="review-tier-fieldset"') < page.index('id="sec-service"')
     assert page.index('id="sec-lang"') < page.index("source-lang-select") < page.index('id="extras"')
-    assert "Transcribe Audio or Video File" in page and "Drag and drop files here" in page
+    assert 'class="up-title">Transcribe<' in page and "Drag and drop files here" in page
     assert "Browse files" in page and "or</span>" in page
-    assert "MP3, WAV, M4A, MP4, MOV, MKV, FLAC, OGG, OPUS, WEBM, AAC, WMA, AVI" in page
+    chips = page.split('aria-label="Accepted formats">')[1].split("</ul>")[0]
+    for kind in "MP3 WAV M4A MP4 MOV MKV FLAC OGG OPUS WEBM AAC WMA AVI".split():
+        assert f"<li>{kind}</li>" in chips, kind
     assert "/static/order_sections.js" in page
     script = (STATIC / "order_sections.js").read_text(encoding="utf-8")
     assert "other.open = false" in script and "sec-delivery-v" in script and "\u2192" in script
