@@ -10525,3 +10525,42 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .pay-btn, .pay-sticky .pay-btn { background: linear-gradient(100deg, #0a6fc2 0%, #0f8f8a 52%, #15935a 100%); box-shadow: 0 14px 26px -14px rgba(15, 143, 138, 0.75); color: #fff; }
 .pay-btn:hover, .pay-sticky .pay-btn:hover { background: linear-gradient(100deg, #085fa8 0%, #0c7d79 52%, #117f4d 100%); }
 .pay-btn:disabled { background: linear-gradient(100deg, #0a6fc2 0%, #0f8f8a 52%, #15935a 100%); }
+
+/* ---- Review and pay, compact on desktop: everything, the payment part above all, fits one screen without scrolling ---- */
+@media (min-width: 861px) {
+  .pay-wrap { padding: 4px 22px 20px; }
+  .pay-wrap .breadcrumb { font-size: 0.85rem; }
+  .pay-title { margin: 4px 0 2px; font-size: 2rem; }
+  .pay-lede { margin: 0 0 14px; font-size: 1rem; }
+  .pay-grid { gap: 20px; }
+  .pay-card { padding: 20px 24px; border-radius: 20px; }
+  .pay-card-head { margin-bottom: 8px; }
+  .pay-card-head .pay-card-title, .pay-method .pay-card-title { font-size: 1.3rem; }
+  .pay-method .pay-card-title { margin-bottom: 12px; }
+  .pay-card-head .pay-chip { padding: 5px 11px; font-size: 0.85rem; }
+  .pay-summary .pay-file { margin: 0 0 6px; font-size: 1.3rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; word-break: break-all; }
+  .pay-details { margin: 0 0 8px; font-size: 0.92rem; }
+  .pay-facts div { padding: 10px 0; font-size: 1rem; }
+  .pay-edit { margin: 0 0 4px; padding-bottom: 10px; } .pay-edit a { font-size: 0.95rem; }
+  .pay-summary .pay-total { gap: 12px; padding: 12px 0 6px; }
+  .pay-total-ico svg { width: 28px; height: 28px; }
+  .pay-total-text strong { font-size: 1.05rem; } .pay-total-text small { font-size: 0.85rem; }
+  .pay-summary .pay-total b { font-size: 1.9rem; }
+  .pay-summary .pay-math.pay-fold { margin: 0 0 8px; padding: 8px 0 2px; }
+  .pay-summary .pay-math-title { font-size: 0.95rem; }
+  .pay-summary .pay-math[open] > summary::before { content: none; }
+  .pay-summary .pay-starts { gap: 10px; margin: 4px 0 0; padding: 12px 14px; font-size: 0.92rem; line-height: 1.45; }
+  .pay-starts svg { width: 20px; height: 20px; }
+  .pay-option-body { gap: 10px; padding: 14px 56px 14px 18px; border-radius: 14px; }
+  .pay-option-body strong { font-size: 1.05rem; }
+  .pm-chip { min-width: 38px; height: 32px; }
+  .pay-radio { right: 18px; width: 22px; height: 22px; margin-top: -11px; }
+  .pay-brand { margin: 12px 4px 0; gap: 16px; font-size: 0.95rem; } .pay-brand b { font-size: 1.1rem; }
+  .pay-btn { min-height: 54px; margin-top: 14px; font-size: 1.05rem; }
+  .pay-redirect { margin: 10px 0 0; font-size: 0.9rem; }
+}
+@media (min-width: 861px) {
+  .pay-wrap { padding-top: 0; } .pay-title { margin: 0 0 0; font-size: 1.8rem; } .pay-lede { margin: 0 0 10px; font-size: 0.95rem; }
+  .pay-summary .pay-starts { padding: 9px 12px; font-size: 0.88rem; line-height: 1.4; }
+  .pay-facts div { padding: 8px 0; } .pay-summary .pay-math.pay-fold { margin: 0 0 4px; padding: 6px 0 0; }
+}
