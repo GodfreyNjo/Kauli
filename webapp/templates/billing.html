@@ -2,6 +2,7 @@
 {% from "_pager.html" import pager %}
 {% block title %}Billing and plans{% endblock %}
 {% block content %}
+<noscript><style>.bl2-plans.is-collapsed { display: block; }</style></noscript>
 {% include "_nudges.html" %}
 {% from "_ds.html" import ico with context %}
 {% macro plan_action(key, p) %}
@@ -130,20 +131,19 @@
   </section>
 
 <div class="card bl2-rates" id="usage-rates">
-  <h2>Usage rates (charged per order, beyond your free minutes)</h2>
+  <h2>Usage rates</h2>
+  <p class="muted bl2-rates-sub">Charged per order, over your included minutes, per audio minute.</p>
   <table class="usage-rates-table">
     <thead><tr><th>Service</th>{% for tkey, tier in review_tiers.items() %}<th>{{ tier['name'] }}</th>{% endfor %}</tr></thead>
     <tbody>
       {% for key, sl in service_levels.items() %}
       <tr><td>{{ sl['name'] }}</td>
-        {% for tkey in review_tiers %}<td>${{ price_card[key][tkey]|rate }}/audio-minute</td>{% endfor %}
+        {% for tkey in review_tiers %}<td>${{ price_card[key][tkey]|rate }}</td>{% endfor %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
-  <p class="muted" style="margin-top:10px;">A rush
-     order (see the order form) adds a {{ (rush_surcharge_pct * 100)|round|int }}% priority surcharge on top,
-     in exchange for real, manual queue priority - not a faster pipeline.</p>
+  <p class="muted bl2-rush">Rush orders add a {{ (rush_surcharge_pct * 100)|round|int }}% priority surcharge.</p>
 </div>
 
   <section class="ds-card" id="have-a-code">
@@ -157,7 +157,7 @@
 </div>
 <div class="bl2-col">
 
-  <section class="ds-card bl2-plans" aria-labelledby="pl-h">
+  <section class="ds-card bl2-plans{% if not (choose_plan or not plan_is_chosen) %} is-collapsed{% endif %}" id="plans-panel" aria-labelledby="pl-h">
     <div class="ds-card-head"><div><h2 id="pl-h">Plans</h2><p class="muted">Four plans for different needs.</p></div><a href="#change-plan" class="bl2-all-link" data-open-plans>All plans</a></div>
     <div class="bl2-mini">
     <article class="bl2-mp{% if current_plan == 'free' and plan_is_chosen %} is-current{% endif %}">
@@ -324,10 +324,15 @@
 
 <script>
   (function () {
-    var all = document.getElementById("change-plan");
+    var all = document.getElementById("change-plan"), panel = document.getElementById("plans-panel");
     if (!all) return;
-    function show() { all.open = true; }
-    [].forEach.call(document.querySelectorAll("[data-open-plans]"), function (a) { a.addEventListener("click", show); });
+    function show() {
+      all.open = true;
+      if (panel) { panel.classList.remove("is-collapsed"); panel.scrollIntoView({ block: "start" }); }
+    }
+    [].forEach.call(document.querySelectorAll("[data-open-plans]"), function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); show(); });
+    });
     if (location.hash === "#change-plan") show();
     window.addEventListener("hashchange", function () { if (location.hash === "#change-plan") show(); });
   })();

@@ -104,3 +104,12 @@ def test_the_pricing_page_buttons_use_these_links_and_show_every_price(env):
         spec = billing.PLANS[plan]
         assert f"${spec['price_usd']}" in page and "pz-plan-year" not in page, plan   # monthly here
     assert "Pay only<br>for what you use." in page and "1. Choose a service" in page and "3. See your price" in page
+
+
+def test_the_billing_tab_keeps_the_plans_out_of_the_way_until_they_are_asked_for(env):
+    env.db.set_plan_chosen("u1")
+    page = env.client.get("/account/billing").text
+    assert "bl2-plans is-collapsed" in page and "data-open-plans" in page          # opened by "Manage plan"
+    assert "Billing details" in page and "Usage rates" in page and "No payments yet" in page
+    asked = env.client.get("/account/billing?choose_plan=1").text
+    assert "bl2-plans is-collapsed" not in asked                                   # a plan was asked for: shown

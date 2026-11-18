@@ -10009,3 +10009,10 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
   .pz-hero { grid-template-columns: 1fr; } .pz-art { display: none; }
   .pz-controls { grid-template-columns: 1fr; } .pz-controls .pz-ask { padding-right: 0; border-right: 0; }
 }
+
+/* ---- Billing, clean and simple: plan, usage and rates on the left; payment details and history on the right. The plans open only when asked for. ---- */
+.bl2-plans.is-collapsed { display: none; }
+.bl2-rates h2 { margin: 0 0 4px; }
+.bl2-rates-sub { margin: 0 0 12px; font-size: 0.86rem; }
+.bl2-rush { margin: 12px 0 0; font-size: 0.86rem; }
+.usage-rates-table td, .usage-rates-table th { padding: 10px 8px; }
