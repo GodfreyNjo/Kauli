@@ -214,7 +214,7 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
             # retry (never the original attempt) tells kauli.pipeline.run
             # to reuse whatever real work is already in that manifest,
             # per segment - see that function's own docstring.
-            resume=resume,
+            resume=resume, skip_tts=order["service_level"] != "dub",                 # only a dub needs a voice
             on_stage=lambda key: db.set_processing_stage(order_id, key),
             fix_text=account_hub.vocabulary_fixer(order["client_id"]),
         )
