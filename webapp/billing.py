@@ -691,7 +691,7 @@ def _reward_minutes(subscription) -> float:
         return 0.0
 
 
-def free_minutes_remaining(subscription) -> float:
+def free_minutes_remaining(subscription, plan: str | None = None) -> float:
     """Instant AI transcription minutes left this month: the allowance of the plan in force (5 on the free plan,
     150 on Pro, 400 on Premium), plus any bonus_minutes an account manager has granted for onboarding (see
     db.grant_bonus_minutes), minus what has been used. Same counter and the same monthly reset for every plan, and
@@ -700,7 +700,7 @@ def free_minutes_remaining(subscription) -> float:
         return FREE_MINUTES_PER_MONTH
     used = subscription["minutes_used_this_period"] or 0.0
     bonus = (subscription["bonus_minutes"] or 0.0) + _reward_minutes(subscription)
-    return max(0.0, plan_included_minutes(_plan_in_force(subscription)) + bonus - used)
+    return max(0.0, plan_included_minutes(plan or _plan_in_force(subscription)) + bonus - used)
 
 
 # ------------------------------------------------------------- currency ----

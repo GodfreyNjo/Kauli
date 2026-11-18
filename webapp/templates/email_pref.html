@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ title }} - Kauli</title>
+<style>
+  body { margin: 0; background: #f3f6fa; font-family: -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif; color: #1b2b45; }
+  .wrap { max-width: 520px; margin: 48px auto; padding: 0 16px; }
+  .top { background: #082848; border-radius: 14px; padding: 18px; text-align: center; }
+  .card { margin-top: 14px; background: #fff; border: 1px solid #e1e7ef; border-radius: 14px; padding: 30px 28px; text-align: center; line-height: 1.6; }
+  h1 { margin: 0 0 10px; font-size: 1.6rem; }
+  p { margin: 0 0 16px; }
+  a { color: #0858a8; }
+  button { padding: 12px 22px; border: 0; border-radius: 10px; background: #0878c8; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+  .small { font-size: 0.88rem; color: #5b6576; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/"><img src="/static/kauli-logo-nav-light.png" width="150" height="40" alt="Kauli" style="border:0;"></a></div>
+  <div class="card">
+    {% if mode == "done" %}
+      <h1>You&rsquo;re unsubscribed</h1>
+      <p>You won&rsquo;t get Kauli newsletters, tips or reminders any more. Order updates, receipts and security notices still reach you, because they are how your account works.</p>
+      <form method="post" action="/resubscribe/{{ user_id }}"><input type="hidden" name="t" value="{{ resub_token }}"><button type="submit">Changed your mind? Resubscribe</button></form>
+      <p style="margin-top:16px;"><a href="/settings?tab=notifications">Manage all email settings</a></p>
+    {% elif mode == "back" %}
+      <h1>Welcome back</h1>
+      <p>You&rsquo;ll get Kauli tips and updates again. Every email has an unsubscribe link, and you can change this any time in <a href="/settings?tab=notifications">Settings</a>.</p>
+    {% elif mode == "failed" %}
+      <h1>We could not do that</h1>
+      <p>Open the unsubscribe link in your email again, or turn the emails back on in <a href="/settings?tab=notifications">Settings</a>.</p>
+    {% else %}
+      <h1>We could not find that account</h1>
+      <p>The link may be old. Write to us at <a href="mailto:{{ contact }}">{{ contact }}</a> and we will take you off the list by hand.</p>
+    {% endif %}
+  </div>
+  <p class="small">Questions? Write to <a href="mailto:{{ contact }}">{{ contact }}</a></p>
+</div>
+</body>
+</html>

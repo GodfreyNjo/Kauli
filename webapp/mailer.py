@@ -59,9 +59,16 @@ def sender(purpose: str) -> str:
     return SENDERS.get(purpose, SENDERS["operations"])
 
 
+OPT_OUT_PURPOSES = ("marketing", "success")     # mail a person can opt out of: it carries a one-click unsubscribe header
+
+
 def send_as(purpose: str, *args, **kwargs):
-    """send_email from the named sender (see SENDERS)."""
+    """send_email from the named sender (see SENDERS). Mail that is not about an order or a payment also carries the
+    List-Unsubscribe headers, so Gmail and Yahoo show their own Unsubscribe button (see email_prefs)."""
     kwargs.setdefault("sender_name", sender(purpose))
+    if purpose in OPT_OUT_PURPOSES and args:
+        from . import email_prefs
+        kwargs.setdefault("headers", email_prefs.opt_out_headers(args[0], _site("")))
     return send_email(*args, **kwargs)
 
 
@@ -225,8 +232,19 @@ def _in_recipients_language(to: str, subject: str, html_body: str, text_body: st
         return subject, html_body, text_body
 
 
+def _payload(to, subject, html_body, text_body, tags, sender_name, headers) -> dict:
+    """What Brevo is sent. headers carries List-Unsubscribe and List-Unsubscribe-Post where the mail can be opted out of."""
+    payload = {"sender": {"name": sender_name, "email": os.environ["BREVO_FROM_EMAIL"]}, "to": [{"email": to}],
+               "subject": subject, "htmlContent": html_body}
+    for key, value in (("textContent", text_body), ("tags", tags), ("headers", headers)):
+        if value:
+            payload[key] = value
+    return payload
+
+
 def send_email(to: str, subject: str, html_body: str, text_body: str | None = None,
-                tags: list[str] | None = None, sender_name: str = "Kauli Operations") -> tuple[bool, str]:
+                tags: list[str] | None = None, sender_name: str = "Kauli Operations",
+                headers: dict | None = None) -> tuple[bool, str]:
     """Returns (ok, detail) - detail is Brevo's messageId on success, or a
     human-readable reason on failure. Never raises: a flaky or misconfigured
     provider should degrade to the manual "queued, staff forwards it"
@@ -249,16 +267,7 @@ def send_email(to: str, subject: str, html_body: str, text_body: str | None = No
     if not email_configured():
         return False, "email not configured (BREVO_API_KEY / BREVO_FROM_EMAIL not set)"
     subject, html_body, text_body = _in_recipients_language(to, subject, html_body, text_body)
-    payload = {
-        "sender": {"name": sender_name, "email": os.environ["BREVO_FROM_EMAIL"]},
-        "to": [{"email": to}],
-        "subject": subject,
-        "htmlContent": html_body,
-    }
-    if text_body:
-        payload["textContent"] = text_body
-    if tags:
-        payload["tags"] = tags
+    payload = _payload(to, subject, html_body, text_body, tags, sender_name, headers)
     try:
         resp = httpx.post(
             BREVO_API_URL, json=payload, timeout=10.0,

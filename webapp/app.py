@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -7215,7 +7215,7 @@ def billing_page(request: Request, upgrade_for: str | None = None, notice: str |
         "free_minutes_base": billing.FREE_MINUTES_PER_MONTH,
         "bonus_minutes": bonus_minutes,
         "free_minutes_total": billing.FREE_MINUTES_PER_MONTH + bonus_minutes,
-        "free_minutes_remaining": billing.free_minutes_remaining(subscription),
+        "free_minutes_remaining": billing.free_minutes_remaining(subscription, plan),   # the plan this page shows, test accounts included
         "wallet_credits": db.wallet_credits_remaining(user["client_scope_id"]),
         "rush_surcharge_pct": billing.RUSH_SURCHARGE_PCT,
         "credit_packages": billing.CREDIT_PACKAGES,
@@ -10057,23 +10057,6 @@ def staff_newsletter_send(request: Request, subject: str = Form(...), blog_post_
         f"/staff/newsletter?notice=Sent+to+{sent_count}+of+{len(recipients)}+opted-in+clients.", status_code=303)
 
 
-@app.get("/unsubscribe/{user_id}", response_class=HTMLResponse)
-def unsubscribe(request: Request, user_id: str):
-    """No login needed - the same real-world pattern every newsletter
-    unsubscribe link uses. Only ever touches marketing_consent - never
-    closes the account or stops a real transactional email (order
-    status, receipts), which aren't marketing and don't need this."""
-    user = db.get_user(user_id)
-    if not user:
-        return HTMLResponse("Account not found.", status_code=404)
-    db.set_marketing_consent(user_id, False, request.client.host if request.client else None)
-    return HTMLResponse(
-        "<div style=\"font-family:sans-serif; max-width:480px; margin:80px auto; text-align:center;\">"
-        "<h1>You're unsubscribed</h1><p>You won't get Kauli newsletters anymore - "
-        "order updates and receipts are unaffected.</p></div>"
-    )
-
-
 @app.get("/staff/blog", response_class=HTMLResponse)
 def staff_blog_list(request: Request, error: str | None = None, notice: str | None = None):
     user = current_user(request)
@@ -12250,6 +12233,7 @@ order_instructions.register(sys.modules[__name__])    # change the instructions 
 guest_try.register(sys.modules[__name__])             # the free try-it box on the home page: /try/start, /try/availability
 start_intents.register(sys.modules[__name__])         # /start/human and /start/plan/...: the choice is made before sign-up
 workspace.register(sys.modules[__name__])             # the Workspace tab: team, shared files and notes, activity
+email_prefs.register(sys.modules[__name__])           # unsubscribe, one-click and resubscribe
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

@@ -211,3 +211,14 @@ def test_billing_is_a_dashboard_with_the_plans_folded_away_until_asked_for(env):
     assert '<details class="bl2-all" id="change-plan" open>' in unplanned     # a plan was asked for: open
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     assert ".bl3-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr);" in css
+
+
+def test_minutes_left_follow_the_plan_the_page_shows_and_the_bar_shows_what_is_left(env):
+    from webapp import billing
+    row = {"minutes_used_this_period": 40.0, "bonus_minutes": 10.0, "plan": "free", "status": "active",
+           "current_period_end": None}
+    assert billing.free_minutes_remaining(row) == 0.0                      # the free plan's own allowance is used up
+    enterprise = billing.plan_included_minutes("enterprise")
+    assert billing.free_minutes_remaining(row, "enterprise") == enterprise + 10 - 40
+    page = env.client.get("/account/billing").text
+    assert 'billing-progress-fill" style="width: 100' in page          # nothing used: full bar, like the 100% beside it

@@ -137,7 +137,11 @@ def send_offer(user, segment: str, base_url: str) -> bool:
     try:
         if mailer.email_configured():
             subject, inner, text = _email(user, segment, plan, code, link)
-            mailer.send_as("success", user["email"], subject, mailer.wrap_email_html(inner, title=subject, cta_text="Get my free month", cta_url=link, base_url=base_url), text)
+            stop = f'<a href="{base_url}/unsubscribe/{user["id"]}">Stop these emails</a>'     # an offer is a promotion
+            page = mailer.wrap_email_html(inner, title=subject, cta_text="Get my free month", cta_url=link,
+                                          footer_note=stop, base_url=base_url)
+            mailer.send_as("success", user["email"], subject, page,
+                           text + f"\n\nNo more of these emails: {base_url}/unsubscribe/{user['id']}")
     except Exception:  # noqa: BLE001 - the offer still shows in their account
         pass
     return True

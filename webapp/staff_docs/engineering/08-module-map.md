@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12266 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12250 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -40,6 +40,7 @@ docstring instead, then run the script.
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
+| `email_prefs.py` | 103 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
 | `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
 | `funnel_audit.py` | 414 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |
@@ -65,7 +66,7 @@ docstring instead, then run the script.
 | `locations.py` | 57 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
 | `locked_preview.py` | 54 | What an order that is not yet unlocked shows: the whole page, with the words after the first 30 minutes hidden |
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
-| `mailer.py` | 323 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
+| `mailer.py` | 332 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
 | `meeting_bot.py` | 174 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
@@ -119,7 +120,7 @@ docstring instead, then run the script.
 | `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
-| `winback.py` | 281 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
+| `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 301 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 147 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
