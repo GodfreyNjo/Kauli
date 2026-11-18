@@ -10564,3 +10564,8 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
   .pay-summary .pay-starts { padding: 9px 12px; font-size: 0.88rem; line-height: 1.4; }
   .pay-facts div { padding: 8px 0; } .pay-summary .pay-math.pay-fold { margin: 0 0 4px; padding: 6px 0 0; }
 }
+
+/* payment methods shown as icons: card, mobile money, Apple Pay (only on a device that has it) */
+.pm-chip { color: #1b2b45; } .pm-chip[hidden] { display: none; }
+.pm-mpesa { color: #1a9444; font-size: inherit; } .pm-airtel { color: #e11d2e; font-size: inherit; text-transform: none; }
+.pm-apple { color: #000; }

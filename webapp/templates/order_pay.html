@@ -59,7 +59,7 @@
           <input type="radio" name="provider" value="paystack" {% if not paystack_configured %}disabled{% else %}checked{% endif %}>
           <span class="pay-option-body">
             <strong>{% if show_mobile_money %}{{ t('pay_card_mobile') }}{% else %}{{ t('pay_card') }}{% endif %}</strong>
-            <small class="pay-methods">{% if paystack_configured %}<i class="pm-chip" title="Card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></i>{% if show_mobile_money %}<i class="pm-chip pm-mpesa" title="M-Pesa">M-PESA</i><i class="pm-chip" title="Mobile money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></i><i class="pm-chip pm-airtel" title="Airtel Money">airtel</i>{% endif %}{% else %}Unavailable right now{% endif %}</small>
+            <small class="pay-methods">{% if paystack_configured %}<i class="pm-chip" title="Card" role="img" aria-label="Card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></i>{% if show_mobile_money %}<i class="pm-chip pm-mpesa" title="M-Pesa" role="img" aria-label="M-Pesa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2M10 8h4M10 11h4"/></svg></i><i class="pm-chip pm-airtel" title="Airtel Money" role="img" aria-label="Airtel Money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><path d="M3 8h15a3 3 0 0 1 3 3v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 8l12-4 2 4M16 14h2"/></svg></i>{% else %}<i class="pm-chip pm-apple" id="pm-apple" hidden title="Apple Pay" role="img" aria-label="Apple Pay"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.2.9-1.3 1.2-2.5 1.3-2.6-.1 0-2.5-1-2.5-3.9zM14.2 5.6c.6-.8 1.1-1.9.9-3-1 0-2.1.6-2.8 1.4-.6.7-1.1 1.8-1 2.9 1.1.1 2.2-.5 2.9-1.3z"/></svg></i>{% endif %}{% else %}Unavailable right now{% endif %}</small>
           </span>
           <span class="pay-radio" aria-hidden="true"></span>
         </label>
@@ -110,6 +110,9 @@
     }
     [].forEach.call(form.querySelectorAll('input[name="provider"]'), function (r) { r.addEventListener('change', update); });
     update();
+    // Apple Pay is shown only where this device can use it (Safari on a phone, Mac or iPad set up for it): nowhere else.
+    var apple = document.getElementById('pm-apple');
+    try { if (apple && window.ApplePaySession && ApplePaySession.canMakePayments()) apple.hidden = false; } catch (e) {}
 
     // Opening the card checkout takes a few seconds (a call to the provider): the button shows it is working and
     // cannot be pressed twice. Pressing Pay again later is fine: the same checkout is reopened (pay_retry.settle).

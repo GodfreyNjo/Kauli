@@ -44,6 +44,12 @@ def test_mobile_money_is_only_offered_in_kenya_and_to_the_older_kenyan_accounts(
     assert "M-Pesa" not in elsewhere and "Airtel" not in elsewhere and 'value="mpesa"' not in elsewhere
     kenya = env.client.get(url, headers={"cf-ipcountry": "KE"}).text
     assert "Card, M-Pesa or Airtel Money" in kenya                      # mobile money through the card checkout
+    env.monkeypatch.setattr(env.app.billing, "paystack_configured", lambda: True)    # icons show when Paystack is on
+    kenya = env.client.get(url, headers={"cf-ipcountry": "KE"}).text
+    elsewhere = env.client.get(url, headers={"cf-ipcountry": "DE"}).text
+    assert 'id="pm-apple"' not in kenya and 'aria-label="Airtel Money"' in kenya       # icons; no Apple Pay in Kenya
+    assert 'id="pm-apple" hidden' in elsewhere and "ApplePaySession.canMakePayments" in elsewhere
+    assert "Airtel" not in elsewhere and "M-Pesa" not in elsewhere                      # Apple Pay: the device decides
     assert 'value="mpesa"' not in kenya                                  # M-Pesa direct is offered only once it works
     env.db.set_billing_market("u1", "ea")                           # an East African account outside Kenya is not Kenya
     assert "M-Pesa" not in env.client.get(url, headers={"cf-ipcountry": "UG"}).text
