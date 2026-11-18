@@ -102,11 +102,10 @@ def test_pricing_is_one_clear_choice_with_two_plans_and_a_custom_one(client):
         assert promise in section
 
 
-def test_kes_is_only_mentioned_to_visitors_in_kenya(client):
-    kenya = client.get("/pricing", headers={"cf-ipcountry": "KE"}).text
-    elsewhere = client.get("/pricing", headers={"cf-ipcountry": "DE"}).text
-    assert "pay in KES with M-Pesa" in kenya
-    assert "KES" not in elsewhere.split('id="pricing"', 1)[1].split("</section>", 1)[0] and "M-Pesa" not in elsewhere.split('id="pricing"', 1)[1].split("</section>", 1)[0]
+def test_the_pricing_page_says_nothing_about_kes_to_anyone(client):
+    for country in ("KE", "DE"):
+        section = client.get("/pricing", headers={"cf-ipcountry": country}).text.split('id="pricing"', 1)[1].split("</section>", 1)[0]
+        assert "KES" not in section and "M-Pesa" not in section, country
 
 
 # --------------------------------------------------------------- how it works

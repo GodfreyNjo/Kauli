@@ -20,7 +20,6 @@
         </svg>
       </div>
 
-      {% set in_kenya = (request.headers.get('cf-ipcountry', '') | upper) == 'KE' %}
       <div class="pz-panel" id="pz">
         <div class="pz-controls">
         <div class="pz-ask">
@@ -78,7 +77,7 @@
           </article>
         </div>
         <p class="pz-fine">All prices are in US dollars per audio-minute. Free minutes apply to Instant AI transcription only, to process and read; to download or edit a result you pay for that order.
-          {% if in_kenya %}In Kenya you can pay in KES with M-Pesa at checkout. {% endif %}Need an invoice or volume pricing? <a href="/demo">Talk to us</a>.</p>
+          Need an invoice or volume pricing? <a href="/demo">Talk to us</a>.</p>
       </div>
 
       <ul class="pz-trust" aria-label="Why it is safe to start">

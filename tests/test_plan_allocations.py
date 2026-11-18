@@ -107,8 +107,9 @@ def test_the_account_plans_page_uses_the_same_wording(env):
     assert "All benefits in Free" in page and "All benefits in Pro" in page
 
 
-def test_the_kenya_shilling_line_is_only_shown_to_visitors_in_kenya(env):
+def test_the_public_pricing_page_never_mentions_kenya_or_shillings(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/pricing", headers={"cf-ipcountry": "US"}).text
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." not in env.client.get("/pricing").text
-    assert "In Kenya you can pay in KES with M-Pesa at checkout." in env.client.get("/pricing", headers={"cf-ipcountry": "KE"}).text
+    for country in (None, "US", "DE", "KE"):
+        page = env.client.get("/pricing", headers={"cf-ipcountry": country} if country else {}).text
+        fine = page.split('class="pz-fine"')[1].split("</p>")[0]
+        assert "Kenya" not in fine and "KES" not in fine and "M-Pesa" not in fine, country
