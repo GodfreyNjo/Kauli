@@ -10519,4 +10519,4 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .pay-trust-box > summary::before { content: "+"; margin: 0; font-size: 1.2rem; }
 .pay-trust-box > summary::after { margin-left: auto; }
 .pay-redirect { font-size: 0.98rem; }
-.pay-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+@media (min-width: 861px) { .pay-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
