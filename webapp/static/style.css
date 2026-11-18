@@ -9872,3 +9872,6 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
 .oi-form .oi-set legend { font-weight: 600; margin-bottom: 6px; padding: 0; }
 .oi-form .pay-btn { justify-self: start; }
 .pay-edit a { font-weight: 600; }
+
+/* The strip under the hero keeps one line, the human-review promise, centred */
+.hx-strip { justify-content: center; }
