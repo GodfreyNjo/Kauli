@@ -10520,3 +10520,8 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .pay-trust-box > summary::after { margin-left: auto; }
 .pay-redirect { font-size: 0.98rem; }
 @media (min-width: 861px) { .pay-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* the pay button: our blue blending into green */
+.pay-btn, .pay-sticky .pay-btn { background: linear-gradient(100deg, #0a6fc2 0%, #0f8f8a 52%, #15935a 100%); box-shadow: 0 14px 26px -14px rgba(15, 143, 138, 0.75); color: #fff; }
+.pay-btn:hover, .pay-sticky .pay-btn:hover { background: linear-gradient(100deg, #085fa8 0%, #0c7d79 52%, #117f4d 100%); }
+.pay-btn:disabled { background: linear-gradient(100deg, #0a6fc2 0%, #0f8f8a 52%, #15935a 100%); }
