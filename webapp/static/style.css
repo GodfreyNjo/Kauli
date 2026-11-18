@@ -10583,3 +10583,48 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .auth-shell--welcome .auth-linkrow { gap: 14px; }
 .auth-shell--welcome .auth-link-text { gap: 4px; line-height: 1.35; }
 .auth-shell--welcome .auth-consent { margin: 22px 0 0; padding-top: 16px; line-height: 1.6; }
+
+/* ---- The progress circle (static/ring.js): spins in our blue and orange while checks run, fills green as an upload goes, ticks when full ---- */
+.kp-ring { --ring: 96px; position: relative; display: inline-block; width: var(--ring); height: var(--ring); flex: none; }
+.kr-rot { display: block; width: 100%; height: 100%; }
+.kr-svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.kr-track { fill: none; stroke: #e1e8f5; stroke-width: 8; }
+.kr-arc { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 100 100; stroke-dashoffset: 100; transition: stroke-dashoffset 0.7s linear, stroke 0.3s; stroke: url(#kr-fill-grad); }
+.kp-ring[data-mode="spin"] .kr-arc { stroke: url(#kr-spin-grad); stroke-dasharray: 26 74; stroke-dashoffset: 0; transition: none; }
+.kp-ring[data-mode="spin"] .kr-rot { animation: kr-turn 1s linear infinite; }
+.kp-ring[data-mode="done"] .kr-arc { stroke-dashoffset: 0; }
+.kp-ring--blue .kr-arc { stroke: #0878c8; } .kp-ring--blue[data-mode="spin"] .kr-arc { stroke: url(#kr-spin-grad); }
+.kr-mid { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.kr-check { width: 38%; height: 38%; fill: none; stroke: #15935a; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(0.6); transition: opacity 0.3s, transform 0.3s; }
+.kp-ring[data-mode="done"] .kr-check { opacity: 1; transform: none; }
+@keyframes kr-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .kp-ring[data-mode="spin"] .kr-rot { animation-duration: 2.4s; } .kr-arc { transition: none; } }
+.tk-try-progress .kp-ring, .wup .kp-ring { --ring: 84px; }
+.tk-try-progress { justify-content: center; }
+.wup-ringbox { display: grid; place-items: center; margin: 4px 0 14px; }
+.wup .wizard-upload-progress-bar { display: none; }
+.wup .wup-wave { display: none; }
+
+/* ---- The order page while the order is being made: a circle that fills as it goes, and a short list (Uploaded, what it is doing, Ready) ---- */
+.live2 { text-align: left; padding: 30px 34px 26px; border-radius: 26px; background: #fff; border: 1px solid #e3eaf5; box-shadow: 0 18px 40px -26px rgba(11, 36, 71, 0.35); }
+.live2 h2 { margin: 0 0 4px; font-size: 1.7rem; font-weight: 800; color: #0b1b3d; } .live2 .live-sub { margin: 0 0 22px; }
+.live2-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 28px; padding: 8px 0 14px; }
+.live2-ring { position: relative; justify-self: center; width: min(300px, 100%); aspect-ratio: 1; }
+.live2-host { position: absolute; inset: 0; } .live2-host .kp-ring { --ring: 100%; width: 100%; height: 100%; }
+.live2-host .kr-track, .live2-host .kr-arc { stroke-width: 5; }
+.live2-mid { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; color: #3b5bdb; pointer-events: none; }
+.live2-mid b { margin-top: 6px; font-size: 1.9rem; font-weight: 800; color: #0b1b3d; line-height: 1.1; } .live2-mid small { font-size: 1rem; color: #52627a; }
+.live2-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+.live2-steps li { display: flex; align-items: center; gap: 18px; padding: 20px 0; font-size: 1.35rem; font-weight: 600; color: #8591a8; position: relative; }
+.live2-steps li + li::before { content: ""; position: absolute; left: 15px; top: -22px; height: 44px; width: 2px; background: #d6deec; }
+.live2-steps li.is-done, .live2-steps li.is-current { color: #0b1b3d; } .live2-steps li.is-current { font-weight: 800; }
+.l2-dot { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #c3cfe4; background: #fff; box-sizing: border-box; position: relative; }
+.live2-steps li.is-done .l2-dot { background: #3b5bdb; border-color: #3b5bdb; }
+.live2-steps li.is-done .l2-dot::after { content: ""; position: absolute; left: 10px; top: 6px; width: 8px; height: 13px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.live2-steps li.is-current .l2-dot { border-color: #3b5bdb; box-shadow: 0 0 0 5px rgba(59, 91, 219, 0.14); }
+.live2-steps li.is-current .l2-dot::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #3b5bdb; animation: l2-pulse 1.4s ease-in-out infinite; }
+@keyframes l2-pulse { 50% { transform: scale(0.55); opacity: 0.6; } }
+.live2 .live-note { margin: 10px 0 0; padding-top: 16px; border-top: 1px solid #eef2fa; }
+@media (max-width: 760px) { .live2 { padding: 22px 18px; } .live2-body { grid-template-columns: minmax(0, 1fr); gap: 8px; } .live2-ring { width: min(230px, 80%); } .live2-steps li { font-size: 1.15rem; padding: 14px 0; } }
+@media (prefers-reduced-motion: reduce) { .live2-steps li.is-current .l2-dot::after { animation: none; } }
+.wup .kp-ring { --ring: 112px; }

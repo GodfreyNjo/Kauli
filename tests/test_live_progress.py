@@ -54,7 +54,8 @@ def test_the_progress_endpoint_is_private_to_the_client_who_owns_the_order(env, 
 def test_the_order_page_shows_the_live_panel_while_running_and_not_after(env, wav_bytes):
     order = _running(env, wav_bytes, "transcribe")
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert 'id="live-progress"' in page and "Turning speech into text" in page and "you can close this page" in page.lower()
+    assert 'id="live-progress"' in page and "you can close this page" in page.lower()
+    assert 'id="live-ring-host"' in page and ">Uploaded<" in page and ">Ready<" in page and "Transcribing" in page
     assert "updates itself automatically" not in page
     env.db.update_order_status(order["id"], "ready_for_delivery")
     assert 'id="live-progress"' not in env.client.get(f"/account/orders/{order['id']}").text
@@ -95,3 +96,37 @@ def test_the_progress_panel_styles_cannot_leak_onto_other_elements_called_live()
     css = (Path(__file__).parent.parent / "webapp/static/style.css").read_text(encoding="utf-8")
     assert not re.search(r"^\.live[\s,{.:]", css, re.M), "unscoped .live rule"      # unscoped
     assert re.search(r"^section\.live\s*\{", css, re.M)
+
+
+def _progress(env, order_id, stage, level):
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET status = 'processing', processing_stage = ?, service_level = ? WHERE id = ?",
+                 (stage, level, order_id))
+    conn.commit()
+    conn.close()
+    return env.client.get(f"/account/orders/{order_id}/progress").json()
+
+
+def test_the_panel_names_what_the_order_is_doing_and_never_a_step_it_does_not_have(env, wav_bytes):
+    order = env.order_from(env.place(wav_bytes))
+    said = {(stage, level): _progress(env, order["id"], stage, level)["activity"] for stage, level in (
+        ("prepare", "transcribe"), ("transcribe", "transcribe"), ("translate", "translate"), ("voice", "dub"),
+        ("mix", "dub"), ("voice", "transcribe"), ("finalize", "transcribe"))}
+    assert said[("prepare", "transcribe")] == "Preparing your file"
+    assert said[("transcribe", "transcribe")] == "Transcribing"
+    assert said[("translate", "translate")] == "Translating"
+    assert said[("voice", "dub")] == "Dubbing" and said[("mix", "dub")] == "Dubbing"
+    assert said[("voice", "transcribe")] == "Finishing up"                     # a transcript never says Dubbing
+    assert said[("finalize", "transcribe")] == "Finishing up"
+    state = _progress(env, order["id"], "transcribe", "transcribe")
+    assert state["word"] == "Processing" and state["uploaded"] == "Uploaded" and state["ready"] == "Ready"
+    assert 0 < state["pct"] < 100
+
+
+def test_the_circle_script_is_on_every_page_and_the_old_bars_are_gone(env):
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
+    home = env.client.get("/").text
+    assert "/static/ring.js" in home and 'id="try-ring"' in home and 'id="try-bar"' not in home
+    ring = (Path(__file__).parent.parent / "webapp" / "static" / "ring.js").read_text(encoding="utf-8")
+    for word in ("spin()", "fill: function", "done: function", "kp-ring--blue", "bindUploadWindow"):
+        assert word in ring, word

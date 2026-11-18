@@ -10,7 +10,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var file = $("try-file"); if (!file) return;
   var go = $("try-go"), msg = $("try-msg"), label = $("try-label"), title = $("try-title"), drop = $("try-drop"),
-      bar = $("try-bar"), pct = $("try-pct"), prog = $("try-progress"), lang = $("try-lang"), to = $("try-to"),
+      ringBox = $("try-ring"), prog = $("try-progress"), lang = $("try-lang"), to = $("try-to"),
       toWrap = $("try-to-wrap"), toLabel = $("try-to-label"), form = $("try-form"), dub = $("try-dub"),
       closed = $("try-closed"), stop = $("try-cancel"), stay = $("try-stay"), tabs = document.querySelectorAll(".hz-tabs button"),
       yt = $("yt-go"), ytInput = $("yt-link"), ytMsg = $("yt-msg");
@@ -127,9 +127,11 @@
   });
 
   // ----------------------------------------------------------------------------------------------------- sending
+  var ring = null;
+  function R() { return ring || (ring = window.kpRing.mount(ringBox)); }
   function busy(on, text) {
-    working = on; stay.hidden = !on; prog.hidden = true;
-    if (on) { el(msg, ""); msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> ' + text; }
+    working = on; stay.hidden = !on; prog.hidden = !on;
+    if (on) { R().spin(); el(msg, ""); msg.innerHTML = text; }         // the checks run: the circle turns in our colours
     refresh();
   }
   // While a try is running, leaving the page loses it: the browser asks first.
@@ -155,8 +157,8 @@
     xhr = new XMLHttpRequest(); xhr.open("POST", url); xhr.setRequestHeader("X-Try-Token", token);
     busy(true, uploading ? "Uploading..." : "Fetching your video...");
     if (uploading) {
-      xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; prog.hidden = p >= 100; if (p >= 100) msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; } };
-      xhr.upload.onloadstart = function () { prog.hidden = false; bar.value = 0; pct.textContent = "0%"; };
+      xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); R().fill(p); if (p >= 100) msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; } };
+      xhr.upload.onloadstart = function () { prog.hidden = false; R().fill(0); };      // the checks passed: the circle fills with green as it goes up
     }
     xhr.onload = function () {
       var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}

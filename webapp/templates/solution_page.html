@@ -163,7 +163,7 @@
               <button type="button" class="btn cta-olive sp-go" id="sp-go" data-cta="solution-try">{% if layout == 'stack' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['sparkle']|safe }}</svg>{% else %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{% endif %}{{ page.hero_cta or 'Transcribe Now' }} &rarr;</button>
             </div>
             {% endif %}
-            <div class="tk-try-progress" id="sp-progress" hidden><progress id="sp-bar" max="100" value="0" aria-label="Upload progress"></progress><span id="sp-pct">0%</span></div>
+            <div class="tk-try-progress" id="sp-progress" hidden><div id="sp-ring" aria-label="Upload progress"></div></div>
             <p class="tk-try-msg sp-msg" id="sp-msg" role="status" aria-live="polite"></p>
           </div>
         </div>
@@ -202,7 +202,7 @@
     <script>
       (function () {
         var file = document.getElementById("sp-file"), go = document.getElementById("sp-go"), label = document.getElementById("sp-label"), msg = document.getElementById("sp-msg"),
-            bar = document.getElementById("sp-bar"), pct = document.getElementById("sp-pct"), prog = document.getElementById("sp-progress"), lang = document.getElementById("sp-lang"),
+            ringBox = document.getElementById("sp-ring"), prog = document.getElementById("sp-progress"), lang = document.getElementById("sp-lang"),
             drop = document.getElementById("sp-dropzone");
         if (!file) return;
         ["dragover", "dragenter"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("is-over"); }); });
@@ -221,9 +221,10 @@
           var fd = new FormData(); fd.append("audio", f); fd.append("source_lang", lang.value);
           var xhr = new XMLHttpRequest(); xhr.open("POST", "/try/start");
           go.disabled = true; prog.hidden = false; msg.textContent = "Uploading...";
-          xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); bar.value = p; pct.textContent = p + "%"; if (p >= 100) busy(); } };
+          var ring = window.kpRing.mount(ringBox); xhr.upload.onloadstart = function () { ring.fill(0); };      // green fills as it goes up
+          xhr.upload.onprogress = function (e) { if (e.lengthComputable) { var p = Math.round(100 * e.loaded / e.total); ring.fill(p); if (p >= 100) busy(); } };
           xhr.upload.onload = busy;         // sent: the spinner and "Processing" until the transcript is set up
-          function busy() { prog.hidden = true; msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
+          function busy() { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Processing your file...'; }
           xhr.onload = function () {
             var d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) {}
             if (xhr.status === 200 && d.redirect) { msg.innerHTML = '<span class="kp-throb" aria-hidden="true"></span> Starting your transcript...'; window.location.href = d.redirect; return; }

@@ -63,6 +63,7 @@ docstring instead, then run the script.
 | `legacy_orders.py` | 33 | Old orders that were parked for a staff sign-off nobody asked for |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
 | `lifecycle.py` | 508 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
+| `live_progress.py` | 23 | The words the order page shows while an order is being made: what it is doing right now, in one word |
 | `locales.py` | 553 | Translated marketing-landing copy for the localized pages (/es, /zh, /ar ...) |
 | `locations.py` | 57 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
 | `locked_preview.py` | 54 | What an order that is not yet unlocked shows: the whole page, with the words after the first 30 minutes hidden |
@@ -112,7 +113,8 @@ docstring instead, then run the script.
 | `transcript_reuse.py` | 123 | Nothing is transcribed twice |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
 | `ui_text.py` | 1817 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
-| `ui_text_pay.py` | 97 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
+| `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |
+| `ui_text_pay.py` | 101 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript |
 | `upload_security.py` | 501 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `us_market.py` | 115 | /us: one page for customers in the United States |

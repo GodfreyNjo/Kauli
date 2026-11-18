@@ -35,9 +35,10 @@
         li.textContent = s.label;
         list.appendChild(li);
       });
+      wrap.setAttribute("data-phase", "follow");                 // the circle turns from the green upload to the order's own blue one
       fill.classList.remove("indeterminate");
       fill.style.width = pct + "%";
-      setText(label, pct + "%");
+      setText(label, "");
       setText(title, heading); setText(sub, line);
     }
 

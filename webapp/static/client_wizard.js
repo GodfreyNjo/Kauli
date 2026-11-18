@@ -944,7 +944,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       if (submitBtn) submitBtn.disabled = true;
       const paint = () => {
         progressFill.style.width = (up.pct || 0) + "%";
-        progressLabel.textContent = (up.label || "Uploading") + (up.pct ? " " + up.pct + "%" : "");
+        progressLabel.textContent = up.label || "Uploading";
       };
       paint();
       const listener = () => {
@@ -1040,7 +1040,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           if (!ev.lengthComputable) return;
           const pct = Math.round((ev.loaded / ev.total) * 100);
           progressFill.style.width = pct + "%";
-          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading… {pct}%", { pct: pct });
+          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading…");
           kpUp({ pct: pct });
         });
       }
@@ -1126,7 +1126,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           if (!ev.lengthComputable) return;
           const pct = Math.round((ev.loaded / ev.total) * 100);
           progressFill.style.width = pct + "%";
-          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading… {pct}%", { pct: pct });
+          progressLabel.textContent = pct >= 100 ? kT("Processing your file") : kT("Uploading…");
           kpUp({ pct: pct });
         });
         putXhr.onload = function () {

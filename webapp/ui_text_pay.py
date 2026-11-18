@@ -95,3 +95,7 @@ TEXT = {
         "Utaelekezwa kwenye Paystack ili kukamilisha malipo.",
     ),
 }
+
+from .ui_text_live import KEYS as _LIVE_KEYS, TEXT as _LIVE_TEXT  # noqa: E402  the order progress panel's words ride along
+KEYS = KEYS + _LIVE_KEYS
+TEXT = {lang: words + _LIVE_TEXT[lang] for lang, words in TEXT.items()}
