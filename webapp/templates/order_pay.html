@@ -84,12 +84,6 @@
          it lands - usually within one business day.</p>
       <button type="submit" id="pay-submit" class="pay-btn"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{{ t('pay_go') }} &middot; ${{ "%.2f"|format(order['cost_usd']) }} <span aria-hidden="true">&rarr;</span></button>
       <p class="pay-redirect" id="paystack-note" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg>{{ t('pay_redirect') }}</p>
-      <details class="pay-trust-box pay-fold"><summary><span>Why it&rsquo;s safe to pay</span></summary>
-      <ul class="pay-trust" aria-label="Why it is safe to pay">
-        <li>{{ t('pay_t1') }}</li>
-        <li>{{ t('pay_t2') }}</li>
-        <li>{{ t('pay_t3') }}</li>
-      </ul></details>
     </form>
   </div>
   <div class="pay-sticky" aria-hidden="true">
