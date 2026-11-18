@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -4824,44 +4824,8 @@ def settings_team_invite(request: Request, email: str = Form(...)):
     user = current_user(request)
     if not user or user["role"] != "client":
         return RedirectResponse("/login")
-    # Only the real owner can invite - a team member's own client_scope_id
-    # already points at the owner, not themselves, so this check alone is
-    # enough to block a teammate from inviting people onto an account
-    # that isn't theirs to manage.
-    if user["client_scope_id"] != user["id"]:
-        return RedirectResponse("/settings?tab=team", status_code=303)
-    # Real email sent to a third party's address below - without a limit, a
-    # logged-in account could be used to email-bomb any inbox it names,
-    # over and over, using our own mailer/domain.
-    allowed, retry_after = rate_limit.check(f"invite:{user['id']}", limit=10, window_s=600)
-    if not allowed:
-        return RedirectResponse(
-            f"/settings?tab=team&team_error=Too+many+invites+-+try+again+in+{retry_after // 60 + 1}+minute(s).",
-            status_code=303)
-    email = email.strip().lower()
-    if not email or "@" not in email:
-        return RedirectResponse("/settings?tab=team&team_error=Enter+a+real+email+address.", status_code=303)
-    if email == user["email"].strip().lower():
-        return RedirectResponse("/settings?tab=team&team_error=That%27s+your+own+email.", status_code=303)
-    existing = [m for m in db.list_team_members(user["id"]) if m["invited_email"] == email]
-    if existing:
-        return RedirectResponse("/settings?tab=team&team_error=Already+invited.", status_code=303)
-    db.create_team_invite(user["id"], email)
-    # Real email, not just a DB row - an invite nobody's told about isn't
-    # an invite. Reuses the same mailer/wrap_email_html every other
-    # transactional email in this app already goes through.
-    try:
-        inner = (
-            f"<p>{user['display_name'] or user['email']} invited you to their Kauli account, so you can "
-            f"see and manage the same orders and billing together.</p>"
-            f"<p>Sign up or log in with this email address ({email}) to accept.</p>"
-        )
-        html = mailer.wrap_email_html(inner, cta_text="Sign up for Kauli", cta_url=str(request.base_url).rstrip("/") + "/login",
-                                       base_url=str(request.base_url))
-        mailer.send_as("team", email, f"{user['display_name'] or 'A Kauli client'} invited you to their team", html, inner)
-    except Exception:
-        pass  # the invite row itself is what matters - acceptance is checked at login regardless of this email landing
-    return RedirectResponse("/settings?tab=team&team_notice=Invite+sent.", status_code=303)
+    ok, message = workspace.invite(request, user, email)         # one function for Settings and the Workspace tab
+    return RedirectResponse(f"/settings?tab=team&{'team_notice' if ok else 'team_error'}={quote(message)}", status_code=303)
 
 
 @app.post("/settings/team/remove", dependencies=[Depends(sudo_mode.required)])
@@ -12285,6 +12249,7 @@ pay_retry.register(sys.modules[__name__])             # paying again: never refu
 order_instructions.register(sys.modules[__name__])    # change the instructions of an order that is not paid yet
 guest_try.register(sys.modules[__name__])             # the free try-it box on the home page: /try/start, /try/availability
 start_intents.register(sys.modules[__name__])         # /start/human and /start/plan/...: the choice is made before sign-up
+workspace.register(sys.modules[__name__])             # the Workspace tab: team, shared files and notes, activity
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

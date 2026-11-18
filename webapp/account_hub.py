@@ -674,32 +674,6 @@ def plans_page(request: Request):
     return RedirectResponse("/account/billing#change-plan", status_code=303)
 
 
-# ================================================================================================ WORKSPACE
-@router.get("/account/workspace", response_class=HTMLResponse)
-def workspace_page(request: Request, members_page: int = 1):
-    user = _client(request)
-    if not user:
-        return _to_login(request)
-    owner_id = user["client_scope_id"]
-    owner = db.get_user(owner_id) or user
-    members = [m for m in db.list_team_members(owner_id) if m["status"] != "removed"]
-    members_page, members_pages, members = A._paginate(members, members_page, A.LIST_PAGE_SIZE - 1)       # the owner takes the first row
-    orders = list(db.list_orders_for_client(owner_id))[:A.LIST_PAGE_SIZE]
-    conn = db.get_conn()
-    notes = conn.execute("SELECT id, title, updated_at, author_id FROM notes WHERE client_id = ? ORDER BY updated_at DESC LIMIT 5", (owner_id,)).fetchall()
-    conn.close()
-    sources = [
-        {"name": "Zoom", "state": "live", "note": "Send Kauli to a meeting", "href": meeting_bot.WINDOW_PATH},
-        {"name": "Microsoft Teams", "state": "live", "note": "Meetings and alerts", "href": meeting_bot.WINDOW_PATH},
-        {"name": "Google Meet", "state": "live", "note": "Send Kauli to a meeting", "href": meeting_bot.WINDOW_PATH},
-        {"name": "Google Drive", "state": "soon", "note": "Import from Drive", "href": "/account/integrations"},
-        {"name": "OneDrive", "state": "soon", "note": "Import from OneDrive", "href": "/account/integrations"},
-        {"name": "Dropbox", "state": "soon", "note": "Import from Dropbox", "href": "/account/integrations"},
-    ]
-    return _render(request, "account_workspace.html", user, owner=owner, members=members, orders=orders, notes=notes, is_owner=_owner(user),
-                   members_page=members_page, members_pages=members_pages, sources=sources, when=lambda ts: datetime.fromtimestamp(_epoch(ts)).strftime("%b %d, %H:%M"))
-
-
 # ================================================================================================ INTEGRATIONS
 CATEGORIES = ["CRM", "Project Management", "Notes & Documentation", "Communication", "Meetings", "Developer"]
 # kind "built" = connected from Kauli itself; "zapier" = connected through Zapier/Make with the API key and webhooks;

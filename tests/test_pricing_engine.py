@@ -192,12 +192,14 @@ def test_the_billing_page_is_laid_out_as_the_mockup_with_the_longer_wording_kept
     assert "$0.12" not in page.split('id="change-plan"')[1].split("Usage rates")[0]  # pay as you go starts low
 
 
-def test_billing_has_two_columns_with_the_plans_folded_into_one_card(env):
+def test_billing_is_a_dashboard_with_the_plans_folded_away_until_asked_for(env):
     env.db.set_plan_chosen("u1")
     env.db.set_subscription_plan("u1", "pro", 30)
     page = env.client.get("/account/billing").text
-    assert page.count('class="bl2-col"') == 2
-    assert "Choose a plan, set up payments, and track usage." in page
+    assert 'class="bl3-top"' in page and 'class="bl3-mid"' in page and "Plans &middot; Payments &middot; Usage" in page
+    marks = ('id="bl-plan"', 'id="bl-usage"', 'aria-labelledby="bd-title"', 'id="usage-rates"')
+    order = [page.index(m) for m in marks]
+    assert order == sorted(order)
     for tab in ("Billing and plans", "Payments and receipts", "Usage and spending"):
         assert f">{tab}</a>" in page, tab
     assert "Four plans for different needs." in page and page.count('<article class="bl2-mp') == 4
@@ -208,4 +210,4 @@ def test_billing_has_two_columns_with_the_plans_folded_into_one_card(env):
     unplanned = env.client.get("/account/billing?choose_plan=1").text
     assert '<details class="bl2-all" id="change-plan" open>' in unplanned     # a plan was asked for: open
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    assert ".bl2-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);" in css
+    assert ".bl3-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr);" in css

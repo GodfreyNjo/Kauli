@@ -9,9 +9,9 @@ docstring instead, then run the script.
 | Module | Lines | What it is for |
 |---|---:|---|
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
-| `account_hub.py` | 1389 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
+| `account_hub.py` | 1363 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12301 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12266 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -112,7 +112,7 @@ docstring instead, then run the script.
 | `ui_text_pay.py` | 97 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript |
 | `upload_security.py` | 501 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
-| `us_market.py` | 105 | /us: one page for customers in the United States |
+| `us_market.py` | 115 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
 | `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
@@ -120,6 +120,7 @@ docstring instead, then run the script.
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 281 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 301 | Runs the real kauli pipeline in a background thread and syncs order status |
+| `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 147 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
 

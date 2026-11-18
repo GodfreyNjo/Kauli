@@ -10237,3 +10237,91 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .nt-primary { margin-top: 12px; padding: 13px 34px; border: 0; border-radius: 12px; background: #3b5bdb; color: #fff; font-size: 1.02rem; font-weight: 700; cursor: pointer; }
 .nt-primary:hover { background: #2f4bc0; }
 @media (max-width: 860px) { .nt-page .nt { grid-template-columns: 1fr; } .nt-page .nt-list { border-right: 0; } .nt-page .nt-list ul { max-height: none; } }
+
+/* ---- Billing, as a dashboard: plan, included minutes and billing details across the top; usage and rates beside the code; payment history below ---- */
+.bl2-head h1 { margin: 0; font-size: 1.9rem; font-weight: 800; color: #1b2b45; }
+.bl3-crumbs { margin: 2px 0 0; color: #52627a; font-size: 0.95rem; }
+.bl3-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1.15fr); gap: 16px; align-items: stretch; }
+.bl3-mid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.bl3-plans { margin-top: 16px; } .bl3-plans:empty { display: none; }
+.bl3-plans .bl2-plans.is-collapsed { display: none; }
+.bl3-title { margin: 0 0 14px; font-size: 1.25rem; font-weight: 800; color: #1b2b45; }
+.bl3 .bl2-plan .plan-value { margin: 4px 0 2px; font-size: 1.9rem; font-weight: 800; }
+.bl3 .bl2-price { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 1.4rem; } .bl3-per { color: #52627a; font-size: 0.9rem; margin-left: -6px; }
+.bl3-minutes { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; padding-top: 14px; border-top: 1px solid #e3eaf5; color: #33445f; }
+.bl3-num { padding: 6px 12px; border-radius: 10px; background: #f3f6fb; border: 1px solid #e3eaf5; font-weight: 700; color: #1b2b45; }
+.bl3 .bl2-plan .bl2-line { display: none; }
+.bl3-meter { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #e3eaf5; }
+.bl3-meter:last-of-type { border-bottom: 0; }
+.bl3-big { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 8px; } .bl3-big b { font-size: 2rem; font-weight: 800; color: #1b2b45; } .bl3-big small { font-size: 1.05rem; color: #52627a; }
+.bl3-pct { margin-left: auto; padding: 3px 10px; border-radius: 999px; background: #eef2f9; font-size: 0.85rem; font-weight: 700; color: #33445f; }
+.bl3-meter.is-human .billing-progress-fill { background: #1fa862; }
+.bl3-link { margin: 6px 0 8px; } .bl3-link a { font-weight: 600; }
+.bl3 .bl2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; padding-top: 14px; border-top: 1px solid #e3eaf5; }
+.bl3 .bl2-two dt { color: #52627a; font-size: 0.88rem; } .bl3 .bl2-two dd { margin: 4px 0 8px; font-size: 1.7rem; font-weight: 800; color: #1b2b45; }
+.bl3 .bl2-two .ds-owed { color: #b42318; }
+.bl3-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.bl3-tile { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid #e3eaf5; border-radius: 12px; background: #fbfcff; }
+.bl3-tile-name { font-size: 0.85rem; color: #52627a; } .bl3-tile b { font-size: 1.1rem; color: #1b2b45; } .bl3-tile small { font-weight: 500; color: #52627a; }
+.bl3-sub { margin: 4px 0 2px; font-size: 1rem; font-weight: 700; color: #1b2b45; }
+.bl3 .bl2-rush { margin: 12px 0 0; padding: 10px 14px; border-radius: 8px; background: #fdf6dd; color: #5c4a10; }
+.bl3-code { display: flex; gap: 10px; } .bl3-code input { flex: 1; min-width: 0; }
+.bl3-history { margin-top: 16px; }
+.bl3-history > summary { display: flex; align-items: center; justify-content: space-between; }
+.bl3-history > summary h2 { margin: 0; font-size: 1.25rem; font-weight: 800; color: #1b2b45; }
+.bl3-inv { display: inline-flex; align-items: center; gap: 8px; color: #1b2b45; text-decoration: none; font-weight: 500; }
+.pager-step[rel="next"]::before { content: "Next "; } .pager-step[rel="prev"]::after { content: " Previous"; }
+.pager-step[rel="next"], .pager-step[rel="prev"] { width: auto; padding: 0 12px; }
+@media (max-width: 1100px) { .bl3-top { grid-template-columns: 1fr 1fr; } .bl3-top > :last-child { grid-column: 1 / -1; } .bl3-mid { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .bl3-top { grid-template-columns: 1fr; } }
+
+/* ---- Workspace: integrations, team, shared files and notes, quick actions and recent activity ---- */
+.ws3-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.ws3-head h1 { margin: 0; font-size: 2rem; font-weight: 800; color: #1b2b45; } .ws3-head p { margin: 2px 0 0; }
+.ws3-logo { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid #dbe4f3; box-shadow: 0 6px 16px -8px rgba(11, 36, 71, 0.3); }
+.ws3-settings { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: #1b2b45; text-decoration: none; }
+.ws3-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.ws3-col { display: grid; gap: 18px; min-width: 0; }
+.ws3-page .hub-card h2 { margin: 0; font-size: 1.35rem; font-weight: 800; color: #1b2b45; }
+.ws3-sub { margin: 4px 0 14px; font-size: 0.92rem; color: #52627a; }
+.ws3-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ws3-mini { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid #d6deec; border-radius: 10px; background: #fff; color: #1b2b45; font-weight: 600; font-size: 0.9rem; text-decoration: none; cursor: pointer; }
+.ws3-mini:hover { background: #f4f7fc; }
+.ws3-tiles { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ws3-tile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #e3eaf5; border-radius: 12px; background: #fbfcff; }
+.ws3-tile strong { display: block; font-size: 0.95rem; color: #1b2b45; line-height: 1.2; }
+.ws3-tile small { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: #52627a; }
+.ws3-tile small.is-live { color: #15803d; } .ws3-tile small i { width: 7px; height: 7px; border-radius: 50%; background: #1fa862; }
+.ws3-cta { display: block; width: 100%; padding: 14px; border-radius: 10px; background: #3b5bdb; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
+.ws3-cta:hover { background: #2f4bc0; }
+.ws3-list, .ws3-actions { list-style: none; margin: 0; padding: 0; }
+.ws3-list li, .ws3-actions li { border-bottom: 1px solid #eaf0f8; } .ws3-list li:last-child, .ws3-actions li:last-child { border-bottom: 0; }
+.ws3-list a, .ws3-actions a, .ws3-actions button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 4px; border: 0; background: none; color: inherit; text-align: left; text-decoration: none; font: inherit; cursor: pointer; }
+.ws3-list strong, .ws3-actions strong { display: block; font-size: 0.98rem; color: #1b2b45; overflow-wrap: anywhere; } .ws3-list small, .ws3-actions small { display: block; color: #6a7a94; font-size: 0.82rem; }
+.ws3-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #f1f4fa; color: #3b4a6b; border: 1px solid #e3eaf5; }
+.ws3-ic.is-video { background: #2563eb; color: #fff; border-color: #2563eb; } .ws3-ic.is-audio { background: #ec4899; color: #fff; border-color: #ec4899; }
+.ws3-actions i { margin-left: auto; font-style: normal; font-size: 1.4rem; color: #52627a; }
+.ws3-actions form { margin: 0; }
+.ws3-all { display: inline-block; margin-top: 12px; font-weight: 600; color: #1b2b45; }
+.ws3-people { display: flex; margin: 0 0 14px; }
+.ws-av { width: 40px; height: 40px; display: inline-grid; place-items: center; border-radius: 50%; background: #dfe6f7; color: #3b4a6b; font-weight: 700; border: 2px solid #fff; margin-right: -8px; overflow: hidden; }
+.ws-av img { width: 100%; height: 100%; object-fit: cover; }
+.ws3-pending .ws-av { margin-right: 0; }
+.ws3-invite { display: flex; gap: 10px; } .ws3-invite input { flex: 1; min-width: 0; } .ws3-invite button { padding: 0 22px; border: 0; border-radius: 10px; background: #3b5bdb; color: #fff; font-weight: 700; cursor: pointer; }
+.ws3-pending { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid #e3eaf5; border-radius: 12px; }
+.ws3-pending form { margin: 0; } .ws3-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.92rem; }
+.ws3-pill { padding: 3px 10px; border-radius: 999px; background: #eef2f9; font-size: 0.78rem; color: #33445f; }
+.ws3-link { border: 0; background: none; padding: 4px 6px; color: #1b2b45; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.ws3-x { border: 0; background: none; font-size: 1.3rem; line-height: 1; color: #6a7a94; cursor: pointer; }
+.ws3-manage { margin-top: 12px; } .ws3-manage summary { cursor: pointer; font-weight: 600; color: #0858a8; }
+.ws3-manage .ws-members { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.ws3-manage .ws-members li { display: flex; align-items: center; gap: 10px; } .ws3-manage .ws-members span:nth-child(2) { flex: 1; min-width: 0; } .ws3-manage .ws-av { margin-right: 0; }
+.ws3-feed { list-style: none; margin: 0; padding: 0; position: relative; }
+.ws3-feed::before { content: ""; position: absolute; left: 7px; top: 14px; bottom: 14px; width: 2px; background: #e3eaf5; }
+.ws3-feed a { display: flex; align-items: center; gap: 14px; padding: 12px 0; color: inherit; text-decoration: none; position: relative; }
+.ws3-dot { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #3b5bdb; border: 3px solid #fff; box-shadow: 0 0 0 1px #d6deec; z-index: 1; }
+.ws3-feed .is-done .ws3-dot { background: #7c3aed; } .ws3-feed .is-member .ws3-dot { background: #16a34a; } .ws3-feed .is-invite .ws3-dot { background: #f59e0b; } .ws3-feed .is-note .ws3-dot { background: #0ea5e9; }
+.ws3-feed-text { flex: 1; min-width: 0; } .ws3-feed-text strong { display: block; color: #1b2b45; } .ws3-feed-text small { display: block; color: #6a7a94; overflow-wrap: anywhere; }
+.ws3-feed time { flex: none; color: #52627a; font-size: 0.85rem; }
+@media (max-width: 1100px) { .ws3-grid { grid-template-columns: 1fr 1fr; } .ws3-col:last-child { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .ws3-grid { grid-template-columns: 1fr; } .ws3-tiles { grid-template-columns: 1fr; } }

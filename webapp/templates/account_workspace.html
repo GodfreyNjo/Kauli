@@ -3,70 +3,128 @@
 {% set translated = true %}
 {% block title %}Workspace{% endblock %}
 {% block content %}
-<div class="hub" lang="en">
-  <div class="hub-top">
-    <div>
-      <h1>Workspace</h1>
-      <p class="muted">Work on transcripts together. Everyone you invite sees the same orders, notes and billing.</p>
-    </div>
+{% macro person(name, avatar_id=None, has_photo=False) -%}
+<span class="ws-av{% if has_photo %} has-photo{% endif %}" title="{{ name }}">{% if has_photo and avatar_id %}<img src="/avatar/{{ avatar_id }}" alt="" width="40" height="40">{% else %}{{ (name or '?')[0]|upper }}{% endif %}</span>
+{%- endmacro %}
+<div class="hub ws3-page" lang="en">
+  <div class="ws3-head">
+    <span class="ws3-logo"><img src="/static/kauli-icon.png" alt="" width="52" height="52"></span>
+    <div><h1>Workspace</h1><p class="muted">Work on transcripts together</p></div>
+    <a class="ws3-settings" href="/settings?tab=team"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
   </div>
+  {% if notice %}<p class="ok" role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 
-  <section class="hub-card ws-hero" aria-label="How your team's sources connect">
-    <div class="ws-orbit">
-      <div class="ws-core"><img src="/static/kauli-icon.png" alt="Kauli" width="56" height="56"></div>
-      {% for s in sources %}
-      <a class="ws-node ws-n{{ loop.index }} ws-{{ s.state }}" href="{{ s.href }}" title="{{ s.note }}">
-        <span class="ws-badge">{{ s.name[0] }}</span><span class="ws-name">{{ s.name }}</span>
-        <span class="ws-state">{{ 'Available' if s.state == 'live' else 'Coming soon' }}</span>
-      </a>
-      {% endfor %}
+  <div class="ws3-grid">
+    <div class="ws3-col">
+      <section class="hub-card" aria-labelledby="ws-int">
+        <h2 id="ws-int">Integrations</h2>
+        <p class="ws3-sub">Connect the tools you use</p>
+        <ul class="ws3-tiles">
+          {% for t in tiles %}
+          <li class="ws3-tile"><img src="{{ t.logo }}" alt="" width="30" height="30"><span><strong>{{ t.name }}</strong>
+            <small class="{{ 'is-live' if t.live else 'is-soon' }}">{% if t.live %}<i aria-hidden="true"></i>Available{% else %}<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Coming soon{% endif %}</small></span></li>
+          {% endfor %}
+        </ul>
+        <a class="ws3-cta" href="/account/integrations">Connect a tool</a>
+      </section>
+
+      <section class="hub-card" aria-labelledby="ws-notes">
+        <div class="ws3-card-head"><div><h2 id="ws-notes">Shared notes</h2><p class="ws3-sub">Keep your work in context</p></div>
+          <form method="post" action="/account/notes/new"><button type="submit" class="ws3-mini"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M12 12v6M9 15h6"/></svg>Create</button></form></div>
+        {% if notes %}
+        <ul class="ws3-list">
+          {% for n in notes %}<li><a href="/account/notes?id={{ n['id'] }}"><span class="ws3-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><span><strong>{{ n['title'] }}</strong><small>{{ when(n['updated_at']) }}</small></span></a></li>{% endfor %}
+        </ul>
+        <a class="ws3-all" href="/account/notes">All notes</a>
+        {% else %}<p class="muted">Notes your team writes appear here.</p>{% endif %}
+      </section>
     </div>
-    <ul class="ws-legend">
-      {% for s in sources %}<li><strong>{{ s.name }}</strong> <span class="muted">{{ s.note }}{% if s.state != 'live' %} (coming soon){% endif %}</span></li>{% endfor %}
-    </ul>
-  </section>
 
-  <div class="an-grid-2">
-    <section class="hub-card" aria-labelledby="ws-team">
-      <h2 id="ws-team">Team</h2>
-      <ul class="ws-members">
-        <li><span class="ws-av">{{ (owner['display_name'] or owner['email'])[0]|upper }}</span><span><strong>{{ owner['display_name'] or owner['email'] }}</strong><small class="muted">Owner</small></span></li>
-        {% for m in members %}
-        <li><span class="ws-av">{{ m['invited_email'][0]|upper }}</span><span><strong>{{ m['invited_email'] }}</strong><small class="muted">{{ 'Member' if m['status'] == 'accepted' else 'Invite sent' }}</small></span>
-          {% if is_owner %}<form method="post" action="/settings/team/remove"><input type="hidden" name="member_id" value="{{ m['id'] }}"><button class="secondary" type="submit" aria-label="Remove {{ m['invited_email'] }}">Remove</button></form>{% endif %}</li>
+    <div class="ws3-col">
+      <section class="hub-card" id="team" aria-labelledby="ws-team">
+        <h2 id="ws-team">Team</h2>
+        <p class="ws3-sub">Invite teammates to work together</p>
+        <div class="ws3-people">
+          {{ person(owner['display_name'] or owner['email'], owner['id'], owner['avatar_path']) }}
+          {% for m in joined %}{{ person(m['member_name'] or m['invited_email'], m['member_user_id'], False) }}{% endfor %}
+        </div>
+        {% if is_owner %}
+        <form method="post" action="/account/workspace/invite" class="ws3-invite" id="ws-invite">
+          <input type="email" name="email" placeholder="teammate@company.com" required aria-label="Teammate's email">
+          <button type="submit">Invite</button>
+        </form>
+        <p class="ws3-sub">Use email to join</p>
+        {% for m in waiting %}
+        <div class="ws3-pending">
+          {{ person(m['invited_email']) }}<span class="ws3-email">{{ m['invited_email'] }}</span><span class="ws3-pill">Pending</span>
+          <form method="post" action="/account/workspace/resend"><input type="hidden" name="member_id" value="{{ m['id'] }}"><button type="submit" class="ws3-link">Resend</button></form>
+          <form method="post" action="/account/workspace/remove" data-confirm="Cancel this invite?" data-danger><input type="hidden" name="member_id" value="{{ m['id'] }}"><button type="submit" class="ws3-x" aria-label="Cancel the invite to {{ m['invited_email'] }}">&times;</button></form>
+        </div>
         {% endfor %}
-      </ul>
-      {{ pager(members_page, members_pages, '/account/workspace', {}, 'members_page') }}
-      {% if is_owner %}
-      <form method="post" action="/settings/team/invite" class="ws-invite">
-        <input type="email" name="email" placeholder="teammate@company.com" required aria-label="Teammate's email">
-        <button type="submit">Invite</button>
-      </form>
-      <p class="muted an-note">They sign up or log in with that email to join.</p>
-      {% else %}
-      <p class="muted an-note">Only the account owner can invite or remove people.</p>
-      {% endif %}
-    </section>
+        {% else %}
+        <p class="ws3-sub">Only the account owner can invite or remove people.</p>
+        {% endif %}
+        {% if members %}
+        <details class="ws3-manage"><summary>People on this account</summary>
+          <ul class="ws-members">
+            {% for m in members %}
+            <li>{{ person(m['member_name'] or m['invited_email'], m['member_user_id']) }}<span><strong>{{ m['member_name'] or m['invited_email'] }}</strong><small class="muted">Member</small></span>
+              {% if is_owner %}<form method="post" action="/account/workspace/remove" data-confirm="Remove this person from the account?" data-danger><input type="hidden" name="member_id" value="{{ m['id'] }}"><button class="secondary" type="submit" aria-label="Remove {{ m['invited_email'] }}">Remove</button></form>{% endif %}</li>
+            {% endfor %}
+          </ul>
+          {{ pager(members_page, members_pages, '/account/workspace', {}, 'members_page', 'team') }}
+        </details>
+        {% endif %}
+      </section>
 
-    <section class="hub-card" aria-labelledby="ws-files">
-      <h2 id="ws-files">Shared files</h2>
-      {% if orders %}
-      <ul class="ws-list">
-        {% for o in orders %}<li><a href="/account/orders/{{ o['id'] }}">{{ o['original_filename'] }}</a><small class="muted">{{ when(o['created_at']) }}</small></li>{% endfor %}
-      </ul>
-      <a href="/account/home">All files</a>
-      {% else %}<p class="muted">Files anyone on the team uploads appear here.</p>{% endif %}
-    </section>
+      <section class="hub-card" aria-labelledby="ws-quick">
+        <h2 id="ws-quick">Quick actions</h2>
+        <p class="ws3-sub">Get from recording to results</p>
+        <ul class="ws3-actions">
+          <li><a href="/account?new=1"><span class="ws3-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></span><span><strong>Upload a file</strong><small>Add recordings for transcription</small></span><i aria-hidden="true">&rsaquo;</i></a></li>
+          <li><a href="/account?source=record#new-project"><span class="ws3-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span><span><strong>New transcript</strong><small>Transcribe a recording</small></span><i aria-hidden="true">&rsaquo;</i></a></li>
+          <li><form method="post" action="/account/notes/new"><button type="submit"><span class="ws3-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span><span><strong>New note</strong><small>Capture key takeaways</small></span><i aria-hidden="true">&rsaquo;</i></button></form></li>
+          <li><a href="#ws-invite" data-focus="ws-invite"><span class="ws3-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6.2 4.5 2.3 4.5 5.1"/></svg></span><span><strong>Invite teammates</strong><small>Work together</small></span><i aria-hidden="true">&rsaquo;</i></a></li>
+        </ul>
+      </section>
+    </div>
 
-    <section class="hub-card" aria-labelledby="ws-notes">
-      <h2 id="ws-notes">Shared notes</h2>
-      {% if notes %}
-      <ul class="ws-list">
-        {% for n in notes %}<li><a href="/account/notes?id={{ n['id'] }}">{{ n['title'] }}</a><small class="muted">{{ when(n['updated_at']) }}</small></li>{% endfor %}
-      </ul>
-      <a href="/account/notes">All notes</a>
-      {% else %}<p class="muted">Notes your team writes appear here.</p>{% endif %}
-    </section>
+    <div class="ws3-col">
+      <section class="hub-card" aria-labelledby="ws-files">
+        <div class="ws3-card-head"><div><h2 id="ws-files">Shared files</h2><p class="ws3-sub">Access shared recordings and transcripts</p></div>
+          <a class="ws3-mini" href="/account?new=1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0 4 4m-4-4L8 8M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>Upload</a></div>
+        {% if orders %}
+        <ul class="ws3-list">
+          {% for o in orders %}
+          <li><a href="/account/orders/{{ o['id'] }}"><span class="ws3-ic is-{{ file_kind(o['original_filename']) }}">{% if file_kind(o['original_filename']) == 'video' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="m9 8 7 4-7 4z"/></svg>{% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg>{% endif %}</span>
+            <span><strong>{{ o['original_filename'] }}</strong><small>{{ when(o['created_at']) }}</small></span></a></li>
+          {% endfor %}
+        </ul>
+        <a class="ws3-all" href="/account/home">All files</a>
+        {% else %}<p class="muted">Files anyone on the team uploads appear here.</p>{% endif %}
+      </section>
+
+      <section class="hub-card" aria-labelledby="ws-feed">
+        <h2 id="ws-feed">Recent activity</h2>
+        <p class="ws3-sub">See what's happened</p>
+        {% if feed %}
+        <ol class="ws3-feed">
+          {% for e in feed %}
+          <li class="is-{{ e.kind }}"><a href="{{ e.href }}"><span class="ws3-dot" aria-hidden="true"></span><span class="ws3-feed-text"><strong>{{ e.title }}</strong><small>{{ e.detail }}</small></span><time>{{ e.when }}</time></a></li>
+          {% endfor %}
+        </ol>
+        {% else %}<p class="muted">Uploads, finished transcripts and new teammates show up here.</p>{% endif %}
+      </section>
+    </div>
   </div>
 </div>
+<script>
+  (function () {
+    // "Invite teammates" goes to the box and puts the cursor in it
+    document.querySelectorAll("[data-focus]").forEach(function (a) {
+      a.addEventListener("click", function () { var f = document.getElementById(a.getAttribute("data-focus")); if (f) { var i = f.querySelector("input"); setTimeout(function () { if (i) i.focus(); }, 50); } });
+    });
+  })();
+</script>
 {% endblock %}

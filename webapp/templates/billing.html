@@ -37,8 +37,8 @@
 <div class="ds-page bl2" lang="en">
 <div class="bl2-head">
   <div>
-    <h1>Billing and plans</h1>
-    <p>Choose a plan, set up payments, and track usage.</p>
+    <h1>Billing</h1>
+    <p class="bl3-crumbs">Plans &middot; Payments &middot; Usage</p>
   </div>
   <nav class="bl2-tabs" aria-label="Billing sections">
     <a href="#bl-plan" class="is-on">Billing and plans</a>
@@ -74,89 +74,62 @@
   </section>
   {% endif %}
 
-<div class="bl2-grid">
-<div class="bl2-col">
-
-  <section class="ds-card bl2-plan" id="bl-plan" aria-labelledby="bp-title">
-    <div class="bl2-plan-top">
-      <div>
-        <h2 id="bp-title" class="bl2-eyebrow">Current plan</h2>
-        <p class="ds-plan-name plan-value">{{ 'Pay as you go' if current_plan == 'free' else plans[current_plan]['name'] }}</p>
-        <p class="bl2-price">{% if plans[current_plan]['price_usd'] %}<b>${{ plans[current_plan]['price_usd'] }}</b>/month <i></i>{% endif %}{{ '{:,}'.format(plans[current_plan]['included_ai_minutes']|int) }} minutes</p>
-        <p class="muted bl2-line">{{ '{:,}'.format(plans[current_plan]['included_ai_minutes']|int) }} Instant AI minutes{{ hours_suffix(plans[current_plan]['included_ai_minutes']) }} a month for transcription and translation.</p>
-        <span class="ds-pill ok bl-active">Active</span>
+<div class="bl3">
+  <div class="bl3-top">
+    <section class="ds-card bl2-plan" id="bl-plan" aria-labelledby="bp-title">
+      <h2 id="bp-title" class="bl2-eyebrow">Current plan</h2>
+      <p class="ds-plan-name plan-value">{{ 'Pay as you go' if current_plan == 'free' else plans[current_plan]['name'] }}</p>
+      <p class="bl2-price">{% if plans[current_plan]['price_usd'] %}<b>${{ plans[current_plan]['price_usd'] }}</b><span class="bl3-per">/month</span>{% endif %}<span class="ds-pill ok bl-active">Active</span></p>
+      <p class="bl3-minutes"><span class="bl3-num">{{ '{:,}'.format(plans[current_plan]['included_ai_minutes']|int) }}</span> minutes per month</p>
+      <p class="muted bl2-line">{{ '{:,}'.format(plans[current_plan]['included_ai_minutes']|int) }} Instant AI minutes{{ hours_suffix(plans[current_plan]['included_ai_minutes']) }} a month for transcription and translation.</p>
+      <div class="bl-actions">
+        <a href="#change-plan" class="ds-btn small" data-open-plans>{% if current_plan == 'free' %}Upgrade plan{% else %}Manage plan{% endif %}</a>
+        <a href="#payment-history" class="ds-btn small ghost">View billing history</a>
       </div>
-      <div class="bl2-meter billing-snapshot-cell">
+    </section>
+
+    <section class="ds-card bl3-inc" id="bl-usage" aria-labelledby="us-title">
+      <h2 id="us-title" class="bl3-title">Included minutes</h2>
+      <div class="bl3-meter">
         <span class="billing-snapshot-label">Included minutes left</span>
-        <b class="billing-snapshot-value">{{ "%.1f"|format(free_minutes_remaining) }} <small>/ {{ '{:,.0f}'.format(total_min) }} minutes</small></b>
+        <p class="bl3-big"><b>{{ "%.1f"|format(free_minutes_remaining) }}</b> <small>/ {{ '{:,.0f}'.format(total_min) }}</small><span class="bl3-pct">{{ "%.0f"|format(left_pct) }}%</span></p>
         <div class="billing-progress-track"><div class="billing-progress-fill" style="width: {{ 100 - left_pct }}%;"></div></div>
-        <small class="muted">{{ "%.1f"|format(left_pct) }}% remaining</small>
-      </div>
-    </div>
-    <div class="bl-actions">
-      <a href="#change-plan" class="ds-btn small" data-open-plans>{% if current_plan == 'free' %}Upgrade plan{% else %}Manage plan{% endif %}</a>
-      <a href="#payment-history" class="ds-btn small ghost">View billing history</a>
-    </div>
-  </section>
-
-  <section class="ds-card" id="bl-usage" aria-labelledby="us-title">
-    <div class="ds-card-head"><h2 id="us-title">Usage this month</h2>
-      <span class="bl2-chips">
-        {% if subscription and subscription['period_started_at'] %}<span class="bl2-chip">Reset date {{ subscription['period_started_at']|int|timestamp_to_date }}</span>{% endif %}
-        {% if subscription and subscription['current_period_end'] %}<span class="bl2-chip">Renews {{ subscription['current_period_end']|int|timestamp_to_date }}</span>{% endif %}
-      </span></div>
-    <div class="bl2-usage">
-      <div class="bl2-use">
-        <span>Instant AI minutes</span>
-        <b>{{ "%.1f"|format(used_ai) }} <small>/ {{ '{:,.0f}'.format(total_min) }}</small></b>
-        <div class="billing-progress-track"><div class="billing-progress-fill" style="width: {{ (used_ai / total_min * 100) if total_min else 0 }}%;"></div></div>
-        <small class="muted">Transcription &amp; translation &middot; {{ "%.1f"|format(free_minutes_remaining) }} minutes left</small>
+        <small class="muted">{{ "%.1f"|format(left_pct) }}% remaining &middot; Transcription &amp; translation</small>
       </div>
       {% if has_human %}
-      <div class="bl2-use is-human">
-        <span>Human-reviewed minutes left</span>
-        <b>{{ human_minutes_left(user) }} <small>of {{ has_human|int }}</small></b>
+      <div class="bl3-meter is-human">
+        <span class="billing-snapshot-label">Human-reviewed minutes left</span>
+        <p class="bl3-big"><b>{{ human_minutes_left(user) }}</b> <small>/ {{ has_human|int }}</small><span class="bl3-pct">{{ "%.1f"|format(human_minutes_left(user)|float / has_human * 100) }}%</span></p>
         <div class="billing-progress-track"><div class="billing-progress-fill" style="width: {{ 100 - (human_minutes_left(user)|float / has_human * 100) }}%;"></div></div>
-        <small class="muted">Linguist review</small>
       </div>
       {% endif %}
-    </div>
-    <p class="bl2-more"><a href="/account/analytics">See usage details &rarr;</a></p>
-    <details class="od-more"><summary>How included minutes work</summary>
-      <p>{{ "%.0f"|format(free_minutes_base) }} standard{% if bonus_minutes %} + {{ "%.0f"|format(bonus_minutes) }} bonus{% endif %}. They cover Instant AI transcription, and translation too on Pro and Premium. Usage beyond them is billed per order at checkout.</p>
-    </details>
-    {% if bonus_minutes and subscription and subscription['bonus_note'] %}
-    <p class="muted" style="margin-top:6px; font-size:0.85rem;">Bonus grant: {{ subscription['bonus_note'] }}</p>
-    {% endif %}
-  </section>
+      <p class="bl2-more bl3-link"><a href="/account/analytics">See usage details</a></p>
+      <details class="od-more"><summary>How included minutes work</summary>
+        <p>{{ "%.0f"|format(free_minutes_base) }} standard{% if bonus_minutes %} + {{ "%.0f"|format(bonus_minutes) }} bonus{% endif %}. They cover Instant AI transcription, and translation too on Pro and Premium. Usage beyond them is billed per order at checkout.</p>
+      </details>
+      {% if bonus_minutes and subscription and subscription['bonus_note'] %}
+      <p class="muted" style="margin-top:6px; font-size:0.85rem;">Bonus grant: {{ subscription['bonus_note'] }}</p>
+      {% endif %}
+    </section>
 
-<div class="card bl2-rates" id="usage-rates">
-  <h2>Usage rates</h2>
-  <p class="muted bl2-rates-sub">Charged per order, over your included minutes, per audio minute.</p>
-  <table class="usage-rates-table">
-    <thead><tr><th>Service</th>{% for tkey, tier in review_tiers.items() %}<th>{{ tier['name'] }}</th>{% endfor %}</tr></thead>
-    <tbody>
-      {% for key, sl in service_levels.items() %}
-      <tr><td>{{ sl['name'] }}</td>
-        {% for tkey in review_tiers %}<td>${{ price_card[key][tkey]|rate }}</td>{% endfor %}
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  <p class="muted bl2-rush">Rush orders add a {{ (rush_surcharge_pct * 100)|round|int }}% priority surcharge.</p>
-</div>
+    <section class="ds-card" aria-labelledby="bd-title">
+      <h2 id="bd-title" class="bl3-title">Billing details</h2>
+      <div class="bl2-pay">
+        <span class="bl2-pay-ic" aria-hidden="true">&#9638;</span>
+        <div><span class="muted">Payment method</span><b>{{ 'Card, M-Pesa or Airtel Money' if mpesa_ok(request, user) else 'Card' }}</b><small class="muted">Secure payments through Paystack</small></div>
+        {% if recurring %}<a class="bl2-manage" href="/account/billing/update-card">Change</a>{% endif %}
+      </div>
+      <dl class="bl2-two">
+        <div><dt>Total spent</dt><dd>${{ "%.2f"|format(total_spent_usd) }}</dd></div>
+        <div><dt>Outstanding</dt><dd class="{{ 'ds-owed' if outstanding_usd > 0 else '' }}">${{ "%.2f"|format(outstanding_usd) }}</dd>
+          {% if outstanding_usd > 0 %}<a href="/account/pending" class="ds-btn small ghost">See what is waiting</a>{% else %}<small class="muted">Nothing owed right now</small>{% endif %}</div>
+      </dl>
+      {% if wallet_credits > 0 %}<p class="bl2-credit">Credit balance: <b>{{ "%.0f"|format(wallet_credits) }}</b> <span class="muted">applied automatically to your orders</span></p>{% endif %}
+      <p class="bl2-more"><a href="#payment-history">Download invoices &rarr;</a></p>
+    </section>
+  </div>
 
-  <section class="ds-card" id="have-a-code">
-    <div class="ds-card-head"><h2>Have a code?</h2></div>
-    <form method="post" action="/account/redeem" class="cl-actions" style="margin-top:0;">
-      <input type="text" name="code" placeholder="RETURN-XXXX-XXXX" autocomplete="off" required style="max-width:260px; text-transform:uppercase;">
-      <button type="submit" class="ds-btn">Use code</button>
-    </form>
-  </section>
-
-</div>
-<div class="bl2-col">
-
+  <div class="bl3-plans">
   <section class="ds-card bl2-plans{% if not (choose_plan or not plan_is_chosen) %} is-collapsed{% endif %}" id="plans-panel" aria-labelledby="pl-h">
     <div class="ds-card-head"><div><h2 id="pl-h">Plans</h2><p class="muted">Four plans for different needs.</p></div><a href="#change-plan" class="bl2-all-link" data-open-plans>All plans</a></div>
     <div class="bl2-mini">
@@ -275,28 +248,49 @@
     </details>
   </section>
 
-  <section class="ds-card" aria-labelledby="bd-title">
-    <div class="ds-card-head"><h2 id="bd-title">Billing details</h2></div>
-    <div class="bl2-pay">
-      <span class="bl2-pay-ic" aria-hidden="true">&#9638;</span>
-      <div><span class="muted">Payment method</span><b>{{ 'Card, M-Pesa or Airtel Money' if mpesa_ok(request, user) else 'Card' }}</b><small class="muted">Secure payments through Paystack</small></div>
-      {% if recurring %}<a class="bl2-manage" href="/account/billing/update-card">Manage</a>{% endif %}
-    </div>
-    <dl class="bl2-two">
-      <div><dt>Total spent</dt><dd>${{ "%.2f"|format(total_spent_usd) }}<small class="muted">Confirmed payments</small></dd></div>
-      <div><dt>Outstanding</dt><dd class="{{ 'ds-owed' if outstanding_usd > 0 else '' }}">${{ "%.2f"|format(outstanding_usd) }}
-        <small class="muted">{% if outstanding_usd > 0 %}Across orders awaiting payment{% else %}Nothing owed right now{% endif %}</small></dd></div>
-    </dl>
-    {% if wallet_credits > 0 %}<p class="bl2-credit">Credit balance: <b>{{ "%.0f"|format(wallet_credits) }}</b> <span class="muted">applied automatically to your orders</span></p>{% endif %}
-    {% if outstanding_usd > 0 %}<a href="/account/pending" class="ds-btn small ghost" style="margin-top:10px;">See what is waiting</a>{% endif %}
-    <p class="bl2-more"><a href="#payment-history">Download invoices &rarr;</a></p>
-  </section>
+  </div>
+
+  <div class="bl3-mid">
+    <section class="ds-card bl2-rates" id="usage-rates">
+      <div class="ds-card-head"><h2 class="bl3-title">Usage this month</h2>
+        <span class="bl2-chips">
+          {% if subscription and subscription['period_started_at'] %}<span class="bl2-chip">Reset date {{ subscription['period_started_at']|int|timestamp_to_date }}</span>{% endif %}
+          {% if subscription and subscription['current_period_end'] %}<span class="bl2-chip">Renews {{ subscription['current_period_end']|int|timestamp_to_date }}</span>{% endif %}
+        </span></div>
+      <div class="bl3-tiles">
+        {% for key, sl in service_levels.items() %}
+        <div class="bl3-tile"><span class="bl3-tile-name">{{ sl['name'] }}</span><b>${{ price_card[key]['ai']|rate }} <small>/ min</small></b></div>
+        {% endfor %}
+      </div>
+      <h3 class="bl3-sub">Usage rates</h3>
+      <p class="muted bl2-rates-sub">Charged per order, over your included minutes, per audio minute.</p>
+      <table class="usage-rates-table">
+        <thead><tr><th>Service</th>{% for tkey, tier in review_tiers.items() %}<th>{{ tier['name'] }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for key, sl in service_levels.items() %}
+          <tr><td>{{ sl['name'] }}</td>
+            {% for tkey in review_tiers %}<td>${{ price_card[key][tkey]|rate }}</td>{% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="muted bl2-rush">Rush orders add a {{ (rush_surcharge_pct * 100)|round|int }}% priority surcharge.</p>
+    </section>
+
+    <section class="ds-card" id="have-a-code">
+      <div class="ds-card-head"><h2 class="bl3-title">Have a code?</h2></div>
+      <form method="post" action="/account/redeem" class="bl3-code">
+        <input type="text" name="code" placeholder="Enter code" autocomplete="off" required aria-label="Your code" style="text-transform:uppercase;">
+        <button type="submit" class="ds-btn">Apply</button>
+      </form>
+    </section>
+  </div>
 
 {% if payments %}
-  <details class="ds-card collapsible-card" id="payment-history" open>
-  <summary><h2>Payment history <span class="muted collapsible-count">({{ payments_total }})</span></h2></summary>
+  <details class="ds-card collapsible-card bl3-history" id="payment-history" open>
+  <summary><h2>Payment history</h2><span class="muted collapsible-count">{{ payments_total }}</span></summary>
   <div class="ds-scroll"><table class="ds-table">
-    <thead><tr><th>Date</th><th>For</th><th>Amount</th><th class="hide-sm">Method</th><th>Status</th><th><span class="sr-only">Receipt</span></th></tr></thead>
+    <thead><tr><th>Date</th><th>For</th><th>Amount</th><th class="hide-sm">Method</th><th>Status</th><th>Invoice</th></tr></thead>
     <tbody>
       {% for pay in payments %}
       <tr>
@@ -305,7 +299,7 @@
         <td>${{ "%.2f"|format(pay['amount_usd']) }}{% if pay['currency'] == 'KES' %} ({{ "%.0f"|format(pay['amount_local']) }} KES){% endif %}</td>
         <td class="hide-sm">{{ pay['provider'] }}</td>
         <td><span class="ds-pill {{ 'ok' if pay['status'] == 'completed' else 'warn' if pay['status'] == 'pending' else 'err' if pay['status'] == 'failed' else '' }} status status-{{ pay['status'] }}">{{ pay['status']|capitalize }}</span></td>
-        <td>{% if receipts_by_payment.get(pay['id']) %}<a href="/receipts/{{ receipts_by_payment[pay['id']]['id'] }}" class="ds-act" title="View receipt">{{ ico('arrow', 16) }}</a>{% endif %}</td>
+        <td>{% if receipts_by_payment.get(pay['id']) %}<a href="/receipts/{{ receipts_by_payment[pay['id']]['id'] }}" class="bl3-inv" title="Open the receipt">{{ ico('arrow', 16) }} Receipt</a>{% else %}<span class="muted">&ndash;</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -313,12 +307,11 @@
   <div class="ds-pager">{{ pager(pay_page, pay_pages, '/account/billing', {}, 'payments_page', 'payment-history') }}</div>
 </details>
 {% else %}
-<div class="ds-card ds-empty">
+<div class="ds-card ds-empty" id="payment-history">
   <p style="margin:0;">No payments yet. Your transaction history will appear here.</p>
 </div>
 {% endif %}
 
-</div>
 </div>
 </div>
 
