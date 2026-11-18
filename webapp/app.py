@@ -1500,12 +1500,8 @@ def _bank_transfer_ok(user) -> bool:
 
 
 def _mobile_money_ok(request: Request, user) -> bool:
-    if (request.headers.get("cf-ipcountry") or "").strip().upper() == "KE":
-        return True
-    try:
-        return bool(user) and db.get_billing_market(user["client_scope_id"]) == "legacy"
-    except (KeyError, IndexError, TypeError):
-        return False
+    """M-Pesa and Airtel Money are shown to people in Kenya only: wherever the visit comes from decides, not the account."""
+    return (request.headers.get("cf-ipcountry") or "").strip().upper() == "KE"
 
 
 def _first_name(user) -> str:

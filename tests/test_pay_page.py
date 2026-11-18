@@ -47,8 +47,10 @@ def test_mobile_money_is_only_offered_in_kenya_and_to_the_older_kenyan_accounts(
     assert 'value="mpesa"' not in kenya                                  # M-Pesa direct is offered only once it works
     env.db.set_billing_market("u1", "ea")                           # an East African account outside Kenya is not Kenya
     assert "M-Pesa" not in env.client.get(url, headers={"cf-ipcountry": "UG"}).text
-    env.db.set_billing_market("u1", "legacy")                       # the original Kenyan clients keep it
-    assert "M-Pesa" in env.client.get(url, headers={"cf-ipcountry": "DE"}).text
+    env.db.set_billing_market("u1", "legacy")                       # even the oldest Kenyan clients: only in Kenya
+    assert "M-Pesa" not in env.client.get(url, headers={"cf-ipcountry": "DE"}).text
+    assert "M-Pesa" in env.client.get(url, headers={"cf-ipcountry": "KE"}).text
+    assert "M-Pesa" not in env.client.get(url).text                  # no country known: not shown
 
 
 def test_bank_transfer_is_kept_for_existing_clients_and_hidden_for_new_ones(env, wav_bytes):
