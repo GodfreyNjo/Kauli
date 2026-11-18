@@ -295,7 +295,7 @@ def test_the_options_are_rows_that_open_one_at_a_time_as_dropdowns_and_the_drop_
     assert 'class="up-title">Transcribe<' in page and "Drag and drop files here" in page
     assert "Browse files" in page and "or</span>" in page
     chips = page.split('aria-label="Accepted formats">')[1].split("</ul>")[0]
-    for kind in "MP3 WAV M4A MP4 MOV MKV FLAC OGG OPUS WEBM AAC WMA AVI".split():
+    for kind in ("MP3", "WAV", "M4A", "MP4", "MOV", "MKV", "FLAC", "OGG", "OPUS", "WEBM", "AAC", "WMA", "AVI"):
         assert f"<li>{kind}</li>" in chips, kind
     assert "/static/order_sections.js" in page
     script = (STATIC / "order_sections.js").read_text(encoding="utf-8")
