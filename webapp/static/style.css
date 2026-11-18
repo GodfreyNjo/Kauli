@@ -9975,3 +9975,37 @@ html[data-theme="dark"] .m-nav-logo { content: url("/static/kauli-logo-nav-light
 }
 html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nth-child(2n) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nth-child(3n) .dm-spk { color: #4a5870; }
 #demo .hd-more { max-width: 1180px; margin: 18px auto 0; padding: 0 24px; }
+
+/* ---- The pricing page, compact and clear: a hero with a picture, three numbered steps, two price cards with the price on the left, plans with their prices ---- */
+.pricing-page #pricing .m-inner { max-width: 1080px; }
+.pz-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; align-items: center; margin: 8px 0 26px; }
+.pz-h1 { margin: 0 0 10px; font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.3rem); line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; color: #082848; text-align: left; }
+.pz-sub { margin: 0 0 16px; max-width: 520px; font-size: 1.1rem; color: #33445f; text-align: left; }
+.pz-hero .pz-gift { margin: 0; }
+.pz-art { width: 100%; max-width: 380px; height: auto; justify-self: end; }
+.pz-panel { max-width: none; padding: 22px 24px 0; border-radius: 18px; }
+.pz-controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 28px; align-items: start; padding: 0 0 6px; }
+.pz-controls::after { display: none; }
+.pz-controls .pz-ask { grid-column: 1; grid-row: 1; padding-right: 28px; border-right: 1px solid #e3eaf5; }
+.pz-controls .pz-minutes { grid-column: 2; grid-row: 1; }
+.pz-q { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: #082848; text-align: left; }
+.pz-services { justify-content: flex-start; margin-bottom: 18px; }
+.pz-minutes { display: block; margin: 0 0 18px; }
+.pz-minutes-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.pz-step3 { display: flex; align-items: center; justify-content: space-between; margin: 0 -24px; padding: 14px 24px; border-top: 1px solid #e3eaf5; font-weight: 700; color: #082848; text-decoration: none; }
+.pz-step3:hover { background: #f4f8fe; }
+.pz-fine { text-align: left; }
+.pz-trust { margin-top: 20px; }
+.pz-plans { padding: 24px; border-radius: 18px; background: #fff; border: 1px solid #e3eaf5; }
+.pz-plan-year { margin: 0 0 8px; font-size: 0.88rem; color: #52627a; }
+.pz-plan-flag { background: #ede9fe; color: #5b3fd1; }
+#pricing-faq .m-faq-list { max-width: 1040px; margin: 0 auto; }
+#pricing-faq .m-faq-item { border-bottom: 1px solid #e3eaf5; }
+#pricing-faq .m-faq-item summary { display: flex; align-items: center; justify-content: space-between; list-style: none; cursor: pointer; padding: 18px 8px; font-weight: 700; color: #082848; }
+#pricing-faq .m-faq-item summary::-webkit-details-marker { display: none; }
+#pricing-faq .m-faq-item summary::after { content: "+"; font-size: 1.4rem; font-weight: 400; color: #52627a; }
+#pricing-faq .m-faq-item[open] summary::after { content: "\2212"; }
+@media (max-width: 860px) {
+  .pz-hero { grid-template-columns: 1fr; } .pz-art { display: none; }
+  .pz-controls { grid-template-columns: 1fr; } .pz-controls .pz-ask { padding-right: 0; border-right: 0; }
+}

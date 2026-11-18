@@ -1,16 +1,30 @@
 {# The whole pricing section: the calculator, both ways of working, extras and the monthly plans. Shown on /pricing; the home page shows _pricing_teaser.html. #}
   <section class="m-section" id="pricing">
     <div class="m-inner">
-      <span class="m-section-eyebrow m-eyebrow-lined">Pricing</span>
-      <h1 class="m-h2">Simple pricing. Pay only for what you use.</h1>
-      <p class="m-lede">No subscription required. See the exact price before you order. Your first {{ free_minutes|int }} minutes of Instant AI transcription are free every month.</p>
-      <div class="pz-gift"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.6"/><rect x="2.4" y="6" width="19.2" height="3.6" rx="1.2"/><path d="M12 6v15M12 6C10 6 8 5 8 3.6S10.2 2.6 12 6zM12 6c2 0 4-1 4-2.4S13.8 2.6 12 6z"/></svg></span><div><strong>{{ free_minutes|int }} minutes free</strong><small>Every month</small></div></div>
+      <div class="pz-hero">
+        <div class="pz-hero-text">
+          <h1 class="pz-h1">Pay only<br>for what you use.</h1>
+          <p class="pz-sub">AI and human-reviewed audio &amp; video pricing. No subscription needed; you always see the exact price first.</p>
+          <div class="pz-gift"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="1.6"/><rect x="2.4" y="6" width="19.2" height="3.6" rx="1.2"/><path d="M12 6v15M12 6C10 6 8 5 8 3.6S10.2 2.6 12 6zM12 6c2 0 4-1 4-2.4S13.8 2.6 12 6z"/></svg></span><div><strong>{{ free_minutes|int }} minutes free</strong><small>Every month</small></div></div>
+        </div>
+        <svg class="pz-art" viewBox="0 0 330 150" fill="none" stroke="#082848" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g stroke-width="3">
+            <path d="M6 64v22M16 54v42M26 38v74M36 26v98M46 44v62M56 56v38M66 62v26M76 56v38M86 66v18M96 44v62M106 30v90M116 56v38M126 60v30"/>
+          </g>
+          <path d="M142 75h40m-9-9 9 9-9 9"/>
+          <rect x="190" y="12" width="86" height="122" rx="9" fill="#fff"/>
+          <path d="M254 12l22 22h-22z" fill="#fff"/>
+          <path d="M202 32h38M202 44h56M202 56h56M202 68h30M202 82h24M232 82h12M202 94h42M202 106h56" stroke-width="2.2"/>
+          <rect x="262" y="76" width="56" height="44" rx="8" fill="#fff"/>
+          <path d="M283 88v20l16-10z" fill="#082848"/>
+        </svg>
+      </div>
 
       {% set in_kenya = (request.headers.get('cf-ipcountry', '') | upper) == 'KE' %}
       <div class="pz-panel" id="pz">
         <div class="pz-controls">
         <div class="pz-ask">
-          <p class="pz-q" aria-hidden="true">What do you need?</p>
+          <p class="pz-q" aria-hidden="true">1. Choose a service</p>
           <fieldset class="pz-services">
             <legend class="sr-only">What do you need?</legend>
             {% set short = {'transcribe': 'Transcription', 'translate': 'Transcription + translation', 'dub': 'Full dubbing'} %}
@@ -23,7 +37,7 @@
           </fieldset>
         </div>
         <div class="pz-minutes">
-          <label for="pz-min" class="pz-q">How long is your audio?</label>
+          <label for="pz-min" class="pz-q">2. Enter audio length</label>
           <div class="pz-minutes-row">
             <span class="pz-minutes-field"><input type="number" id="pz-min" min="0" step="1" value="10" inputmode="numeric"> <span>minutes</span></span>
             <span class="pz-chips" role="group" aria-label="Quick lengths">
@@ -32,9 +46,10 @@
           </div>
         </div>
         </div>
+        <a class="pz-step3" href="#pz-cards"><span>3. See your price</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <h3 class="sr-only">Estimate your cost</h3>
 
-        <div class="pz-cards" aria-live="polite">
+        <div class="pz-cards" id="pz-cards" aria-live="polite">
           <article class="pz-card">
             <header><span class="pz-cic ci-green" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span><div class="pz-ctitle"><h4>Instant AI</h4><span>Fast, accurate results</span></div><span class="pz-free">First {{ free_minutes|int }} min free</span></header>
             <p class="pz-price"><span class="pz-from">from</span> <b id="pz-rate-ai">$0.00</b><span>/ audio-minute</span></p>
@@ -59,7 +74,7 @@
               <li>Selected languages &middot; <a href="/human-review">see which</a></li>
               <li>Word, text and SRT downloads</li>
             </ul>
-            <a href="/login?mode=signup" class="btn cta-olive" data-cta="pricing-human">Order human review</a>
+            <a href="/start/human" class="btn cta-olive" data-cta="pricing-human">Order human review</a>
           </article>
         </div>
         <p class="pz-fine">All prices are in US dollars per audio-minute. Free minutes apply to Instant AI transcription only, to process and read; to download or edit a result you pay for that order.
@@ -122,10 +137,10 @@
               {% if meetings_enabled() %}<li>Kauli can join your meetings</li>{% endif %}
               <li>Email support</li>
             </ul>
-            <a href="/login?mode=signup" class="btn secondary" data-cta="pricing-plan-pro">Choose {{ pro['name'] }}</a>
+            <a href="/start/plan/pro" class="btn secondary" data-cta="pricing-plan-pro">Choose {{ pro['name'] }}</a>
           </article>
           <article class="pz-plan featured">
-            <span class="pz-plan-flag">Best for regular premium work</span>
+            <span class="pz-plan-flag">Most popular</span>
             <h4>{{ prem['name'] }}</h4>
             <p class="pz-plan-for">For premium work, small or in bulk</p>
             <p class="pz-plan-price"><span class="pz-m"><b>${{ prem['price_usd'] }}</b><span>/ month</span></span></p>
@@ -139,7 +154,7 @@
               <li>Faster turnaround</li>
               <li>Realistic voices and high-quality translations, allocated to your orders automatically</li>
             </ul>
-            <a href="/login?mode=signup" class="btn cta-olive" data-cta="pricing-plan-premium">Choose {{ prem['name'] }}</a>
+            <a href="/start/plan/premium" class="btn cta-olive" data-cta="pricing-plan-premium">Choose {{ prem['name'] }}</a>
           </article>
           <article class="pz-plan pz-plan-custom">
             <h4>Enterprise</h4>

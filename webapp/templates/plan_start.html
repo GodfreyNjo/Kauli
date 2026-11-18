@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Confirm your {{ plan['name'] }} plan{% endblock %}
+{% block content %}
+<div class="pay-wrap">
+  <a href="/account/billing" class="breadcrumb">&larr; Back to plans</a>
+  <h1 class="pay-title">Your {{ plan['name'] }} plan</h1>
+  <p class="pay-lede">Everything is filled in. Check it, then continue to payment. Your plan is active as soon as the payment goes through.</p>
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  {% if already %}
+  <div class="pay-card"><p class="ok" style="margin:0;">You already have the {{ plan['name'] }} plan. <a href="/account/billing">See your plan</a></p></div>
+  {% else %}
+  <form method="post" action="/account/billing/checkout" id="plan-form" class="pay-grid">
+    <input type="hidden" name="plan" value="{{ plan_key }}">
+    <section class="pay-card pay-summary" aria-labelledby="ps-plan">
+      <h2 class="pay-card-title" id="ps-plan">{{ plan['name'] }}</h2>
+      <p class="pay-card-sub">{{ plan['blurb'] }}</p>
+      <div class="pay-options" role="radiogroup" aria-label="Billing period">
+        <label class="pay-option"><input type="radio" name="interval" value="month" data-price="{{ plan['price_usd'] }}" data-hint="month"{% if interval == 'month' %} checked{% endif %}>
+          <span class="pay-option-body"><strong>Monthly</strong><small>${{ plan['price_usd'] }} a month, renews every month</small></span></label>
+        <label class="pay-option"><input type="radio" name="interval" value="year" data-price="{{ plan['price_usd_year'] }}" data-hint="year"{% if interval == 'year' %} checked{% endif %}>
+          <span class="pay-option-body"><strong>Yearly</strong><small>${{ plan['price_usd_year'] }} a year{% if yearly_saving %} &middot; save {{ yearly_saving }}%{% endif %}</small></span></label>
+      </div>
+      <div class="pay-total"><span>Total today</span><b id="plan-total">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</b></div>
+      {% for key, hint in local_hints.items() %}{% if hint %}<p class="pay-sub" data-for="{{ key }}"{% if key != interval %} hidden{% endif %}>{{ hint }}</p>{% endif %}{% endfor %}
+      <ul class="pz-list" style="margin-top:14px;">
+        <li><strong>{{ '{:,}'.format(plan['included_ai_minutes']|int) }} Instant AI minutes</strong> every month</li>
+        <li><strong>{{ plan['included_human_minutes']|int }} human-reviewed minutes</strong> every month</li>
+        <li>Downloads and delivery unlocked</li>
+      </ul>
+    </section>
+
+    <section class="pay-card pay-method" aria-labelledby="ps-pay">
+      <h2 class="pay-card-title" id="ps-pay">Pay with</h2>
+      <p class="pay-card-sub">Your plan is set up the moment the payment is confirmed.</p>
+      <div class="pay-options" role="radiogroup" aria-label="Payment method" id="provider-select">
+        <label class="pay-option{% if not paystack_configured %} is-off{% endif %}">
+          <input type="radio" name="provider" value="paystack" {% if paystack_configured %}checked{% else %}disabled{% endif %}>
+          <span class="pay-option-body"><strong>{% if show_mobile_money %}Card or mobile money{% else %}Card{% endif %}</strong>
+            <small>{% if paystack_configured %}Secure checkout{% else %}Unavailable right now{% endif %}</small></span>
+        </label>
+        {% if show_mobile_money and mpesa_live %}
+        <label class="pay-option"><input type="radio" name="provider" value="mpesa"><span class="pay-option-body"><strong>M-Pesa direct</strong><small>No card needed</small></span></label>
+        {% endif %}
+      </div>
+      {% if show_mobile_money and mpesa_live %}
+      <label id="phone-field" class="pay-phone" hidden>M-Pesa phone number
+        <input type="tel" name="phone" placeholder="2547XXXXXXXX">
+      </label>
+      {% endif %}
+      <button type="submit" id="plan-go" class="pay-btn">Continue to payment &middot; <span id="plan-go-amount">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</span> <span aria-hidden="true">&rarr;</span></button>
+      <p class="pay-redirect" id="paystack-note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg>You will pay on a secure page, then come straight back here.</p>
+    </section>
+  </form>
+  <script>
+    (function () {
+      var form = document.getElementById("plan-form"); if (!form) return;
+      var total = document.getElementById("plan-total"), amount = document.getElementById("plan-go-amount"), phone = document.getElementById("phone-field");
+      function update() {
+        var period = form.querySelector('input[name="interval"]:checked'), method = form.querySelector('input[name="provider"]:checked');
+        if (period) {
+          total.textContent = amount.textContent = "$" + period.getAttribute("data-price");
+          [].forEach.call(form.querySelectorAll("[data-for]"), function (p) { p.hidden = p.getAttribute("data-for") !== period.value; });
+        }
+        if (phone) phone.hidden = !method || method.value !== "mpesa";
+      }
+      form.addEventListener("change", update); update();
+      form.addEventListener("submit", function () { var b = document.getElementById("plan-go"); b.disabled = true; b.textContent = "Taking you to the payment page..."; });
+    })();
+  </script>
+  {% endif %}
+</div>
+{% endblock %}

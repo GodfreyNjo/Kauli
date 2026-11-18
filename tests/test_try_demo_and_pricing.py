@@ -88,7 +88,7 @@ def test_demo_is_linked_from_home_and_the_sitemap(client):
 def test_pricing_is_one_clear_choice_with_two_plans_and_a_custom_one(client):
     html = client.get("/pricing").text
     section = re.search(r'<section class="m-section" id="pricing">.*?</section>', html, re.S).group(0)
-    assert "Simple pricing. Pay only for what you use." in section
+    assert "Pay only<br>for what you use." in section
     assert section.count('<article class="pz-plan') == 3
     assert re.findall(r'<article class="pz-plan[^"]*"[^>]*>\s*(?:<span[^>]*>[^<]*</span>\s*)?<h4>([^<]+)</h4>', section) == ["Pro", "Premium", "Enterprise"]
     assert "Free</div>" not in section and 'href="/demo?interest=enterprise"' in section
