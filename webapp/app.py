@@ -6124,7 +6124,7 @@ def create_order(
         if service_level == "dub":
             addon_premium_voice = "1"
     if review_tier not in billing.REVIEW_TIERS:
-        review_tier = "human"
+        review_tier = "ai" if not review_tier.strip() else "human"      # no choice made = the default, Instant AI
     if source_lang in MANUAL_TRANSCRIPTION_LANGUAGES:
         # A person has to transcribe these by hand (no ASR model) - there is
         # no such thing as an instant, no-human version of that.

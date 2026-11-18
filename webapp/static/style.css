@@ -10569,3 +10569,17 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .pm-chip { color: #1b2b45; } .pm-chip[hidden] { display: none; }
 .pm-mpesa { color: #1a9444; font-size: inherit; } .pm-airtel { color: #e11d2e; font-size: inherit; text-transform: none; }
 .pm-apple { color: #000; }
+
+/* ---- Sign in and sign up: a calmer rhythm between the parts (the card still scales to fit the window) ---- */
+@media (min-width: 901px) { .auth-shell--welcome .auth-form-inner { max-width: 600px; padding: 34px 44px 26px; } }
+.auth-shell--welcome h1 { margin: 0 0 8px; }
+.auth-shell--welcome .auth-sub { margin: 0 0 22px; line-height: 1.5; }
+.auth-shell--welcome .auth-google-btn { padding: 13px; }
+.auth-shell--welcome .auth-divider { margin: 20px 0; }
+.auth-shell--welcome .auth-field { margin-bottom: 18px; }
+.auth-shell--welcome .auth-field > label, .auth-shell--welcome label.auth-label { display: block; margin-bottom: 8px; }
+.auth-shell--welcome .auth-forgot { margin: 4px 0 22px; text-align: right; }
+.auth-shell--welcome .auth-actions { margin-top: 6px; gap: 20px; }
+.auth-shell--welcome .auth-linkrow { gap: 14px; }
+.auth-shell--welcome .auth-link-text { gap: 4px; line-height: 1.35; }
+.auth-shell--welcome .auth-consent { margin: 22px 0 0; padding-top: 16px; line-height: 1.6; }

@@ -55,5 +55,7 @@ def _later() -> None:
 def register(app_module) -> None:
     global A
     A = app_module
+    from . import instant_ai_release
+    instant_ai_release.start(app_module)            # Instant AI orders parked for review ship by themselves
     if "pytest" not in sys.modules:
         threading.Thread(target=_later, daemon=True).start()

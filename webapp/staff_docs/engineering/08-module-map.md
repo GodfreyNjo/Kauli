@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12250 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12246 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -51,10 +51,11 @@ docstring instead, then run the script.
 | `guest_limits.py` | 121 | Keeping the free try for the people it is meant for: limits that cannot be reset by cancelling, clearing cookies or waiting for a restart |
 | `guest_try.py` | 524 | The free try-it box on the home page: send a file or a video link with no account, see a short part of the result, and open the whole thing in a free account |
 | `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
+| `instant_ai_release.py` | 71 | Instant AI orders ship by themselves: none waits for a person to mark it ready |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `integration_cards.py` | 36 | How the integration cards are dressed and laid out on the Integrations tab |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
-| `job_recovery.py` | 59 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
+| `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
@@ -88,7 +89,7 @@ docstring instead, then run the script.
 | `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
-| `pricing_page.py` | 58 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
+| `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 120 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
