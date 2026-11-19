@@ -129,7 +129,7 @@ docstring instead, then run the script.
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
-| `worker.py` | 301 | Runs the real kauli pipeline in a background thread and syncs order status |
+| `worker.py` | 310 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
