@@ -47,13 +47,9 @@ FROM python:3.12-slim AS base
 # scan_for_malware() has been coded against since the upload-security
 # work, but was never actually installed anywhere - confirmed live, it
 # was silently running in the documented fail-open "not scanned" mode
-# this whole time. Deliberately just `clamav` (clamscan + freshclam),
-# not `clamav-daemon` (clamdscan) - a persistent clamd daemon needs its
-# own process supervision inside a single-CMD container for a speed
-# advantage (10-30s saved per scan) that doesn't matter at Kauli's real
-# upload volume; scan_for_malware() already prefers clamdscan and falls
-# back to clamscan on its own, so this is a real, working choice within
-# what the existing code already supports, not a compromise.
+# this whole time. clamav-daemon (clamd + clamdscan) is added in its own
+# layer further down: the 29s clamscan wait turned out to matter a lot
+# to people uploading from a phone.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg curl build-essential clamav \
     && rm -rf /var/lib/apt/lists/*
@@ -118,6 +114,26 @@ RUN mkdir -p data/voices && cd data/voices && \
     curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/high/en_US-lessac-high.onnx && \
     curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/high/en_US-lessac-high.onnx.json
 
+# clamd, the always-on scanner (2026-11-19): measured live, clamscan took
+# 29s per upload because it loads every signature from disk on each call,
+# which made a phone upload feel stuck. clamd keeps the signatures loaded,
+# so clamdscan answers in about a second. It is its own layer here (not in
+# the apt line above) so adding it doesn't rebuild the torch layers. It
+# runs as the kauli user (no User/LocalSocketGroup lines: a non-root
+# process can't switch to them), on the socket clamdscan expects, and the
+# CMD below starts it. While it loads after a restart, scan_for_malware()
+# falls back to clamscan, so no upload goes unscanned.
+RUN apt-get update && apt-get install -y --no-install-recommends clamav-daemon \
+    && rm -rf /var/lib/apt/lists/* \
+    && sed -i -e '/^User /d' -e '/^LocalSocketGroup /d' -e '/^LocalSocketMode /d' -e '/^Example/d' \
+       -e '/^LocalSocket /d' -e '/^Foreground /d' /etc/clamav/clamd.conf \
+    && printf 'LocalSocket /var/run/clamav/clamd.ctl\nLocalSocketMode 660\nForeground false\n' \
+       >> /etc/clamav/clamd.conf
+
+# setuptools 78.1 has published advisories (pip-audit, 2026-11-19); it is only used to install packages, so
+# upgrading it after everything else is installed changes nothing at run time.
+RUN pip install --no-cache-dir --upgrade "setuptools>=84.1.0"
+
 # Real app code - copied last so a code-only change doesn't invalidate
 # the (slow, multi-GB) dependency layers above during a rebuild.
 COPY kauli/ kauli/
@@ -171,4 +187,7 @@ EXPOSE 8000
 # starts, not the shell - real signal handling (SIGTERM on `docker stop`
 # reaches uvicorn itself for a clean shutdown, not a wrapper shell that
 # swallows it).
-CMD ["sh", "-c", "freshclam --quiet >/tmp/freshclam.log 2>&1 & exec uvicorn webapp.app:app --host 0.0.0.0 --port 8000"]
+#
+# clamd starts in the background too (it loads its signatures, about 20s,
+# then serves every scan; see the clamd note above).
+CMD ["sh", "-c", "freshclam --quiet >/tmp/freshclam.log 2>&1 & clamd >/tmp/clamd.log 2>&1 & exec uvicorn webapp.app:app --host 0.0.0.0 --port 8000"]

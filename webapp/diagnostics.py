@@ -143,7 +143,8 @@ def find_error(reference: str) -> dict | None:
 
 def configuration_checks() -> list[tuple[str, bool, str]]:
     """(what, switched on, what it affects) for each outside service. Yes or no only; secrets are never shown."""
-    from . import billing, mailer, r2_uploads
+    from . import billing, mailer, page_translate, r2_uploads
+    translating, problem = page_translate.health()
     return [
         ("Email sending (Brevo)", mailer.email_configured(), "receipts, welcome and reminder emails"),
         ("Card payments (Paystack)", billing.paystack_configured(), "paying for orders by card or mobile money"),
@@ -153,6 +154,8 @@ def configuration_checks() -> list[tuple[str, bool, str]]:
         ("Translation and AI help (Anthropic)", bool(os.environ.get("ANTHROPIC_API_KEY")),
          "translation quality and AI assist"),
         ("Large uploads (R2 storage)", r2_uploads.r2_configured(), "uploads over 100 MB"),
+        ("Page translation (Azure Translator)", translating,
+         problem or "pages in the other 10 languages; text already translated is kept either way"),
         ("Error reporting (Sentry)", bool(os.environ.get("SENTRY_DSN")), "failures also sent to Sentry"),
     ]
 

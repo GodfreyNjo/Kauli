@@ -109,13 +109,19 @@ def ensure_fresh_token(connection) -> str:
     db.update_youtube_access_token) first if the stored one has expired.
     Imports db locally to avoid a real circular import (db.py doesn't
     import this module, but app.py imports both)."""
-    from . import db
-    if connection["expires_at"] > time.time() + 60:
-        return connection["access_token"]
-    tokens = refresh_access_token(connection["refresh_token"])
+    from . import db, token_vault
+    if connection["expires_at"] > time.time() + 60 and token_vault.open_(connection["access_token"]):
+        return token_vault.open_(connection["access_token"])
+    tokens = refresh_access_token(token_vault.open_(connection["refresh_token"]) or "")
     expires_at = time.time() + tokens.get("expires_in", 3600)
-    db.update_youtube_access_token(connection["user_id"], tokens["access_token"], expires_at)
+    db.update_youtube_access_token(connection["user_id"], token_vault.seal(tokens["access_token"]), expires_at)
     return tokens["access_token"]
+
+
+def sealed(tokens: dict) -> tuple[str | None, str | None]:
+    """The access and refresh tokens as they are stored: encrypted (webapp/token_vault.py)."""
+    from . import token_vault
+    return token_vault.seal(tokens["access_token"]), token_vault.seal(tokens["refresh_token"])
 
 
 def upload_caption(access_token: str, video_id: str, language: str, srt_path: str, name: str) -> None:

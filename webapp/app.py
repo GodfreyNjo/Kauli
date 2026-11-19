@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, live_progress  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, live_progress  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -116,7 +116,7 @@ def probe_duration_minutes(path: str) -> float:
 # a missing PO token. Real signed-in-account cookies remain the documented
 # fallback if YouTube ever closes this off too, but that's a deliberate
 # account-security tradeoff to make only if this stops being enough.
-YT_DLP_EXTRACTOR_ARGS = {
+YT_DLP_EXTRACTOR_ARGS = {"max_filesize": upload_security.MAX_UPLOAD_BYTES,  # a link never fetches more than an upload
     "extractor_args": {
         "youtube": {"player_client": ["android", "tv", "web_safari", "web"]},
         "youtubepot-bgutilhttp": {"base_url": ["http://bgutil-provider:4416"]},
@@ -173,7 +173,7 @@ def _download_youtube(url: str, dest_dir: Path) -> tuple[Path, str, str | None]:
     Returns (path, display_filename, youtube_video_id_or_None).
     """
     site = video_links.site_for(url)
-    if not site:
+    if not site or not video_links.public_host(url):
         raise ValueError("unsupported url")
     dest_dir.mkdir(parents=True, exist_ok=True)
     ydl_opts = {
@@ -4046,8 +4046,8 @@ def youtube_connect_callback(request: Request, code: str = "", state: str = "", 
         tokens = youtube_captions.exchange_code_for_tokens(code, redirect_uri)
         expires_at = time.time() + tokens.get("expires_in", 3600)
         channel_id, channel_title = youtube_captions.get_channel_info(tokens["access_token"])
-        db.save_youtube_connection(user["id"], channel_id, channel_title,
-                                    tokens["access_token"], tokens["refresh_token"], expires_at)
+        db.save_youtube_connection(user["id"], channel_id, channel_title, *youtube_captions.sealed(tokens),
+                                    expires_at)
     except Exception as exc:  # noqa: BLE001 - a real, specific message beats a stack trace for the client
         return RedirectResponse(f"{next_url}?youtube_error={quote(str(exc)[:200])}", status_code=303)
     return RedirectResponse(f"{next_url}?youtube_connected=1", status_code=303)
@@ -5932,31 +5932,28 @@ def client_wizard_event(request: Request, step: str = Form(...)):
 
 
 @app.post("/account/orders/presign-upload")
-def client_presign_upload(request: Request, filename: str = Form(...), content_type: str = Form("")):
-    """Step 1 of the direct-to-R2 upload flow: issue a short-lived,
-    write-only URL for exactly one new object key, so the client's
-    browser can PUT the raw file straight to R2 - never through this
-    app, never through the Cloudflare Tunnel it sits behind. That
-    matters because Cloudflare's own documented limit for a
-    Tunnel-proxied hostname is 100MB per request body (Free/Pro plan);
-    a bigger file posted the old way could stall before ever reaching
-    this app at all (confirmed live against a real stuck client
-    upload). The extension is checked here, before any URL is handed
-    out - the size itself still gets the real, authoritative check
-    later, once the file is actually on disk (see create_order /
-    client_resume_order), because R2 has no way to enforce our app's
-    byte cap on the client's raw PUT."""
+def client_presign_upload(request: Request, filename: str = Form(...), content_type: str = Form(""), size: int = Form(0)):
+    """Step 1 of the direct-to-R2 upload flow: a short-lived, write-only URL for one new random object key and
+    exactly `size` bytes, so the browser PUTs the file straight to storage, not through this app or the tunnel in
+    front of it (which stalls a request body over 100 MB). The name is checked here (upload_security.clean_name)
+    and the size must be within the cap: storage itself then refuses any other size, because the size is part
+    of the signature. A page from before sizes were sent gets 409, and its browser sends a small file directly.
+    The file still gets every check once it is on disk (create_order / client_resume_order)."""
     user = current_user(request)
     if not user or user["role"] != "client":
         return JSONResponse({"error": "Not signed in."}, status_code=401)
     if not r2_uploads.r2_configured():
         return JSONResponse({"error": "Direct upload isn't configured on this server yet."}, status_code=503)
-    ext = Path(filename or "").suffix.lower()
-    if ext not in upload_security.ALLOWED_MEDIA_EXTENSIONS:
-        allowed = ", ".join(sorted(upload_security.ALLOWED_MEDIA_EXTENSIONS))
-        return JSONResponse({"error": f"That file type isn't accepted. Allowed: {allowed}"}, status_code=400)
-    key = r2_uploads.new_upload_key(filename)
-    put_url = r2_uploads.generate_presigned_put(key, content_type)
+    if not size:
+        return JSONResponse({"error": "Please refresh the page and try again."}, status_code=409)
+    if size < 0 or size > upload_security.MAX_UPLOAD_BYTES:
+        return JSONResponse({"error": "That file is larger than the 2 GB limit."}, status_code=400)
+    try:
+        upload_security.clean_name(filename, upload_security.ALLOWED_MEDIA_EXTENSIONS)
+    except upload_security.UploadRejected as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    key = r2_uploads.new_upload_key(filename, user["client_scope_id"])
+    put_url = r2_uploads.generate_presigned_put(key, content_type, size)
     if not put_url:
         return JSONResponse({"error": "Couldn't prepare the upload right now - try again shortly."}, status_code=502)
     return JSONResponse({"upload_key": key, "put_url": put_url})
@@ -5986,7 +5983,7 @@ def _resolve_uploaded_audio(upload_key: str, order_upload_dir: Path, client_id: 
             return audit, original_filename
         finally:
             staged.unlink(missing_ok=True)
-    size = r2_uploads.head_object_size(upload_key)
+    size = r2_uploads.head_object_size(upload_key, client_id)
     if size is None:
         raise upload_security.UploadRejected(
             "That upload wasn't found - it may have expired. Please try uploading again.")
@@ -5994,7 +5991,7 @@ def _resolve_uploaded_audio(upload_key: str, order_upload_dir: Path, client_id: 
         r2_uploads.delete_object(upload_key)
         raise upload_security.UploadRejected(
             f"File is larger than the {upload_security.MAX_UPLOAD_BYTES // (1024 * 1024 * 1024)}GB limit.")
-    original_filename = upload_key.rsplit("/", 1)[-1]
+    original_filename = r2_uploads.name_for(upload_key)
     staged_path = order_upload_dir / f"_r2_staged_{uuid.uuid4().hex}{Path(original_filename).suffix}"
     if not r2_uploads.download_object(upload_key, staged_path):
         raise upload_security.UploadRejected(
@@ -6534,7 +6531,7 @@ def create_order(
         # staff_set_dub_voice's server-side check for the part that
         # actually enforces this - a client can grant this later too, see
         # client_grant_voice_clone_consent below.
-        db.set_voice_clone_consent(order_id, request.client.host if request.client else None)
+        access_audit.consent(order_id, request)
     if cost["credits_applied"] > 0:
         # Already deducted above by db.reserve_wallet_credits, atomically,
         # at the moment it was granted - not repeated here (see that call's
@@ -7167,7 +7164,7 @@ def client_grant_voice_clone_consent(request: Request, order_id: str):
     order = db.get_order(order_id)
     if not order or order["client_id"] != user["client_scope_id"]:
         return HTMLResponse("Order not found.", status_code=404)
-    db.set_voice_clone_consent(order_id, request.client.host if request.client else None)
+    access_audit.consent(order_id, request)
     return RedirectResponse(f"/account/orders/{order_id}", status_code=303)
 
 
@@ -12230,6 +12227,8 @@ guest_try.register(sys.modules[__name__])             # the free try-it box on t
 start_intents.register(sys.modules[__name__])         # /start/human and /start/plan/...: the choice is made before sign-up
 workspace.register(sys.modules[__name__])             # the Workspace tab: team, shared files and notes, activity
 email_prefs.register(sys.modules[__name__])           # unsubscribe, one-click and resubscribe
+content_reports.register(sys.modules[__name__])       # /report and Staff > Reports: content that must come down
+access_audit.register(sys.modules[__name__])          # staff views of customer files and voice consent, logged
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

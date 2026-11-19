@@ -3,6 +3,54 @@
 Decisions that a newcomer would otherwise reverse by accident. Each says what was decided, why, and what it costs. Add a new entry when you make a decision that is hard to see from the code.
 Newest first.
 
+## D26. Sector pages name only the integrations that really deliver (2026-11)
+
+**Decision.** The NGO, media and broadcast, call center, courses and interview pages (`solution_sectors.py`) each have a hero picture, an "automated pipeline" card, short benefit cards, and only their own demo with its short video, as on the YouTube and podcast pages (D23). The pipeline names only destinations a finished order is really sent to: the services in `connections.deliver_order_ready`, the signed webhook and the API. A test fails if a page names any other.
+**Why.** "Delivered automatically through our integrations" is the strongest line on these pages, and it is only worth anything if every name in it is true.
+**Cost.** Adding a destination to a page means adding it to `deliver_order_ready` first. The pages' long search text stays under "Read more" and "Learn more".
+
+## D25. Storage keys come only from us, media tools read only the local file, and staff views are logged (2026-11)
+
+**Decision.** Direct-to-storage uploads use a random key (no file name) signed for the exact size, and only keys of that form are ever read or deleted. ffprobe and ffmpeg run with `-protocol_whitelist file,pipe` and memory and CPU ceilings. Link fetches must resolve to public addresses and are capped at the upload size. Every staff opening of a customer's order or files is written to `security_events`, as is every voice-cloning consent. YouTube tokens are encrypted like the other integrations'. Anyone can report content at `/report`. The full map, and what is still open, is on [Security and compliance](/staff/engineering/09-security-and-compliance).
+**Why.** A review of the upload path found that the storage key came back from the browser unchecked, in a bucket that also holds the backups: a signed-in customer could have had a backup object deleted. A crafted media file could make ffmpeg fetch internal addresses. The rest closes gaps a customer's security review would ask about first.
+**Cost.** A page left open from before the change gets "please refresh" for files over 100 MB. The staff access log adds one row per person, order and ten minutes.
+
+## D24. The malware scanner runs as an always-on daemon (2026-11)
+
+**Decision.** The image installs `clamav-daemon`, and the container starts `clamd` next to the app. `scan_for_malware()` asks `clamdscan` first. When that gives no verdict (the daemon is still loading or is down), it runs `clamscan`.
+**Why.** Measured live, `clamscan` took 29 seconds per file because it loads every signature on each call. A free try from a phone took 70 seconds and looked broken. `clamdscan` answers in about a second. This reverses the first Dockerfile's choice of `clamscan` alone, which had assumed the wait did not matter.
+**Cost.** About 1 GB more memory for the loaded signatures. Two processes share one container with no supervisor. If `clamd` dies, scans are slow again until the next restart, but they are never skipped.
+
+## D23. Ad landing pages show only their own demo (2026-11)
+
+**Decision.** `/solutions/youtubers` and `/solutions/podcast-transcription` use the "art" hero and short cards (`solution_creators.py`). Each shows only the demo that fits it (`demo_tabs`), and the podcast page adds a 16-second video. The other solution pages keep their own look.
+**Why.** A visitor from an ad decides in seconds. A tab bar of call-centre and lecture demos on a podcast page tells them the page is not for them.
+**Cost.** These two pages differ from the rest, so a change to the shared solution template must be checked on both.
+
+## D22. The free try is checked before a single byte uploads (2026-11)
+
+**Decision.** `/try/precheck` checks the name, the size, the first bytes and the day's limits, then hands out a signed, single-use pass. `/try/start` and `/try/link` refuse any request without one (`guest_gate`). Every page with a try box uses `guest_try_client.js`.
+**Why.** Without it, anyone could send large or fake files to an address that needs no account. Visitors also waited through a whole upload only to be told the file was not allowed.
+**Cost.** One extra request before each try. A page that posts to `/try/start` directly fails, as the solution pages did until they moved to the shared client. New try boxes must use it.
+
+## D21. Only marketing and success emails can be unsubscribed, in one click (2026-11)
+
+**Decision.** Emails sent as `marketing` or `success` carry `List-Unsubscribe` and `List-Unsubscribe-Post` headers and a footer link to `/unsubscribe/{id}`. Receipts, sign-in links and order emails have no unsubscribe.
+**Why.** Gmail and Yahoo require one-click unsubscribe from bulk senders, and CAN-SPAM and GDPR require a way out of marketing. Stopping a receipt or a sign-in link would break the service.
+**Cost.** A customer who wants no email at all has to close the account.
+
+## D20. Payment methods follow where the visit comes from (2026-11)
+
+**Decision.** M-Pesa and Airtel Money are shown only when the visitor's country is Kenya. Everyone else sees the card, plus Apple Pay when the browser says it can use it. The pricing page never mentions Kenya or shillings.
+**Why.** The site is being sold to US customers, and mobile money and shilling prices told them it was not for them. Deciding by the account was also wrong: it misjudged a Kenyan customer abroad and a US customer whose account was opened in Kenya.
+**Cost.** A Kenyan customer abroad or on a VPN sees only the card. Paystack still offers every method on its own page.
+
+## D19. Instant AI orders ship by themselves (2026-11)
+
+**Decision.** Instant AI orders go straight to `ready_for_delivery`. `instant_ai_release.py` releases any that sit in `awaiting_review` for more than three minutes. A missing delivery choice counts as Instant AI. Transcription and translation orders skip text-to-speech.
+**Why.** Instant AI orders were sitting in review for hours, waiting for a staff sign-off nobody needed, which defeated the point of "instant".
+**Cost.** No person looks at an Instant AI order unless the content-safety scan flags it. That is exactly what the "not reviewed by a person" label already says (D3).
+
 ## D18. "Free" buttons open the upload, and pricing has its own page (2026-11)
 
 **Decision.** Every "free" button on the home page (banner, nav, hero, pricing, final band) opens the no-account upload and

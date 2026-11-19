@@ -24,12 +24,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import shutil
 import subprocess
 import tempfile
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import unquote
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024  # 2GB - generous for audio/video, still a real, enforced cap
 CHUNK_SIZE = 1024 * 1024  # stream in 1MB chunks - never buffer a whole upload in memory
@@ -84,6 +87,42 @@ def sniff_container(head: bytes) -> str | None:
     return None
 
 
+# ffprobe and ffmpeg may read only the local file: a crafted file (an HLS playlist dressed as AVI, say) can otherwise
+# make them fetch addresses inside our network. Each run also gets a memory and CPU-time ceiling, so a file built to
+# make a decoder spin or balloon is stopped instead of taking the server with it.
+SAFE_INPUT = ["-protocol_whitelist", "file,pipe"]
+MEDIA_TOOL_MEMORY = 3 * 1024 * 1024 * 1024
+_HIDDEN_CHARS = re.compile(r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069\u200e\u200f]")
+
+
+def _limits(cpu_seconds: int):
+    """For subprocess.run(preexec_fn=...): the ceilings above, on Linux (the server). None elsewhere."""
+    if os.name != "posix":
+        return None
+
+    def apply():
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS, (MEDIA_TOOL_MEMORY, MEDIA_TOOL_MEMORY))
+        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
+    return apply
+
+
+def clean_name(original_filename: str, allowed_extensions: set[str]) -> str:
+    """The extension of a customer's file name, after the tricks are taken out: percent-encoding is decoded first
+    (so "song.mp3%00.php" is seen for what it is), a name with a null byte, a control character or a hidden
+    direction mark (which can make "evil.exe" display as "exe.mp3") is refused, any folder part is dropped, and
+    trailing dots and spaces are ignored. Raises UploadRejected unless the extension is allowed."""
+    name = unquote(original_filename or "")
+    if _HIDDEN_CHARS.search(name):
+        raise UploadRejected("That file name has hidden characters in it. Please rename the file and try again.")
+    name = name.replace("\\", "/").rsplit("/", 1)[-1].strip().rstrip(". ")
+    ext = Path(name).suffix.lower()
+    if ext not in allowed_extensions:
+        allowed = ", ".join(sorted(allowed_extensions))
+        raise UploadRejected(f"That file type isn't accepted. Allowed: {allowed}")
+    return ext
+
+
 def safe_stored_filename(original_filename: str, allowed_extensions: set[str]) -> tuple[str, str]:
     """Never build a filesystem path from a client-supplied filename
     directly - `../../etc/passwd`-style path traversal and null-byte
@@ -91,10 +130,7 @@ def safe_stored_filename(original_filename: str, allowed_extensions: set[str]) -
     UUID-based disk filename; the original name is for display only,
     stored separately in the DB. Raises UploadRejected if the extension
     isn't on the allowlist."""
-    ext = Path(original_filename or "").suffix.lower()
-    if ext not in allowed_extensions:
-        allowed = ", ".join(sorted(allowed_extensions))
-        raise UploadRejected(f"That file type isn't accepted. Allowed: {allowed}")
+    ext = clean_name(original_filename, allowed_extensions)
     return f"{uuid.uuid4().hex}{ext}", ext
 
 
@@ -138,8 +174,8 @@ def probe_media(path: str, timeout_s: int = 30) -> dict | None:
         return None
     try:
         result = subprocess.run(
-            ["ffprobe", "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", path],
-            capture_output=True, timeout=timeout_s,
+            ["ffprobe", "-v", "quiet", *SAFE_INPUT, "-print_format", "json", "-show_format", "-show_streams", path],
+            capture_output=True, timeout=timeout_s, preexec_fn=_limits(timeout_s),
         )
         if result.returncode != 0:
             return None
@@ -158,40 +194,41 @@ def clamav_available() -> bool:
     return shutil.which("clamdscan") is not None or shutil.which("clamscan") is not None
 
 
+def _scan_once(scanner: str, path: str, timeout_s: int) -> tuple[str, int]:
+    result = subprocess.run([scanner, "--no-summary", path], capture_output=True, timeout=timeout_s, text=True)
+    return (result.stdout or "") + (result.stderr or ""), result.returncode
+
+
 def scan_for_malware(path: str, timeout_s: int = 120) -> tuple[bool, str]:
-    """Returns (clean, detail). Prefers clamdscan (talks to the always-on
-    clamd daemon - fast, no per-call signature-DB load) and falls back to
-    clamscan (loads ~28k signatures from disk every invocation - correct
-    but slow, 10-30s+) only if the daemon isn't reachable.
+    """Returns (clean, detail). Tries clamdscan first (asks the always-on clamd daemon: about a second, no
+    signature load) and, when that gives no verdict (the daemon is still loading after a restart, or is not
+    running), clamscan (loads every signature from disk on each call: correct but 20-30s). So a scan is never
+    skipped just because the daemon is down.
 
-    Parses stdout text ("... FOUND" vs "... OK") rather than trusting the
-    process exit code - verified empirically against this ClamAV build
-    that clamdscan's exit code does NOT reliably distinguish clean from
-    infected (returned 0 in both cases in testing), so exit code alone
-    would be a false sense of security here.
+    Reads the "... FOUND" / "... OK" text rather than the exit code: clamdscan's exit code was seen to be 0
+    for clean and infected files alike on this ClamAV build.
 
-    If ClamAV isn't installed at all, returns (True, "not scanned - ...")
-    rather than blocking every upload outright - see the caller in
-    app.py for why that's a deliberate fail-open, not a silent gap."""
-    scanner = shutil.which("clamdscan") or shutil.which("clamscan")
-    if not scanner:
+    If ClamAV isn't installed at all, returns (True, "not scanned - ...") rather than blocking every upload
+    outright - see the caller in app.py for why that's a deliberate fail-open, not a silent gap."""
+    scanners = [s for s in (shutil.which("clamdscan"), shutil.which("clamscan")) if s]
+    if not scanners:
         return True, "not scanned - ClamAV not installed"
-    try:
-        result = subprocess.run(
-            [scanner, "--no-summary", path],
-            capture_output=True, timeout=timeout_s, text=True,
-        )
-        output = (result.stdout or "") + (result.stderr or "")
+    code, problem = 0, ""
+    for scanner in scanners:
+        try:
+            output, code = _scan_once(scanner, path, timeout_s)
+        except subprocess.SubprocessError:
+            problem = "scan timed out - not blocked, see server logs"
+            continue
+        except OSError:
+            problem = "scan failed to run - not blocked, see server logs"
+            continue
         if "FOUND" in output:
-            detail = output.strip().splitlines()[-1] if output.strip() else "malware signature matched"
-            return False, detail
-        if "OK" in output or result.returncode == 0:
+            return False, output.strip().splitlines()[-1] if output.strip() else "malware signature matched"
+        if "OK" in output:
             return True, "clean"
-        return True, f"scan inconclusive (exit {result.returncode}) - not blocked, see server logs"
-    except subprocess.SubprocessError:
-        return True, "scan timed out - not blocked, see server logs"
-    except OSError:
-        return True, "scan failed to run - not blocked, see server logs"
+        problem = f"scan inconclusive (exit {code}) - not blocked, see server logs"
+    return True, problem
 
 
 def sanitize_media_copy(src_path: str, dest_path: str, timeout_s: int = 300) -> bool:
@@ -214,11 +251,11 @@ def sanitize_media_copy(src_path: str, dest_path: str, timeout_s: int = 300) -> 
         return False
     try:
         subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", src_path,
+            ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *SAFE_INPUT, "-i", src_path,
              "-map", "0:v?", "-map", "0:a?",
              "-map_metadata", "-1", "-map_chapters", "-1",
              "-c", "copy", dest_path],
-            check=True, timeout=timeout_s, capture_output=True,
+            check=True, timeout=timeout_s, capture_output=True, preexec_fn=_limits(timeout_s),
         )
         return Path(dest_path).exists() and Path(dest_path).stat().st_size > 0
     except (subprocess.SubprocessError, OSError):
@@ -302,9 +339,9 @@ def extract_sample_frames(video_path: str, n: int = NSFW_SAMPLE_FRAMES, timeout_
         out_path = tmp_dir / f"frame_{i:02d}.jpg"
         try:
             result = subprocess.run(
-                ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", video_path,
+                ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-ss", f"{t:.2f}", *SAFE_INPUT, "-i", video_path,
                  "-frames:v", "1", "-q:v", "4", str(out_path)],
-                capture_output=True, timeout=timeout_s,
+                capture_output=True, timeout=timeout_s, preexec_fn=_limits(timeout_s),
             )
             if result.returncode == 0 and out_path.exists() and out_path.stat().st_size > 0:
                 frames.append(str(out_path))

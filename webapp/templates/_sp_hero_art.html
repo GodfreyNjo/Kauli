@@ -1,0 +1,68 @@
+{# The pictures on the right of a sector page's hero (page.hero_art), drawn in HTML and SVG with real words, so the
+   per-language translation picks them up and nothing is a photo of text. The lines are the opening lines of each page's
+   own demo recording (demo_content.py). The posters are frames of those demo videos. #}
+{% set art = page.hero_art %}
+{% if art == 'video-srt' %}
+<div class="art-vsrt">
+  <div class="avs-player">
+    <figure class="avs-video">
+      <img src="/static/demo/vid-news-en.jpg" alt="" width="640" height="360" loading="eager">
+      <span class="avs-play"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+    </figure>
+    <div class="avs-wave">{% for h in [6, 12, 20, 9, 26, 14, 30, 18, 10, 24, 32, 16, 22, 8, 28, 12, 20, 26, 10, 18, 30, 14, 22, 8, 16, 24, 12, 20, 6, 14] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div>
+  </div>
+  <span class="avs-arrow"><svg viewBox="0 0 48 16" width="44" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h42M36 2l7 6-7 6"/></svg></span>
+  <div class="avs-file">
+    <b>SRT</b><i></i><i></i><i></i>
+    <span class="avs-chips"><span>SRT</span><span>VTT</span><span>MP4</span></span>
+  </div>
+</div>
+{% elif art == 'calls' %}
+<div class="art-calls">
+  <div class="acl-wave">{% for h in [6, 10, 16, 8, 22, 12, 28, 18, 10, 24, 34, 20, 14, 30, 16, 8, 26, 36, 22, 12, 18, 30, 14, 24, 10, 20, 32, 16, 8, 22, 12, 18, 6, 14, 10, 20] %}<i style="--h: {{ h }}px"></i>{% endfor %}<span class="acl-head"></span></div>
+  <div class="acl-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>refund</span><span class="acl-hits">3 calls</span></div>
+  <div class="acl-cols">
+    <div class="acl-col">
+      <p class="acl-who"><i class="acl-dot acl-a"></i>Agent<time>00:00</time></p>
+      <p class="acl-line">Thank you for calling Northside Support. How can I help you today?</p>
+      <p class="acl-who"><i class="acl-dot acl-a"></i>Agent<time>00:11</time></p>
+      <p class="acl-line">I can see the duplicate payment, and I will <mark>refund</mark> it today.</p>
+    </div>
+    <div class="acl-col acl-col-c">
+      <p class="acl-who"><i class="acl-dot acl-c"></i>Customer<time>00:05</time></p>
+      <p class="acl-line">Hi, I was charged twice for my order, and I would like a <mark>refund</mark>.</p>
+      <p class="acl-who"><i class="acl-dot acl-c"></i>Customer<time>00:18</time></p>
+      <p class="acl-line">Thank you, that is all I needed.</p>
+    </div>
+  </div>
+</div>
+{% elif art == 'lesson' %}
+<div class="art-lesson">
+  <p class="als-h">From lesson to global</p>
+  <div class="als-body">
+    <img src="/static/demo/vid-course-en.jpg" alt="" width="640" height="360" loading="eager">
+    <ul class="als-pairs">
+      <li><b>Welcome <span class="als-tag">EN</span></b><small lang="sw" translate="no">Karibu</small></li>
+      <li><b>Let&rsquo;s get started</b><small lang="sw" translate="no">Tuanze</small></li>
+      <li><b>Thank you <span class="als-tag">SW</span></b><small lang="sw" translate="no">Asante</small></li>
+    </ul>
+    <div class="als-net" aria-hidden="true">
+      <span class="als-hub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg></span>
+      {% for code in ['EN', 'SW', 'DE', 'ES', 'ZH', 'FR'] %}<span class="als-node als-n{{ loop.index }}" translate="no">{{ code }}</span>{% endfor %}
+    </div>
+  </div>
+</div>
+{% elif art == 'interview' %}
+<div class="art-int">
+  <div class="ain-doc">
+    <p class="ain-h"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg>Clinic interview<span>Speaker labels &middot; Timestamps</span></p>
+    <ul class="ain-lines">
+      <li><time>00:00</time><b class="ain-s1">Interviewer</b><span>What was the hardest part of building the clinic?</span></li>
+      <li><time>00:04</time><b class="ain-s2">Guest</b><span>Honestly, finding trained nurses.</span></li>
+      <li><time>00:07</time><b class="ain-s2">Guest</b><span><mark>We started with three, and now we have twelve.</mark></span></li>
+    </ul>
+    <span class="ain-quote"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Quote ready</span>
+  </div>
+  <ul class="ain-exports"><li>.docx</li><li>.txt</li><li>.pdf</li><li>.srt</li></ul>
+</div>
+{% endif %}

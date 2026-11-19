@@ -12,6 +12,8 @@ search-friendly text and its FAQ and only changes how it is dressed:
 """
 from __future__ import annotations
 
+from . import solution_sectors
+
 YOUTUBERS = {
     "hero_layout": "art", "hero_art": "link", "hero_try": "button",
     "hero_h1": "Translate your YouTube videos", "hero_accent": "YouTube videos",
@@ -69,3 +71,4 @@ PODCAST = {
 def apply(pages: dict) -> None:
     pages.get("youtubers", {}).update(YOUTUBERS)
     pages.get("podcast-transcription", {}).update(PODCAST)
+    solution_sectors.apply(pages)          # NGOs, media and broadcast, call centers, courses, interviews

@@ -8,10 +8,11 @@ docstring instead, then run the script.
 
 | Module | Lines | What it is for |
 |---|---:|---|
+| `access_audit.py` | 81 | Who looked at a customer's recording, and who confirmed consent to clone a voice: both go to security_events |
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12246 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12245 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -32,11 +33,12 @@ docstring instead, then run the script.
 | `cloud_import.py` | 266 | Import a recording straight from Google Drive, OneDrive or Dropbox |
 | `cloud_links.py` | 94 | Turn a share link from Google Drive, OneDrive or Dropbox into an address the server can download |
 | `connections.py` | 634 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
+| `content_reports.py` | 154 | Reporting content: anyone can tell us a shared page or an upload is illegal, infringes copyright, is harmful, or exposes someone's private information, and staff act on it |
 | `db.py` | 5735 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
-| `diagnostics.py` | 174 | Diagnostics: find out quickly what went wrong, and where |
-| `diagnostics_routes.py` | 105 | The routes behind diagnostics and the engineering guide |
+| `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
+| `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
@@ -83,7 +85,7 @@ docstring instead, then run the script.
 | `order_emails.py` | 100 | The "your order is ready" email, written the way the leading services write it |
 | `order_instructions.py` | 72 | Change an order's instructions after reaching the payment page, then carry on paying |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
-| `page_translate.py` | 401 | Every page in the visitor's own language, not just the screens we translated by hand |
+| `page_translate.py` | 434 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `pay_reminder.py` | 162 | The payment reminder: someone placed an order, did not pay, and was never told it is still waiting |
 | `pay_retry.py` | 190 | One checkout per order: paying again is never refused, and the same order cannot be paid for twice |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
@@ -93,7 +95,7 @@ docstring instead, then run the script.
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
-| `r2_uploads.py` | 120 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
+| `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
@@ -102,14 +104,16 @@ docstring instead, then run the script.
 | `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
-| `solution_creators.py` | 72 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
+| `solution_creators.py` | 74 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
 | `solution_pages.py` | 794 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
+| `solution_sectors.py` | 220 | The look and words of five sector pages: NGOs, media and broadcast, call centers, courses and training, interviews |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
 | `start_intents.py` | 84 | From a button on the pricing page to the account, with the choice already made |
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |
 | `supabase_auth.py` | 414 | Thin wrapper around supabase-py for email/password auth |
 | `tat.py` | 147 | Turnaround-time (deadline) calculation - a real, deterministic formula from known variables (plan tier, service level, audio duration), not a guess and not an AI estimate |
+| `token_vault.py` | 67 | Sign-in tokens we hold for customers' other accounts (YouTube today) are kept encrypted in the database |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 123 | Nothing is transcribed twice |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
@@ -117,17 +121,17 @@ docstring instead, then run the script.
 | `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |
 | `ui_text_pay.py` | 101 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript |
-| `upload_security.py` | 501 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
+| `upload_security.py` | 538 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `us_market.py` | 115 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
-| `video_links.py` | 127 | Which video links we will fetch, and what to say when one cannot be fetched |
+| `video_links.py` | 144 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 301 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
-| `youtube_captions.py` | 147 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
+| `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
 
 ## The processing pipeline: transcription, translation, voices (`kauli/`)

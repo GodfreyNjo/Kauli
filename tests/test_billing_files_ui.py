@@ -20,7 +20,8 @@ def test_payment_history_folds_away(env, wav_bytes):
     env.place(wav_bytes)
     env.db.create_payment("p1", "u1", "pro", 6.72, None, "USD", "paystack", order_id=None)
     html = env.client.get("/account/billing").text
-    assert '<details class="ds-card collapsible-card" id="payment-history" open>' in html and "Payment history" in html
+    assert '<details class="ds-card collapsible-card bl3-history" id="payment-history" open>' in html
+    assert "Payment history" in html
 
 
 def test_the_order_page_top_folds_away_once_the_order_is_ready(env, wav_bytes):

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block theme %}{{ theme }}{% endblock %}
+{% block title %}Content reports{% endblock %}
+{% block content %}
+<h1>Content reports</h1>
+<p class="muted" style="margin-top:0;">Reports people send from <a href="/report">/report</a>, open ones first. Take
+  content down with the order's own tools (turn its share link off, or delete the order), then record what you did here.
+  Every change keeps who made it and when.</p>
+{% if not rows %}
+<div class="card"><p class="muted" style="margin:0;">No reports yet.</p></div>
+{% endif %}
+{% for r in rows %}
+<div class="card cr-staff cr-{{ r.status }}">
+  <p style="margin:0 0 6px;"><b>{{ r.id }}</b> · {{ reasons.get(r.reason, r.reason) }} ·
+    <span class="badge">{{ r.status.replace('_', ' ') }}</span></p>
+  <p style="margin:0 0 6px; overflow-wrap:anywhere;">Link: {{ r.url }}</p>
+  <p style="margin:0 0 6px; white-space:pre-wrap;">{{ r.details }}</p>
+  <p class="muted" style="margin:0 0 10px;">From {{ r.reporter_name or 'no name' }} &lt;{{ r.reporter_email }}&gt;
+    {% if r.handled_by %}· last changed by {{ r.handled_by }}{% endif %}{% if r.action_note %} · {{ r.action_note }}{% endif %}</p>
+  <form method="post" action="/staff/reports/{{ r.id }}/status" class="cr-staff-form">
+    <select name="status" aria-label="Status">
+      {% for s in statuses %}<option value="{{ s }}"{% if s == r.status %} selected{% endif %}>{{ s.replace('_', ' ') }}</option>{% endfor %}
+    </select>
+    <input type="text" name="note" maxlength="2000" placeholder="What was done" value="{{ r.action_note or '' }}">
+    <button type="submit" class="secondary">Save</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

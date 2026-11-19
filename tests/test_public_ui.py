@@ -249,8 +249,11 @@ def test_use_case_menu_replaces_solutions_and_links_real_pages(client):
 def test_hero_subtitle_is_short_and_the_button_comes_straight_after_it(client):
     html = client.get("/").text
     sub = re.search(r'<p class="tk-hero-sub">(.*?)</p>', html, re.S).group(1).strip()
-    assert sub == ("Transcripts, subtitles, translation and dubbing in 76+ languages. "
-                   "Fast AI, with human review when it has to be right.")
+    words = re.sub(r"<[^>]+>", "", sub)
+    assert words == ("Transcripts, subtitles, translation and dubbing in 76+ languages. "
+                     "Fast AI, with human review when it has to be right.")
+    for bold in ("human review", "Fast AI", "76+"):
+        assert f"<strong>{bold}</strong>" in sub, bold
     assert '<details class="tk-more">' not in html                                     # no "Learn more" block in the hero
     hero = html.split('class="tk-hero-sub"')[1].split('class="hx-visual"')[0]
     assert hero.index("tk-hero-ctas") < hero.index("tk-hero-fine")

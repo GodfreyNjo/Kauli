@@ -21,7 +21,9 @@ recorder straight away, instead of failing on the server first.
 """
 from __future__ import annotations
 
+import ipaddress
 import os
+import socket
 from urllib.parse import urlsplit
 
 # site name -> the domains it lives on (a subdomain such as player.vimeo.com or m.youtube.com counts; a
@@ -61,6 +63,21 @@ def site_for(url: str | None) -> str | None:
         if any(host == d or host.endswith("." + d) for d in domains):
             return site
     return None
+
+
+def public_host(url: str) -> bool:
+    """True when every address the link's host resolves to is a public one. Checked just before a fetch, so a name
+    on an allowed site that points inside our network (127.0.0.1, 10.x, 169.254.169.254 and the like) is refused."""
+    try:
+        host = urlsplit(url).hostname or ""
+        addresses = {info[4][0] for info in socket.getaddrinfo(host, None)}
+    except (OSError, ValueError, UnicodeError):
+        return False
+    try:
+        ips = [ipaddress.ip_address(a.split("%", 1)[0]) for a in addresses]
+    except ValueError:
+        return False
+    return bool(ips) and all(ip.is_global and not ip.is_multicast for ip in ips)
 
 
 def youtube_mode() -> str:

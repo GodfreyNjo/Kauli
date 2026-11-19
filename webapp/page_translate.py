@@ -148,8 +148,35 @@ def configured() -> bool:
     return bool(os.environ.get("AZURE_TRANSLATOR_KEY") and os.environ.get("AZURE_TRANSLATOR_REGION"))
 
 
+_failure: dict = {"at": 0.0, "detail": "", "auth": False}
+AUTH_PAUSE_SECONDS = 600        # after the key is refused, wait this long before asking again (every page would ask)
+
+
+def health() -> tuple[bool, str]:
+    """(working, what went wrong last) for the Diagnostics page. A refused key stays red until a call works again."""
+    if not configured():
+        return False, "no key set"
+    if _failure["at"] and (_failure["auth"] or time.time() - _failure["at"] < 3600):
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(_failure["at"]))
+        return False, f"{_failure['detail']} (last seen {when}); new words stay in English until it works"
+    return True, ""
+
+
+def _note_failure(detail: str, auth: bool) -> None:
+    if not _failure["at"] or time.time() - _failure["at"] > 600:
+        line = {"level": "error", "service": "page_translate", "message": f"translator failed: {detail}"}
+        print(json.dumps(line), flush=True)
+    _failure.update(at=time.time(), detail=detail, auth=auth)
+
+
+def _paused() -> bool:
+    return _failure["auth"] and time.time() - _failure["at"] < AUTH_PAUSE_SECONDS
+
+
 def _azure_batch(texts: list[str], lang: str, timeout: float) -> list[str] | None:
     import httpx
+    if _paused():
+        return None
     try:
         resp = httpx.post(
             "https://api.cognitive.microsofttranslator.com/translate",
@@ -157,9 +184,15 @@ def _azure_batch(texts: list[str], lang: str, timeout: float) -> list[str] | Non
             headers={"Ocp-Apim-Subscription-Key": os.environ["AZURE_TRANSLATOR_KEY"], "Ocp-Apim-Subscription-Region": os.environ["AZURE_TRANSLATOR_REGION"],
                      "Content-Type": "application/json"},
             json=[{"text": _fence(t)} for t in texts], timeout=timeout)
+        if resp.status_code in (401, 403):
+            _note_failure(f"the translator refused the key (HTTP {resp.status_code})", auth=True)
+            return None
         resp.raise_for_status()
-        return [_unfence(item["translations"][0]["text"]) for item in resp.json()]
-    except Exception:  # noqa: BLE001 - the page is served either way
+        out = [_unfence(item["translations"][0]["text"]) for item in resp.json()]
+        _failure.update(at=0.0, detail="", auth=False)
+        return out
+    except Exception as exc:  # noqa: BLE001 - the page is served either way
+        _note_failure(f"the translator call failed ({type(exc).__name__})", auth=False)
         return None
 
 

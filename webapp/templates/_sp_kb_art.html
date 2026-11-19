@@ -1,0 +1,17 @@
+{# A small drawing inside a benefit card (point.art). Words in them are real text, so they are translated with the page. #}
+{% set a = point.art %}
+{% if a == 'stopwatch' %}
+<span class="ka-watch"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="36" r="20"/><path d="M32 36V24M32 36l8 6M26 8h12M32 8v8M50 18l4-4"/></svg></span>
+<span class="ka-chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>First draft in minutes</span>
+{% elif a == 'flags' %}
+<span class="ka-langs"><span><i class="ka-fl ka-fl-en"></i>English</span><span><i class="ka-fl ka-fl-es"></i>Spanish</span><span><i class="ka-fl ka-fl-fr"></i>French</span><span><i class="ka-fl ka-fl-de"></i>German</span></span>
+{% elif a == 'srt' %}
+<span class="ka-doc"><b translate="no">SRT</b><i></i><i></i><span class="ka-ok"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span></span>
+{% elif a == 'bubbles' %}
+<span class="ka-bubbles"><i class="ka-b1"></i><i class="ka-b2"></i></span>
+<span class="ka-time"><i></i><time>00:30</time><time>01:15</time><time>02:30</time></span>
+{% elif a == 'notes' %}
+<span class="ka-notes"><i></i><i></i><i></i></span>
+{% elif a == 'shield99' %}
+<span class="ka-shield"><b>99%</b><small>accuracy</small></span>
+{% endif %}

@@ -9,7 +9,9 @@ from __future__ import annotations
 import uuid
 
 from fastapi import APIRouter, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import diagnostics, engineering_docs
 
@@ -22,7 +24,8 @@ def register(app_module) -> None:
     A = app_module
     app_module.app.include_router(router)
     app_module.app.add_exception_handler(Exception, unexpected_error)
-    diagnostics.init_sentry()      # optional: also report failures to Sentry when SENTRY_DSN is set
+    app_module.app.add_exception_handler(StarletteHTTPException, http_error)
+    diagnostics.init_sentry()     # optional: also report failures to Sentry when SENTRY_DSN is set
 
 
 def wants_json(request: Request) -> bool:
@@ -51,6 +54,15 @@ def error_page_html(reference: str) -> str:
         "so we can find it straight away:</p>"
         f"<p><code style='{code_style}'>{reference}</code></p>"
         "<p><a href='/'>Back to Kauli</a></p></body></html>")
+
+
+async def http_error(request: Request, error: StarletteHTTPException):
+    """A browser asking for an address that does not exist gets a page with the menu and a way on, not the bare
+    {"detail": "Not Found"} the framework sends. API and fetch callers, and every other status, keep the default."""
+    if error.status_code != 404 or request.method != "GET" or wants_json(request):
+        return await http_exception_handler(request, error)
+    context = {**A._marketing_context(home="/", market=A._display_market(request)), "user": None}
+    return A.templates.TemplateResponse(request, "not_found.html", context, status_code=404)
 
 
 async def unexpected_error(request: Request, error: Exception):

@@ -25,7 +25,9 @@ print(sqlite3.connect('/app/webapp/data/backup-pre-YYYYMMDD.db').execute('pragma
 ```
 
 4. Bring the commits in: `git pull --ff-only /root/k.bundle HEAD` in the repository directory on the server. (`--ff-only` refuses anything that is not a clean continuation.)
-5. Build the image in the background (it takes a few minutes) and wait for it to report success: `docker build -t kauli:latest .`
+5. Build the image in the background (it takes a few minutes, longer when the Dockerfile changed) and wait for it to report success:
+   `nohup sh -c "docker build -t kauli:latest . > /root/kauli-build.log 2>&1; echo exit=\$? > /root/kauli-build.done" &`,
+   then wait for `kauli-build.done` to say `exit=0`. A build in the foreground dies with the SSH session.
 6. Run `./deploy.sh` in that directory. It restarts the container with the data volume attached, bound to the loopback address only, and prints whether the stored files survived.
 
 ## After: check the live site
@@ -39,6 +41,9 @@ Do all of these, and say what you saw.
 - [ ] The user and order counts are what they were (nothing was lost).
 - [ ] If there was a migration: the rows it should have changed changed, and no others.
 - [ ] The Diagnostics page shows no new failure.
+- [ ] The malware scanner daemon is up (give it about 20 seconds after the restart):
+      `docker exec kauli sh -c 'ls -l /var/run/clamav/clamd.ctl && time clamdscan --no-summary /app/webapp/static/demo-en.wav'`
+      should print `OK` in about a second. Without it every upload waits 20 to 30 seconds on the slow scanner.
 
 ## Rolling back
 

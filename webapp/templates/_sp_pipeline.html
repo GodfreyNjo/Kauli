@@ -1,0 +1,29 @@
+{# The automated pipeline on a sector page (page.pipeline): the steps of an order, then where a finished order goes by
+   itself. Only real destinations are named: connections.deliver_order_ready sends a finished order to every service the
+   customer connected and switched on, and the signed webhook and the API cover the rest (see solution_sectors.py). #}
+{% set pl = page.pipeline %}
+{% set pa = pl.accent %}
+<section class="m-section sp-pipe sp-pipe-{{ pl.style or 'row' }}" id="pipeline">
+  <div class="m-inner">
+    <div class="pp-card">
+      <h2 class="m-h2">{% if pa and pa in pl.heading %}{{ pl.heading.rsplit(pa, 1)[0] }}<span class="kb-accent">{{ pa }}</span>{{ pl.heading.rsplit(pa, 1)[1] }}{% else %}{{ pl.heading }}{% endif %}</h2>
+      {% if pl.sub %}<p class="pp-sub">{{ pl.sub }}</p>{% endif %}
+      <div class="pp-flow">
+        <ol class="pp-steps">
+          {% for s in pl.steps %}
+          <li class="pp-step">
+            <span class="pp-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ I[s.icon]|safe }}</svg></span>
+            <span class="pp-tx"><b>{{ s.title }}</b><span>{{ s.text }}</span></span>
+          </li>
+          {% endfor %}
+        </ol>
+        <div class="pp-dest">
+          <span class="pp-hub" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 7.3 10 10.3M17 7.3 14 10.3M7 16.7l3-3M17 16.7l-3-3"/></svg></span>
+          <b>{{ pl.dest_title }}</b>
+          <ul class="pp-chips">{% for d in pl.dest %}<li>{{ d }}</li>{% endfor %}</ul>
+        </div>
+      </div>
+      {% if pl.note %}<p class="pp-note">{{ pl.note }}</p>{% endif %}
+    </div>
+  </div>
+</section>

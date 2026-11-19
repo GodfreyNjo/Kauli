@@ -22,3 +22,11 @@ jobs:
         run: python scripts/quality_gate.py
       - name: tests
         run: python -m pytest -q
+      # Security scans. Report-only for now (continue-on-error), so a new advisory in a dependency shows up in the
+      # run without blocking an urgent fix; read them on every run and fix what they find.
+      - name: dependency vulnerabilities (pip-audit)
+        continue-on-error: true
+        run: pip install pip-audit && pip-audit -r requirements.txt
+      - name: code security scan (bandit, medium and high only)
+        continue-on-error: true
+        run: pip install bandit && bandit -q -r webapp kauli -ll -x tests

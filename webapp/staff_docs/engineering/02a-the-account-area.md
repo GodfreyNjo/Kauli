@@ -13,6 +13,12 @@ The signed-in part of the site is the customer's **account**. This page says how
 
 - Keep the hierarchy flat and predictable: `/account`, `/account/billing`, `/account/orders/{id}`, `/account/notes`. One level of section under `/account`; no deep nesting.
 - Account **settings** (profile, security, notifications) live under `/settings` with a tab per topic: `/settings?tab=security`.
+- The **Workspace** tab (`webapp/workspace.py`) groups the team, shared files and notes, integrations and recent activity. Inviting someone
+  uses the same `invite()` as Settings, so both places follow one set of rules. The **Integrations** tab is a card grid built by
+  `integration_cards.py`.
+- **Email preferences**: `/unsubscribe/{id}` (GET shows the page and unsubscribes; POST is the one-click unsubscribe that mail apps send) and
+  `/resubscribe/{id}`, which needs a signed token. They live in `email_prefs.py`. Only marketing and success emails can be turned off.
+  Receipts, sign-in and order emails always go out.
 - **Old addresses never break.** `webapp/legacy_paths.py` sends `/client/...` to `/account/...` and `/staff/clients/...` to `/staff/customers/...` with a 308 redirect that keeps the method, the body and the query. Old emails, notifications, bookmarks and API clients keep working. Add a pair to `RENAMED_PREFIXES` when you rename a section; never just rename.
 - **The OAuth callbacks are the exception** (`/client/youtube/callback`, `/client/integrations/{provider}/callback`). Google, Slack and the others have those exact addresses on file, so they must not move. A test (`tests/test_legacy_paths.py`) fails if someone moves them.
 - Private prefixes (`/account`, `/client`, `/staff`, `/settings`) are kept out of search results and `robots.txt`. A new private prefix must be added to the three lists (`_NOINDEX_PREFIXES` in `app.py`, the robots body, and `web_security.PRIVATE_PREFIXES`).
@@ -48,3 +54,7 @@ Changing the password already asks for the current password, so it does not need
 - Add `data-validate` to a form and use the browser's own rules (`required`, `type`, `minlength`, `pattern`). The server still checks everything; the browser check is a courtesy. A rule written in HTML must match `supabase_auth.password_policy_errors`, never be stricter or looser.
 - Do not add a submit-button loading state by hand; `app_ux.js` does it for every `POST` form. Opt out with `data-no-loading` (for example a form that streams a download).
 - Group settings into tabs in the sidebar or the tab bar, one topic per tab. Do not build one long page.
+- Show progress with the shared circle (`kpRing.mount(container)` from `static/ring.js`: `spin`, `fill`, `done`, `reset`), not a percentage
+  or a bar. It spins while something is checked and fills green as it uploads or works.
+- Colours come from the theme variables (`--surface-2`, `--line`, `--text` and the others at the top of `style.css`), never a fixed light
+  colour, so the page works in dark mode.

@@ -38,7 +38,7 @@
     <li><a href="#grammar">Grammar reference - sentence structure, common mistakes &amp; house spellings</a></li>
     <li><a href="#punctuation">Punctuation reference</a></li>
     <li><a href="#dubbing-ids">Dubbing - speaker IDs &amp; formatting</a></li>
-    <li><a href="#shipping">Saving, approving &amp; the 100%-edited gate</a></li>
+    <li><a href="#shipping">Saving, approving &amp; the 100%-edited gate (also: hand-typed orders, hiding the original, punctuation in cells)</a></li>
     <li><a href="#shortcuts">Keyboard shortcuts, condensed</a></li>
     <li><a href="#trouble">If Ereri seems broken</a></li>
     <li><a href="#contact">Who to ask</a></li>
@@ -566,6 +566,24 @@
      queue's "% Edited" column tracks this in real time; the approve action itself will refuse and tell you
      exactly what's still outstanding if you try before it hits 100%. There is no way to bypass this from
      the editor - it's the platform's actual promise that nothing ships un-reviewed.</p>
+  <p><strong>Only human-review orders come to you.</strong> Instant AI orders ship by themselves, and the
+     customer was told no person checks them. If one does turn up in the queue, it was flagged (content safety,
+     no output, or a human voice-over): look at why before you approve it.</p>
+
+  <h3>Hand-typed orders (no speech model for the language)</h3>
+  <p>For a language with no speech model (Kikuyu, for example) you may type the source in Swahili to help the
+     translation. Then press <strong>Translate my Swahili text to …</strong> in the order panel. It treats every
+     typed segment as Swahili and translates it. Segments you already finished on the translation side are left
+     alone. Word timing for typed text is worked out from where the voice is in the audio, so check the
+     highlighting on a few lines.</p>
+  <p>If the typed Swahili was only your working aid, press <strong>Hide the original text from the client</strong>.
+     The customer then sees, downloads, shares and exports only the translation. The original is kept in the order,
+     not deleted, and the same button shows it again.</p>
+
+  <h3>Punctuation in word cells</h3>
+  <p>A comma or full stop belongs to the word or <code>[TAG]</code> before it and never gets a cell of its own:
+     <code>[INAUDIBLE],</code> is one cell, and a stray <code> .</code> typed after a word joins that word. Type
+     punctuation where it reads naturally and the cells sort themselves out.</p>
 </div>
 
 <div class="card" id="shortcuts">

@@ -1101,6 +1101,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       const presignBody = new FormData();
       presignBody.append("filename", file.name);
       presignBody.append("content_type", file.type || "application/octet-stream");
+      presignBody.append("size", String(file.size));         // the storage link is signed for exactly this many bytes
       const presignXhr = new XMLHttpRequest();
       presignXhr.open("POST", "/account/orders/presign-upload", true);
       uploadTransferActive = true;

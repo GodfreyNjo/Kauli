@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public{% endblock %}
+{% block title %}Report content - Kauli{% endblock %}
+{% block head_extra %}<meta name="description" content="Tell us about content shared through Kauli that is illegal, infringes copyright, is harmful or exposes private information.">{% endblock %}
+{% block content %}
+<div class="marketing-page">
+  {% include "_nav.html" %}
+  <section class="m-section cr-section">
+    <div class="m-inner narrow">
+      {% if done %}
+      <div class="cr-card cr-done" role="status">
+        <h1 class="m-h2">Thank you. We have your report.</h1>
+        <p class="m-lede">Your reference is <b>{{ done }}</b>. A person on our team reads every report, usually within
+          one working day, and we email you what we did. Content we find to be unlawful is taken down.</p>
+        <p><a href="/">Back to Kauli</a></p>
+      </div>
+      {% else %}
+      <h1 class="m-h2">Report content</h1>
+      <p class="m-lede">Seen a page shared through Kauli that breaks the law, uses your work without permission, is
+        abusive, or exposes someone's private information? Tell us here. Reports are read by a person.</p>
+      <form method="post" action="/report" class="cr-card cr-form" data-validate>
+        {% if error %}<p class="cr-error" role="alert">{{ error }}</p>{% endif %}
+        <label>Link to the page, or the order reference
+          <input type="text" name="url" required maxlength="600" value="{{ form.url or '' }}" placeholder="https://kauli-forgemedia.com/s/...">
+        </label>
+        <fieldset class="cr-reasons">
+          <legend>What is wrong?</legend>
+          {% for key, label in reasons.items() %}
+          <label class="cr-reason"><input type="radio" name="reason" value="{{ key }}" required{% if form.reason == key %} checked{% endif %}> <span>{{ label }}</span></label>
+          {% endfor %}
+        </fieldset>
+        <label>What should we know?
+          <textarea name="details" required minlength="10" maxlength="5000" rows="5" placeholder="For copyright: which work is yours and where the original is.">{{ form.details or '' }}</textarea>
+        </label>
+        <div class="cr-two">
+          <label>Your name <input type="text" name="name" maxlength="120" autocomplete="name" value="{{ form.name or '' }}"></label>
+          <label>Your email <input type="email" name="email" required maxlength="254" autocomplete="email" value="{{ form.email or '' }}"></label>
+        </div>
+        <label class="cr-hp" aria-hidden="true">Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+        <p class="cr-note">For a copyright notice, please confirm that you own the work or act for the owner, and that the
+          information is accurate. We may share your name and the notice with the person who shared the content.</p>
+        <button type="submit" class="btn cta-olive">Send the report</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% include "_footer.html" %}
+</div>
+{% endblock %}

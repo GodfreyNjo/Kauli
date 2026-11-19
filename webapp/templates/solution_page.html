@@ -115,6 +115,7 @@
         <h1>{% if page.hero_h1 and ha and ha in hh %}{{ hh.split(ha)[0] }}<span class="sp-ha">{{ ha }}</span>{{ hh.split(ha)[1] }}{% elif page.hero_h1 %}{{ page.hero_h1 }}{% else %}{{ page.h1|safe }}{% endif %}</h1>
         {% if page.hero_h1 %}
           {% if page.hero_sub %}<p class="m-hero-sub">{{ page.hero_sub }}</p>{% endif %}
+          {% if page.hero_note %}<p class="sp-hero-note">{{ page.hero_note }}{% if page.hero_note_link %} <a href="{{ page.hero_note_link.href }}">{{ page.hero_note_link.text }}</a>{% endif %}.</p>{% endif %}
         {% else %}
           <p class="m-hero-sub">{% if intro_parts|length > 1 %}{{ intro_parts[0] }}.{% else %}{{ page.intro }}{% endif %}</p>
         {% endif %}
@@ -148,7 +149,16 @@
               <svg class="sp-sel-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['chev']|safe }}</svg></span></label>
             {% endif %}
             {% endmacro %}
-            {% if layout == 'art' and page.hero_try == 'button' %}
+            {% if page.hero_try == 'bar' %}
+            <div class="sp-bar-try">
+              <label class="sp-drop sp-drop-bar" for="sp-file" id="sp-dropzone" tabindex="0">
+                <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ I['cloud']|safe }}</svg>
+                <span class="sp-db-tx"><b>{{ page.hero_dz or 'Upload your video or audio' }}</b><span><span id="sp-label">{{ page.hero_dz_sub or 'Drag & drop or click to upload' }}</span>{% if page.hero_formats %}<span class="sp-db-fmt" translate="no">{% for f in page.hero_formats %}<i>{{ f }}</i>{% endfor %}</span>{% endif %}</span></span>
+              </label>
+              {{ lang_select() }}
+              <button type="button" class="btn cta-olive sp-go" id="sp-go" data-cta="solution-try">{{ page.hero_cta or 'Select files' }} &rarr;</button>
+            </div>
+            {% elif layout == 'art' and page.hero_try == 'button' %}
             <div class="sp-btnrow"><button type="button" class="btn cta-olive sp-go sp-go-lg" id="sp-go" data-cta="solution-try">{{ page.hero_cta or 'Upload Now' }} <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
             <label class="sp-microdrop" for="sp-file" id="sp-dropzone" tabindex="0"><span id="sp-label">{{ page.hero_dz_sub or 'Drag & drop or click to upload' }}</span></label>
             {{ lang_select() }}
@@ -198,7 +208,7 @@
           <div class="al-wave">{% for h in [4, 10, 18, 26, 36, 46, 56, 48, 38, 30, 42, 54, 44, 32, 24, 34, 46, 38, 28, 20, 30, 40, 30, 22, 16, 24, 18, 12, 8, 6, 4] %}<i style="--h: {{ h }}px; --o: {{ [1, 1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3][(loop.index0 // 4) % 9] }}"></i>{% endfor %}</div>
           <span class="al-chip">Auto-fetches audio</span>
         </div>
-        {% else %}
+        {% elif page.hero_art == 'transcript' %}
         <div class="art-pod">
           <div class="ap-side ap-left">{% for h in [10, 22, 36, 28, 16, 26, 14, 8] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div>
           <div class="ap-card">
@@ -208,6 +218,8 @@
           </div>
           <div class="ap-side ap-right">{% for h in [8, 14, 26, 18, 32, 22, 12, 20, 10] %}<i style="--h: {{ h }}px"></i>{% endfor %}</div>
         </div>
+        {% else %}
+        {% include "_sp_hero_art.html" %}
         {% endif %}
       </div>
       {% endif %}
@@ -336,6 +348,8 @@
     {% endif %}
   </section>
 
+  {% if page.pipeline %}{% include "_sp_pipeline.html" %}{% endif %}
+
   {% macro demo_block() %}
   {# The real demo from the home page ("See Kauli in action": original audio, then the same words translated, playable) on the pages
      that set real_demo, in place of the animated mock-up. The samples are pre-recorded, so playing them costs nothing. #}
@@ -356,7 +370,7 @@
   </section>
   {% endif %}
   {% endmacro %}
-  {% if layout != 'art' %}{{ demo_block() }}{% endif %}
+  {% if layout != 'art' and not page.demo_tabs %}{{ demo_block() }}{% endif %}
 
   {# Key benefits: one card per point, the same look on every solution and language page, in three styles (page.kb_style):
        cards (the default)   icon tile on the left, title and one short line
@@ -388,19 +402,20 @@
         {% elif 'languag' in t %}{% set ik = 'globe' %}
         {% elif 'review' in t or 'privat' in t or 'secure' in t or 'consent' in t %}{% set ik = 'shield' %}
         {% else %}{% set ik = kb_spare[loop.index0 % (kb_spare|length)] %}{% endif %}
-        <article class="kb-card{{ ' kb-t-' ~ point.tone if point.tone else '' }}">
+        <article class="kb-card{{ ' kb-t-' ~ point.tone if point.tone else '' }}{{ ' kb-has-art' if point.art else '' }}">
           <span class="kb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{{ kb_icons[ik]|safe }}</svg></span>
           {% set bp = point.body.split('. ', 1) %}
           <div class="kb-tx">
             <h3>{{ point.card_title or point.title }}{% if point.chip %} <span class="kb-chip">{{ point.chip }}</span>{% endif %}</h3>
             {% if kbs != 'rows' %}<p>{% if point.short %}{{ point.short }}{% elif bp|length > 1 %}{{ bp[0] }}.{% else %}{{ point.body }}{% endif %}</p>{% endif %}
           </div>
+          {% if point.art %}<span class="kb-art" aria-hidden="true">{% include "_sp_kb_art.html" %}</span>{% endif %}
         </article>
         {% endfor %}
       </div>
       {% if page.kb_cta != false %}
       <div class="kb-cta">
-        <a href="/login?mode=signup" class="btn cta-olive" data-cta="solution-benefits">{% if kbs == 'rows' %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{% endif %}{{ page.benefit_cta or page.cta_label or page.cta_heading }} &rarr;</a>
+        <a href="{{ page.kb_cta_href or '/login?mode=signup' }}" class="btn cta-olive" data-cta="solution-benefits">{% if kbs == 'rows' %}<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>{% endif %}{{ page.benefit_cta or page.cta_label or page.cta_heading }} &rarr;</a>
         {% if page.kb_ghost %}<a href="{{ page.kb_ghost.href }}" class="kb-ghost" data-cta="solution-benefits-see"><span class="kb-ghost-ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>{{ page.kb_ghost.text }}</a>{% endif %}
       </div>
       {% endif %}
@@ -446,7 +461,7 @@
   </section>
   {% endif %}
 
-  {% if layout == 'art' %}{{ demo_block() }}{% endif %}
+  {% if layout == 'art' or page.demo_tabs %}{{ demo_block() }}{% endif %}
 
   {% if page.comparison %}
   <section class="m-section" id="compare">

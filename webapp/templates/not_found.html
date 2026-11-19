@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public{% endblock %}
+{% block title %}Page not found - Kauli{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<div class="marketing-page">
+  {% include "_nav.html" %}
+  <section class="m-section nf-section">
+    <div class="m-inner narrow nf-inner">
+      <p class="nf-code">404</p>
+      <h1 class="m-h2">We can't find that page</h1>
+      <p class="m-lede">The address may be mistyped, or the page has moved. These will get you where you were going:</p>
+      <div class="m-hero-ctas nf-ctas">
+        <a href="/" class="btn cta-olive">Go to the home page</a>
+        <a href="/pricing" class="btn secondary">See pricing</a>
+      </div>
+      <ul class="nf-links">
+        <li><a href="/#try-card">Try it free on your own file</a></li>
+        <li><a href="/languages">Languages we support</a></li>
+        <li><a href="/blog">Blog</a></li>
+        <li><a href="/login">Sign in</a></li>
+      </ul>
+    </div>
+  </section>
+  {% include "_footer.html" %}
+</div>
+{% endblock %}

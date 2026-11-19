@@ -18,7 +18,7 @@ reviewed by a person. **Human review** adds an editor who checks the work agains
 | `webapp/worker.py` | Background jobs: takes a paid or free order and runs it through the pipeline. |
 | `kauli/` | The processing pipeline: speech recognition, translation, text-to-speech, and the providers behind each. |
 | `webapp/templates/` and `webapp/static/` | The pages (Jinja templates), styles and browser scripts. |
-| `tests/` | The automated tests (about one hundred files). |
+| `tests/` | The automated tests (about 140 files). |
 | `scripts/` | Command-line tools: the quality gate, the module map generator, demo and podcast builders. |
 | `ops/` | Server scripts: deploy, hardening, backups. |
 
@@ -43,5 +43,5 @@ The [module map](/staff/engineering/08-module-map) lists every module with a one
 
 ## Where to look when something is wrong
 
-Start from [Diagnostics runbook](/staff/engineering/04-diagnostics-runbook). In short: every failure shows the customer a reference number; paste it into the
+Start from [Diagnostics runbook](/staff/engineering/04-diagnostics-runbook). For a security question, or a breach, read [Security and compliance](/staff/engineering/09-security-and-compliance). In short: every failure shows the customer a reference number; paste it into the
 Diagnostics page to see where in the code it happened.

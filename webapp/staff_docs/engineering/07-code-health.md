@@ -32,4 +32,9 @@ and the number in the gate went down. That is the whole method.
 ## Good examples to copy
 
 New code written to the standard, small and single-purpose, with a docstring that says why:
-`webapp/diagnostics.py`, `webapp/engineering_docs.py`, `scripts/quality_gate.py`, `scripts/generate_module_map.py`.
+`webapp/diagnostics.py`, `webapp/engineering_docs.py`, `webapp/instant_ai_release.py`, `webapp/live_progress.py`, `webapp/email_prefs.py`,
+`scripts/quality_gate.py`, `scripts/generate_module_map.py`.
+
+A pattern for the big modules that may not grow (`app.py`, `ui_text.py`, `solution_pages.py`): put a new topic in its own small module and
+call it from one line in the old one. Examples: `solution_creators.py` (the ad landing pages), `ui_text_live.py` (the progress words in every
+language), `integration_cards.py`.

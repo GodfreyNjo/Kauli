@@ -35,3 +35,14 @@ def hermetic_environment(monkeypatch):
     """Start every test without the developer's real settings."""
     for name in configured_names():
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(autouse=True)
+def no_real_malware_scanner(monkeypatch):
+    """Tests never run the developer's real ClamAV: with no clamd daemon, every upload would fall back to clamscan,
+    20 to 30 seconds each, and the suite took hours (2026-11-19). The scan is then "not installed", which the upload
+    path already handles. Tests of the scanner itself (test_malware_scan.py) set their own stand-ins on top of this."""
+    import shutil
+    real = shutil.which
+    hidden = ("clamscan", "clamdscan")
+    monkeypatch.setattr(shutil, "which", lambda name, *a, **k: None if name in hidden else real(name, *a, **k))

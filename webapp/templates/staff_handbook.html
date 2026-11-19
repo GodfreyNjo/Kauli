@@ -25,15 +25,22 @@
 
 <div class="card" id="what">
   <h2>1. What Kauli actually does</h2>
-  <p>Kauli transcribes, translates, and optionally dubs audio/video between Swahili, English and Kikuyu.
-     The real pitch to a client: AI drafts it in minutes, a human edits every segment before it ships - never
-     AI-only, never fully manual either. Kikuyu specifically uses a human transcriber, not a speech-recognition
-     model, because no production-ready one exists yet for that language.</p>
-  <p>Three real service levels a client picks from: <strong>transcription</strong> (text only),
-     <strong>translation</strong> (transcript + translated text/subtitles, no spoken audio), and
-     <strong>dub</strong> (translation plus a synthesized or human-recorded voice track). Add-ons on top:
-     human voice-over (a real actor instead of AI TTS), video deliverables (burned captions or a fully muxed
-     dubbed video), rush turnaround.</p>
+  <p>Kauli turns audio and video into transcripts, subtitles, captions, translations and dubbed voices in 76+
+     languages. Customers upload a recording, record one in the browser, paste a video link or import from the
+     cloud, then pay per audio-minute. Visitors can try it once with no account from the free try-it box.</p>
+  <p>Every order has one of two kinds of delivery:</p>
+  <ul>
+    <li><strong>Instant AI</strong>: machines do the work and the order ships by itself the moment it is done.
+        No staff action is needed, and it is always labelled as AI-generated and not reviewed by a person.</li>
+    <li><strong>Human review</strong>: the AI draft comes to the staff queue and an editor checks every segment
+        in Ereri before it ships. It is offered in selected languages (Swahili, Kikuyu, English, Chinese
+        (Mandarin), German and Spanish). Kikuyu uses a human transcriber, because no production-ready speech
+        recognition exists for it yet.</li>
+  </ul>
+  <p>The services are <strong>transcription</strong> (text only), <strong>translation</strong> (transcript plus
+     translated text and subtitles) and <strong>dub</strong> (translation plus a synthesized or human-recorded
+     voice). Add-ons: human voice-over, video with captions burned in (including one-word social captions),
+     a dubbed video, and rush turnaround.</p>
 </div>
 
 <div class="card" id="roles">
@@ -57,25 +64,28 @@
 <div class="card" id="lifecycle">
   <h2>3. An order's real lifecycle, start to finish</h2>
   <ol>
-    <li><strong>pending_payment</strong> - client has configured the order but hasn't paid yet.</li>
-    <li><strong>queued</strong> → <strong>processing</strong> - the AI pipeline is running (transcription,
-        translation, and TTS if it's a dub order). This happens automatically once payment clears; no staff
-        action needed here.</li>
-    <li><strong>awaiting_review</strong> - the AI draft is done and sitting in the staff queue. This is where
-        Ereri work happens - every segment gets read and corrected by a human before it can ship.</li>
-    <li><strong>ready_for_delivery</strong> - a staff member hit "Finish job" in Ereri after every segment was
-        reviewed. The client can now see and download their real deliverables.</li>
-    <li><strong>editor_returned</strong> / <strong>returned_to_client</strong> - a job got sent back instead
-        of finished: <em>editor_returned</em> means an editor flagged it back to Ops (wrong language, no real
-        audio, instrumental-only, sound-effects-only, or something else worth a second look - see the return
-        reasons in the job-return form); <em>returned_to_client</em> means it went all the way back to the
-        client because of a real problem with what they submitted.</li>
-    <li><strong>dead_letter</strong> - the automated pipeline itself failed and gave up after retrying. This
-        needs a staff member to look at the real error and either retry it or investigate what actually broke
-        (see /staff/exceptions).</li>
+    <li><strong>pending_payment</strong>: the customer has set up the order but money is due. An order the free
+        minutes cover skips this step.</li>
+    <li><strong>queued</strong> → <strong>processing</strong>: the AI pipeline runs (transcription, translation,
+        and a voice only for a dub). The customer watches a circle that says Transcribing, Translating or
+        Dubbing. No staff action needed.</li>
+    <li><strong>Instant AI</strong> orders go straight to <strong>ready_for_delivery</strong>. If one is ever
+        left in review, the system releases it within about five minutes. It leaves only orders the
+        content-safety scan flagged, orders with no output and orders with a human voice-over: those need you.</li>
+    <li><strong>awaiting_review</strong> (human review orders): the draft is in the staff queue, and every segment
+        gets read and corrected in Ereri.</li>
+    <li><strong>ready_for_delivery</strong>: an editor pressed "Finish job" after reviewing every segment. The
+        customer can now see and download the deliverables.</li>
+    <li><strong>editor_returned</strong> / <strong>returned_to_client</strong>: a job was sent back instead of
+        finished. <em>editor_returned</em> means an editor flagged it back to Ops (wrong language, no real
+        audio, instrumental only, sound effects only, or something else worth a second look; see the return
+        reasons in the job-return form). <em>returned_to_client</em> means it went back to the customer because
+        of a problem with what they sent.</li>
+    <li><strong>dead_letter</strong>: the pipeline failed and gave up after retrying. Look at the error and
+        retry it or find out what broke (see /staff/exceptions).</li>
   </ol>
-  <p class="muted">A human always has the final say at every one of these steps - nothing ships to a client
-     without someone actually looking at it first, regardless of how clean the AI draft came out.</p>
+  <p class="muted">A person has the final say on every human-review order. Instant AI orders are not looked at by
+     a person unless something is flagged, and the customer is told so before they order.</p>
 </div>
 
 <div class="card" id="editing">
@@ -98,15 +108,16 @@
 
 <div class="card" id="billing">
   <h2>6. Billing &amp; payments</h2>
-  <p>Customers pay per audio-minute at published rates, plus any add-ons. Payment methods today:
-     <strong>Paystack</strong> (card, M-Pesa, or Airtel Money, all live and real) and a
-     <strong>direct M-Pesa STK-push</strong> option that's built but not yet live (shows as "coming" at
-     checkout - don't tell a client it's available). Bank transfer exists as a manual, non-automated option.</p>
-  <p>Some clients run on a <strong>prepaid wallet</strong> instead of paying per order - their balance shows
-     on their account, and a low-balance email goes out automatically once it drops under the threshold.
-     Receipts are auto-generated and emailed on every successful payment; if email delivery isn't configured
-     or fails, a receipt still exists and shows under "Receipts awaiting delivery" on /staff/billing for
-     someone to forward by hand.</p>
+  <p>Customers pay per audio-minute at published rates, plus any add-ons, and see the exact price before they pay.
+     The first 30 minutes of Instant AI transcription each month are free. There are no discounts or coupons.</p>
+  <p>Payment goes through <strong>Paystack</strong>. What a customer sees depends on where they are visiting
+     from: in Kenya, card, M-Pesa and Airtel Money (charged in shillings); everywhere else, the card, plus
+     Apple Pay on a device that has it (charged in US dollars). A <strong>direct M-Pesa STK-push</strong> is
+     built but not live yet, so don't tell a customer it is available. Bank transfer is a manual option.</p>
+  <p>Some customers prepay into a <strong>wallet</strong> of credits (1 credit is $0.10), and large Instant AI
+     orders are paid before the file uploads. Receipts are created and emailed on every successful payment; if
+     the email fails, the receipt shows under "Receipts awaiting delivery" on /staff/billing for someone to send
+     by hand.</p>
 </div>
 
 <div class="card" id="trouble">
@@ -133,22 +144,36 @@
     <dd>There's no automatic refund system - this is a real, case-by-case human decision (redo, credit, or
         refund). Don't promise a specific outcome before checking with the team lead on anything beyond a routine
         redo.</dd>
+    <dt>A customer in Kenya cannot find M-Pesa</dt>
+    <dd>Mobile money shows only for visits from Kenya. If they are abroad or on a VPN they see only the card;
+        Paystack's own page still offers every method.</dd>
+    <dt>A customer stopped getting our emails</dt>
+    <dd>They may have pressed unsubscribe. That stops only tips and offers, never receipts or order emails, and
+        the page they landed on has a "Subscribe again" button. The customer's staff page shows whether each
+        email was delivered and opened.</dd>
+    <dt>An upload seems to hang on "Checking"</dt>
+    <dd>Every file is scanned for malware first. That normally takes a second or two; right after a deploy it can
+        take up to 30 seconds. If it stays slow, tell the team lead (the runbook says what to check).</dd>
   </dl>
 </div>
 
 <div class="card" id="infra">
   <h2>8. Where everything technically lives</h2>
-  <p class="muted">Only relevant if you're doing technical/ops work, not day-to-day editing.</p>
+  <p class="muted">Only relevant if you're doing technical/ops work, not day-to-day editing. The
+     <a href="/staff/engineering/00-start-here">engineering guide</a> has the details.</p>
   <ul>
-    <li><strong>Code:</strong> a private GitHub repo. Real changes get committed and pushed there, then pulled
-        onto the server.</li>
-    <li><strong>The app itself:</strong> runs in a Docker container on a Hetzner Cloud server. Nothing runs on
-        anyone's personal laptop any more.</li>
-    <li><strong>The public site:</strong> reached through a Cloudflare Tunnel, not a direct connection to the
-        server - there's no open port an outside attacker could even find.</li>
-    <li><strong>Backups:</strong> the database and every real client file sync to Cloudflare R2 storage
-        automatically every night.</li>
+    <li><strong>Code:</strong> a public GitHub repository. Changes are tested, committed, and sent to the server as a
+        git bundle when the owner says "deploy"; GitHub is updated only when the owner says "push". Never put a
+        secret or customer data in the repository.</li>
+    <li><strong>The app itself:</strong> one Docker container on one rented server, running the site, the
+        background worker and the malware scanner. Nothing runs on anyone's laptop.</li>
+    <li><strong>The public site:</strong> reached only through a security network's tunnel; the server has no
+        open port to find.</li>
+    <li><strong>Backups:</strong> the database and every customer file are copied to object storage every night,
+        and the backup is checked every morning.</li>
   </ul>
+  <p class="muted">Never name the hosting, network or speech-recognition providers to a customer or on a public
+     page. Describe them by what they do.</p>
 </div>
 
 <div class="card" id="who">

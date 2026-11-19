@@ -13,11 +13,18 @@
 <div class="marketing-page">
 {% include "_nav.html" %}
 
-<section class="m-section" style="padding-top:48px;">
+<section class="m-section bx" style="padding-top:44px;">
   <div class="m-inner">
-    <h1 class="m-h2" style="text-align:left;">Blog</h1>
-    <p class="m-lede" style="text-align:left;">Real technical detail on Swahili, Kikuyu and English
-       localization - not fluff.</p>
+    <div class="bx-head">
+      <div class="bx-title">
+        <h1><svg class="bx-wave" viewBox="0 0 40 32" width="46" height="36" fill="currentColor" aria-hidden="true">{% for h in [10, 18, 26, 32, 22, 14, 24, 30, 16, 8] %}<rect x="{{ loop.index0 * 4 }}" y="{{ (32 - h) / 2 }}" width="2.4" height="{{ h }}" rx="1.2"/>{% endfor %}</svg>Blog</h1>
+        <p class="bx-sub">Practical guides to make video and audio content more accessible, searchable and global.</p>
+      </div>
+      <div class="bx-cta">
+        <a href="/#try-card" class="btn cta-olive" data-upload-cta data-cta="blog-index">Upload free</a>
+        <span>Turn your recordings into more opportunities.</span>
+      </div>
+    </div>
 
     {% if not posts %}
     <p class="muted">Nothing published yet - check back soon.</p>
