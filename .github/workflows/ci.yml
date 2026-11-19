@@ -9,8 +9,8 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -22,11 +22,15 @@ jobs:
         run: python scripts/quality_gate.py
       - name: tests
         run: python -m pytest -q
-      # Security scans. Report-only for now (continue-on-error), so a new advisory in a dependency shows up in the
-      # run without blocking an urgent fix; read them on every run and fix what they find.
+      # Security scans, report-only: what they find is printed in full here and raised as a yellow warning on the run,
+      # never a red failure, so a new advisory in a dependency cannot block an urgent fix. Read them on every run.
+      # Known and tracked: transformers 4.57.6 advisories (the fix is a major upgrade; see the engineering guide,
+      # Security and compliance, "Still open").
       - name: dependency vulnerabilities (pip-audit)
-        continue-on-error: true
-        run: pip install pip-audit && pip-audit -r requirements.txt
+        run: |
+          pip install -q pip-audit
+          pip-audit -r requirements.txt || echo "::warning title=pip-audit::Known vulnerabilities in dependencies (details in this step's log)"
       - name: code security scan (bandit, medium and high only)
-        continue-on-error: true
-        run: pip install bandit && bandit -q -r webapp kauli -ll -x tests
+        run: |
+          pip install -q bandit
+          bandit -q -r webapp kauli -ll -x tests || echo "::warning title=bandit::Code security findings (details in this step's log)"
