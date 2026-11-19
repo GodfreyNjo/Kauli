@@ -122,8 +122,10 @@ RUN mkdir -p data/voices && cd data/voices && \
 # runs as the kauli user (no User/LocalSocketGroup lines: a non-root
 # process can't switch to them), on the socket clamdscan expects, and the
 # CMD below starts it. While it loads after a restart, scan_for_malware()
-# falls back to clamscan, so no upload goes unscanned.
-RUN apt-get update && apt-get install -y --no-install-recommends clamav-daemon \
+# falls back to clamscan, so no upload goes unscanned. clamdscan is its own
+# package in this Debian release (clamav-daemon alone gave a running daemon
+# that nothing asked: every scan fell back to clamscan, seen live after k25).
+RUN apt-get update && apt-get install -y --no-install-recommends clamav-daemon clamdscan \
     && rm -rf /var/lib/apt/lists/* \
     && sed -i -e '/^User /d' -e '/^LocalSocketGroup /d' -e '/^LocalSocketMode /d' -e '/^Example/d' \
        -e '/^LocalSocket /d' -e '/^Foreground /d' /etc/clamav/clamd.conf \
