@@ -126,6 +126,16 @@ def _refund_undelivered_elevenlabs_addons(order, job) -> None:
             log.info("elevenlabs add-on not delivered - credited back", extra={"job_id": order["id"]})
 
 
+def _order_gone(order_id: str, exc: Exception) -> bool:
+    """True when the order was removed while it ran (a cancelled free try, or an order the customer deleted): its
+    files went with it, so there is nothing to retry and no provider to blame. Otherwise: try the next provider."""
+    if db.get_order(order_id) is None:
+        log.info("order removed while processing, stopping", extra={"job_id": order_id})
+        return True
+    _auto_switch_provider(order_id, exc)
+    return False
+
+
 def _auto_switch_provider(order_id: str, exc: Exception) -> None:
     """A provider ran out of quota or went down: point the order at the next connected one before its retry, and tell staff."""
     try:
@@ -262,15 +272,14 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
         else:
             notify_staff_needs_review(order)
     except Exception as exc:  # noqa: BLE001 - surface it to the client/staff UI
-        _auto_switch_provider(order_id, exc)
+        if _order_gone(order_id, exc):
+            return
         retry_count = db.increment_retry_count(order_id)
         if retry_count <= MAX_RETRIES:
             delay = RETRY_BACKOFF_S[min(retry_count - 1, len(RETRY_BACKOFF_S) - 1)]
-            log.warning("job failed, retrying", extra={
-                "job_id": order_id, "user_id": order["client_id"],
-                "attempt": retry_count, "max_retries": MAX_RETRIES,
-                "retry_in_s": delay, "error_message": str(exc),
-            })
+            log.warning("job failed, retrying", extra={"job_id": order_id, "user_id": order["client_id"],
+                        "attempt": retry_count, "max_retries": MAX_RETRIES,
+                        "retry_in_s": delay, "error_message": str(exc)})
             # Same thread, same daemon job - no new infra to schedule a
             # delayed retry, just sleep-then-retry inline. Fine at this
             # scale (one job at a time); a real queue's scheduled-retry
