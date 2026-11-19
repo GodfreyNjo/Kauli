@@ -11073,3 +11073,20 @@ html[dir="rtl"] :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, figcaption, b
   .bx .m-blog-filter { flex: none; }
 }
 .bx-cta .btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+
+/* ---- Pop-ups in the signed-in area wear the account background too (D16): the same soft blue wash, with its glow
+   top right, on every dialog panel, so a window opened over a page looks like part of it, not a plain white sheet. ---- */
+html:not([data-theme="dark"]) body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, .as-panel, .fa-dialog, .ig-dialog,
+  .rec-perm, .rec-saving, .sm-dialog, .tx-dialog, .unlock-dialog, .ux-dialog, .exit-popup-modal) {
+  background: radial-gradient(70% 55% at 88% 0%, rgba(120, 170, 255, 0.30), rgba(120, 170, 255, 0) 70%),
+              linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%, #f6f9ff 100%) !important;
+}
+html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, .as-panel, .fa-dialog, .ig-dialog,
+  .rec-perm, .rec-saving, .sm-dialog, .tx-dialog, .unlock-dialog, .ux-dialog, .exit-popup-modal) {
+  background: radial-gradient(70% 55% at 88% 0%, rgba(60, 120, 255, 0.22), rgba(60, 120, 255, 0) 70%),
+              linear-gradient(180deg, #0b1424 0%, #0d1830 100%) !important;
+}
+/* the circle from ring.js draws its own track (SVG): it must not also get the older ring's filled disc and white centre,
+   which showed as a white hole on the tinted pop-ups */
+.kp-ring:has(.kr-svg) { background: none !important; }
+.kp-ring:has(.kr-svg)::before { display: none; }
