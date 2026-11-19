@@ -77,7 +77,7 @@ def where_raised(error: BaseException) -> str:
 
 def fingerprint(error_type: str, where: str) -> str:
     """The same failure at the same place always has the same fingerprint, so repeats group into one row."""
-    return hashlib.sha1(f"{error_type}|{where}".encode()).hexdigest()[:12]
+    return hashlib.sha1(f"{error_type}|{where}".encode(), usedforsecurity=False).hexdigest()[:12]
 
 
 def record_error(reference: str, method: str, path: str, user_id: str | None, error: BaseException) -> None:
