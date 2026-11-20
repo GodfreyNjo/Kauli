@@ -16,7 +16,8 @@ New keys used here (see solution_page.html and its partials):
 """
 from __future__ import annotations
 
-DESTINATIONS = ["Google Drive", "Google Docs", "Notion", "Slack", "Dropbox", "OneDrive", "API and webhooks"]
+# Only what a customer can connect today on the Integrations tab (Dropbox and OneDrive are still "Coming soon").
+DESTINATIONS = ["Google Drive", "Google Docs", "Notion", "Slack", "Microsoft Teams", "API and webhooks"]
 
 
 def _video(slug: str, title: str, seconds: int) -> dict:
@@ -188,7 +189,7 @@ INTERVIEWS = {
             {"icon": "bolt", "title": "Automate", "text": "Sent on when it is ready"},
         ],
         "dest_title": "Into your notes",
-        "dest": ["Google Docs", "Notion", "Google Drive", "Dropbox", "API and webhooks"],
+        "dest": ["Google Docs", "Notion", "Google Drive", "Google Sheets", "API and webhooks"],
     },
     "why_heading": "Built for interviews, not just meetings", "why_accent": "just meetings", "kb_cols": 2,
     "kb_cta": True, "benefit_cta": "Try it on a real interview", "kb_cta_href": "#sp-try",

@@ -11090,3 +11090,14 @@ html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, 
    which showed as a white hole on the tinted pop-ups */
 .kp-ring:has(.kr-svg) { background: none !important; }
 .kp-ring:has(.kr-svg)::before { display: none; }
+
+/* Staff > Resources: the slide decks, one card each with its downloads */
+.sd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }
+.sd-card { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; border: 1px solid var(--border, #2a3b5c); background: var(--surface-2, rgba(255, 255, 255, 0.04)); }
+.sd-card h3 { margin: 0; font-size: 1.05rem; }
+.sd-for { margin: 0; font-size: 0.86rem; font-weight: 600; color: var(--accent-text, #8fb3ff); }
+.sd-about { margin: 0; font-size: 0.88rem; color: var(--muted); line-height: 1.45; flex: 1; }
+.sd-dl { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.sd-dl .btn { display: inline-flex; align-items: center; gap: 6px; font-size: 0.86rem; padding: 8px 12px; }
+.sd-size { font-weight: 400; opacity: 0.75; font-size: 0.78rem; }
+.sd-date { margin: 2px 0 0; font-size: 0.78rem; }

@@ -43,8 +43,8 @@ def test_each_sector_page_has_its_look_the_pipeline_and_only_its_own_demo(env, s
 
 
 def test_every_named_destination_is_one_kauli_really_sends_to():
-    real = {"Google Drive", "Google Docs", "Google Sheets", "Notion", "Slack", "Dropbox", "OneDrive",
-            "API and webhooks"}
+    real = {"Google Drive", "Google Docs", "Google Sheets", "Notion", "Slack", "Microsoft Teams", "Discord",
+            "API and webhooks"}                         # connectable today; Dropbox and OneDrive are "Coming soon"
     for look in solution_sectors.PAGES.values():
         assert set(look["pipeline"]["dest"]) <= real
 

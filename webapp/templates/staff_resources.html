@@ -16,15 +16,37 @@
   </dl>
 </div>
 
+{% set decks = staff_decks() if staff_decks is defined else [] %}
+<div class="card">
+  <h2>Slide decks</h2>
+  <p class="muted" style="margin-top:0;">Ready to present or send. Download the PowerPoint to edit or present it, or the PDF to share it.</p>
+  {% if decks %}
+  <div class="sd-grid">
+    {% for d in decks %}
+    <article class="sd-card">
+      <h3>{{ d.title }}</h3>
+      <p class="sd-for">For: {{ d.audience }}</p>
+      <p class="sd-about">{{ d.about }}</p>
+      <div class="sd-dl">
+        {% for f in d.files %}<a class="btn{{ '' if loop.first else ' secondary' }}" href="/staff/resources/decks/{{ d.slug }}.{{ f.kind }}" download>Download {{ f.label }} <span class="sd-size">{{ f.size }}</span></a>{% endfor %}
+      </div>
+      <p class="muted sd-date">Updated {{ d.updated }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No decks on this server yet.</p>
+  {% endif %}
+</div>
+
 <div class="card">
   <h2>Standalone documents</h2>
   <dl>
     <dt><a href="/staff/resources/technical-overview">Technical overview</a></dt>
     <dd>How Kauli actually works end to end - the pipeline, data model, and infrastructure, with a real
         architecture diagram. Opens in your browser.</dd>
-    <dt><a href="/staff/resources/pitch-deck">Pitch deck</a> <span class="muted" style="font-size:0.8rem;">(.pptx)</span></dt>
-    <dd>The service and system overview - problem, solution, how it works, business model, and where the
-        business is today. Downloads a real PowerPoint file.</dd>
+    <dt><a href="/staff/resources/pitch-deck">Earlier pitch deck, August 2026</a> <span class="muted" style="font-size:0.8rem;">(.pptx)</span></dt>
+    <dd>Kept for reference; the slide decks above replace it.</dd>
     <dt><a href="/staff/resources/contractor-agreement">Independent contractor agreement</a> <span class="muted" style="font-size:0.8rem;">(.docx)</span></dt>
     <dd>A starting template for engaging editors and voice talent - <strong>read the disclaimer on its first
         page</strong> before using it; it needs a licensed Kenyan advocate's review before anyone signs it.
