@@ -3,6 +3,12 @@
 Decisions that a newcomer would otherwise reverse by accident. Each says what was decided, why, and what it costs. Add a new entry when you make a decision that is hard to see from the code.
 Newest first.
 
+## D27. Swahili and Kikuyu each get a hub, four service pages and a blog, and Kikuyu never promises AI (2026-11)
+
+**Decision.** `/swahili` and `/kikuyu` are the pages meant to rank for "transcription, translation, dubbing and subtitles" in each language, from a Nairobi office. Each has four service pages (`/swahili/transcription` and so on) and a blog (`/swahili/blog`), built by `language_hubs.py` from the words in `language_hub_content.py` and ten seeded guides in `blog_language_guides.py`. Prices are never typed in the words: they are filled from the price card. The two human-review pages keep their own addresses and were retitled so they do not compete with the new ones.
+**Why.** The two languages are what Kauli began with and the searches people make for them are specific. A page for each service answers one search well, and the hub ties them together with a Nairobi address, published prices and honest comparisons.
+**Cost.** Kikuyu is always transcribed by a person and has no synthetic voice, so its pages say that plainly: no instant draft, no dubbing into Kikuyu, and the free try box is replaced by a free account. A test checks that no Kikuyu text claims otherwise. Search ranking takes weeks: submit the new addresses in Search Console after each deploy.
+
 ## D26. Sector pages name only the integrations that really deliver (2026-11)
 
 **Decision.** The NGO, media and broadcast, call center, courses and interview pages (`solution_sectors.py`) each have a hero picture, an "automated pipeline" card, short benefit cards, and only their own demo with its short video, as on the YouTube and podcast pages (D23). The pipeline names only destinations a finished order is really sent to: the services in `connections.deliver_order_ready`, the signed webhook and the API. A test fails if a page names any other.

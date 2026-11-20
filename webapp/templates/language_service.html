@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block head_extra %}
+<meta name="description" content="{{ page_description }}">
+<meta property="og:title" content="{{ page_title }} - Kauli">
+<meta property="og:description" content="{{ page_description }}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_KE">
+<link rel="icon" href="/static/kauli-icon.png">
+{% for block in jsonld %}<script type="application/ld+json">{{ block|tojson }}</script>
+{% endfor %}
+{% include "_ga.html" %}
+{% endblock %}{% block content %}
+<div class="marketing-page lh-page">
+{% include "_nav.html" %}
+
+<section class="lh-hero lh-hero-sm">
+  <div class="lh-hero-in">
+    <div class="lh-hero-copy">
+      <nav class="lh-crumbs" aria-label="Breadcrumb"><a href="/">Kauli</a> <span aria-hidden="true">/</span> <a href="{{ hub_href }}">{{ lang.name }}</a> <span aria-hidden="true">/</span> <span>{{ service_labels[service] }}</span></nav>
+      <nav class="lh-switch" aria-label="{{ lang.name }} services">
+        <a href="{{ hub_href }}" class="lh-pill">All {{ lang.name }}</a>
+        {% for s in services %}<a href="/{{ slug }}/{{ s }}" class="lh-pill{{ ' active' if s == service }}"{% if s == service %} aria-current="page"{% endif %}>{{ service_labels[s] }}</a>{% endfor %}
+      </nav>
+      <h1>{{ spec.h1 }}</h1>
+      <p class="lh-lede">{{ spec.lede }}</p>
+      <div class="lh-ctas">
+        <a href="/login?mode=signup" class="btn cta-olive" data-cta="lang-{{ slug }}-{{ service }}-start">Start a {{ lang.name }} project</a>
+        {% if slug == 'swahili' and service in ('transcription', 'subtitles') %}<a href="/#try-card" class="btn secondary" data-cta="lang-{{ slug }}-{{ service }}-try">Try free in minutes</a>
+        {% else %}<a href="/pricing" class="btn secondary" data-cta="lang-{{ slug }}-{{ service }}-pricing">See pricing</a>{% endif %}
+      </div>
+      <p class="lh-priceline">{{ price_line }}</p>
+    </div>
+    <div class="lh-hero-art">{% include "_lang_illustration.html" %}</div>
+  </div>
+</section>
+
+<section class="lh-section">
+  <div class="lh-wrap lh-narrow">
+    {% for h, paras in spec.sections %}
+    <h2 class="lh-h2 lh-left">{{ h }}</h2>
+    {% for para in paras %}<p class="lh-prose">{{ para }}</p>{% endfor %}
+    {% endfor %}
+    <ul class="lh-points">{% for pt in spec.points %}<li>{{ pt }}</li>{% endfor %}</ul>
+  </div>
+</section>
+
+<section class="lh-section lh-band">
+  <div class="lh-wrap lh-split">
+    <div>
+      <h2 class="lh-h2 lh-left">Serving Nairobi and all of Kenya</h2>
+      <p class="lh-prose">{{ lang.nairobi[0] }}</p>
+      <p class="lh-links"><a href="/human-review/{{ slug }}">How {{ lang.name }} human review works</a></p>
+    </div>
+    <div>
+      <h3 class="lh-h3">More {{ lang.name }} services</h3>
+      <ul class="lh-sibs">{% for s in siblings %}<li><a href="{{ s.href }}">{{ lang.name }} {{ s.label|lower }}</a></li>{% endfor %}
+        <li><a href="{{ hub_href }}">All {{ lang.name }} services</a></li></ul>
+    </div>
+  </div>
+</section>
+
+{% if posts %}
+<section class="lh-section">
+  <div class="lh-wrap">
+    <h2 class="lh-h2">Related guides</h2>
+    <div class="lh-guides">
+      {% for p in posts %}<a class="lh-guide" href="/blog/{{ p.slug }}"><h3>{{ p.title }}</h3><p>{{ p.description }}</p><span class="lh-go">Read the guide &rarr;</span></a>{% endfor %}
+    </div>
+    <p class="lh-more"><a href="{{ blog_href }}">All {{ lang.name }} guides &rarr;</a></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="lh-section lh-band">
+  <div class="lh-wrap lh-narrow">
+    <h2 class="lh-h2">Questions about {{ lang.name }} {{ service_labels[service]|lower }}</h2>
+    <div class="lh-faq">
+      {% for q, a in faq %}<details><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="lh-cta">
+  <div class="lh-wrap lh-cta-in">
+    <div><h2>Get your {{ lang.name }} {{ service_labels[service]|lower }} started</h2><p>Create a free account, upload a recording and see the result for yourself.</p></div>
+    <a href="/login?mode=signup" class="btn lh-cta-btn" data-cta="lang-{{ slug }}-{{ service }}-final">Try Kauli</a>
+  </div>
+</section>
+
+{% include "_footer.html" %}
+</div>
+{% endblock %}

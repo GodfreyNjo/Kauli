@@ -21,7 +21,10 @@ OFFICES = {
         "h1": "Transcription, translation and dubbing in Nairobi",
         "lede": "Our Nairobi office is the home of Kauli's Swahili and Kikuyu work: Kauli began with those two languages. Send audio or video from anywhere and get transcripts, subtitles, translations and dubbed audio back.",
         "serves": [
-            ("Swahili and Kikuyu, checked by people", "Human review for Swahili and Kikuyu covers everyday Kenyan speech, code-switching with English and Sheng, and the names and institutions your audience knows.", "/human-review/swahili"),
+            ("Swahili and Kikuyu, checked by people", "Human review for Swahili and Kikuyu covers everyday Kenyan speech, code-switching with English and Sheng, and the names and institutions your audience knows.", "/swahili"),
+            ("Kikuyu transcription and translation",
+             "A Kikuyu speaker transcribes every file by ear, keeps the spelling and translates into English.",
+             "/kikuyu"),
             ("Kenyan English", "Instant AI is fast on clear English. Human review is for accents, overlapping speakers, names and numbers.", "/human-review/english"),
             ("Subtitles and captions", "SRT and VTT files for YouTube and broadcast, or connect your channel to publish captions.", "/solutions/captioning"),
             ("Dubbing between Swahili, Kikuyu and English", "A draft in minutes, then a person checks the translation before it is voiced.", "/solutions/video-dubbing"),

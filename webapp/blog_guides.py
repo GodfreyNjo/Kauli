@@ -741,8 +741,9 @@ to add captions and dub your videos for TikTok, Reels and Shorts</a>.</p>"""
 ]
 
 
-def seed_guides(author_id: str, publish: bool = True) -> list[tuple[str, str]]:
-    """Insert each guide whose slug is neither in the blog nor in the seeded-guides marker. Returns [(slug, outcome)]."""
+def seed_guides(author_id: str, publish: bool = True, guides: list[dict] | None = None) -> list[tuple[str, str]]:
+    """Insert each guide whose slug is neither in the blog nor in the seeded-guides marker. Returns [(slug, outcome)].
+    `guides` defaults to GUIDES; the Swahili and Kikuyu guides (blog_language_guides) are seeded the same way."""
     from . import db
 
     conn = db.get_conn()
@@ -752,7 +753,7 @@ def seed_guides(author_id: str, publish: bool = True) -> list[tuple[str, str]]:
     conn.close()
     existing = {p["slug"] for p in db.list_blog_posts(published_only=False)}
     out = []
-    for post in GUIDES:
+    for post in (GUIDES if guides is None else guides):
         if post["slug"] in done:
             out.append((post["slug"], "already seeded"))
             continue
@@ -775,6 +776,8 @@ def seed_guides_at_startup() -> None:
         from . import blog_seed
         author = blog_seed._default_author_id()
         if author:
+            from . import blog_language_guides
             seed_guides(author)
+            seed_guides(author, guides=blog_language_guides.GUIDES)
     except Exception:
         pass     # a guide failing to seed must never stop the site starting

@@ -12,14 +12,15 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12246 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12247 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
 | `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
-| `blog_guides.py` | 780 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_guides.py` | 783 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_language_guides.py` | 355 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
 | `brand.py` | 48 | The Kauli name and logo as each reader sees them |
@@ -52,13 +53,15 @@ docstring instead, then run the script.
 | `guest_cleanup.py` | 143 | Removing a free try completely, with no message to the visitor: the files, the order and the temporary guest account |
 | `guest_limits.py` | 121 | Keeping the free try for the people it is meant for: limits that cannot be reset by cancelling, clearing cookies or waiting for a restart |
 | `guest_try.py` | 524 | The free try-it box on the home page: send a file or a video link with no account, see a short part of the result, and open the whole thing in a free account |
-| `human_review_content.py` | 140 | Content for the human-review pages: /human-review and one page per language |
+| `human_review_content.py` | 142 | Content for the human-review pages: /human-review and one page per language |
 | `instant_ai_release.py` | 71 | Instant AI orders ship by themselves: none waits for a person to mark it ready |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `integration_cards.py` | 36 | How the integration cards are dressed and laid out on the Integrations tab |
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
+| `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
+| `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
@@ -67,7 +70,7 @@ docstring instead, then run the script.
 | `lifecycle.py` | 508 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
 | `live_progress.py` | 23 | The words the order page shows while an order is being made: what it is doing right now, in one word |
 | `locales.py` | 553 | Translated marketing-landing copy for the localized pages (/es, /zh, /ar ...) |
-| `locations.py` | 57 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
+| `locations.py` | 60 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
 | `locked_preview.py` | 54 | What an order that is not yet unlocked shows: the whole page, with the words after the first 30 minutes hidden |
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
 | `mailer.py` | 332 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
