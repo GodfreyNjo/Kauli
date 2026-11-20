@@ -64,6 +64,37 @@
     $("tx-opt-time").disabled = $("tx-opt-speaker").disabled = bare;
   }
   [].forEach.call(document.querySelectorAll('input[name="tx-fmt"]'), function (r) { r.addEventListener("change", syncDownloadOptions); });
+
+  // ---- the person's own download choices, kept in this browser until they clear its data: the format, how the text
+  // is split, timestamps, speaker labels and which language. Restored on every order, where that order offers them.
+  // The "original file" switch is deliberately not kept: it can be a very large download on a phone.
+  var CHOICES_KEY = "kauli_download_choices";
+  function pick(name, value) {
+    var r = value ? document.querySelector('input[name="' + name + '"][value="' + value + '"]') : null;
+    if (r && !r.disabled) r.checked = true;
+    return r;
+  }
+  function restoreChoices() {
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(CHOICES_KEY) || "null"); } catch (e) { c = null; }
+    if (!c || typeof c !== "object") return;
+    var f = pick("tx-fmt", c.fmt), extra = $("dl-more-formats");
+    if (f && f.checked && extra && extra.contains(f)) {             // a format under "More": show it open
+      extra.hidden = false;
+      if ($("dl-more")) $("dl-more").setAttribute("aria-expanded", "true");
+    }
+    pick("tx-split", c.split);
+    pick("tx-side", c.side);
+    if (typeof c.time === "boolean" && $("tx-opt-time")) $("tx-opt-time").checked = c.time;
+    if (typeof c.speaker === "boolean" && $("tx-opt-speaker")) $("tx-opt-speaker").checked = c.speaker;
+  }
+  function saveChoices() {
+    var c = {fmt: radio("tx-fmt"), split: radio("tx-split"), side: radio("tx-side"),
+             time: $("tx-opt-time") ? $("tx-opt-time").checked : true,
+             speaker: $("tx-opt-speaker") ? $("tx-opt-speaker").checked : true};
+    try { localStorage.setItem(CHOICES_KEY, JSON.stringify(c)); } catch (e) { /* private window: just not remembered */ }
+  }
+  if ($("tx-download-dialog")) restoreChoices();
   syncDownloadOptions();
 
   // ---- the preview beside the download options: the first lines of this transcript, laid out the way the options say
@@ -121,7 +152,10 @@
     more.setAttribute("aria-expanded", open ? "true" : "false"); $("dl-more-formats").hidden = !open;
   });
   var dlDialog = $("tx-download-dialog");
-  if (dlDialog) dlDialog.addEventListener("change", function () { syncDownloadOptions(); renderPreview(); });
+  if (dlDialog) dlDialog.addEventListener("change", function (e) {
+    syncDownloadOptions(); renderPreview();
+    if (e.target && e.target.id !== "tx-opt-media") saveChoices();
+  });
   renderPreview();
 
   function exportUrl(fmt) {
