@@ -27,7 +27,8 @@ from kauli.pipeline import run as kauli_run  # noqa: E402
 from kauli.models import Job  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from kauli.subtitles import to_vtt  # noqa: E402
-from . import account_hub, db, lifecycle, logging_setup, mailer, notifications, provider_health, transcript_reuse  # noqa: E402
+from . import account_hub, db, lifecycle, logging_setup, mailer, notifications, provider_health  # noqa: E402
+from . import transcript_alerts, transcript_reuse  # noqa: E402
 from . import order_emails  # noqa: E402
 
 log = logging_setup.get_logger("worker")
@@ -233,7 +234,8 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
         _refund_undelivered_elevenlabs_addons(order, job)
         try:
             provider_health.note_job_fallbacks(job)
-        except Exception:  # noqa: BLE001 - bookkeeping must never fail a finished order
+            transcript_alerts.check(order, job)       # a very poor transcript: staff get an email
+        except Exception:  # noqa: BLE001 - bookkeeping and heads-ups must never fail a finished order
             pass
         # Every order waits for an explicit staff sign-off in Ereri
         # ("Approve & mark ready for delivery") before a client ever sees
@@ -245,9 +247,7 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
         # everywhere that's said (the FAQ, the blog, the marketing site).
         # flagged_count/content_safety_flagged still matter for how the
         # order is presented in the review queue, just not for whether
-        # review happens at all.
-        #
-        # The ONE exception is the instant AI tier (review_tier == 'ai'),
+        # review happens at all. The ONE exception is the instant AI tier (review_tier == 'ai'),
         # which the client chose and paid for precisely because it skips
         # review - it's delivered the moment the pipeline finishes, labelled
         # everywhere as AI-generated and not human-reviewed. A content-safety

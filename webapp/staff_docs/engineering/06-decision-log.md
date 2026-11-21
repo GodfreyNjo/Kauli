@@ -3,6 +3,12 @@
 Decisions that a newcomer would otherwise reverse by accident. Each says what was decided, why, and what it costs. Add a new entry when you make a decision that is hard to see from the code.
 Newest first.
 
+## D28. A very poor transcript emails staff, and asking for the same work again transcribes it again (2026-11)
+
+**Decision.** When an order finishes, `transcript_alerts.py` judges the transcript from the recogniser's own numbers (mean confidence, the share of low-confidence lines, repeated lines, and next to no words for the length) and emails staff once per order with the numbers, the provider and a link. Limits come from real orders: good transcripts had a mean confidence of 0.68 or more, the poor ones 0.42 to 0.46. The same file sent again for the same work is no longer answered from the earlier transcript, and choosing another speech-recognition provider on an order that already has a transcript moves the old transcript aside and transcribes the audio again.
+**Why.** A customer's 115-minute file came back wrong, staff switched the provider, and the new provider was never asked: the second order copied the first one's transcript, and a resumed run skips recognition whenever every line already has text. Separately, one provider returned blank text for the same file and it was delivered without anyone noticing.
+**Cost.** A customer who sends the same plain order twice is now transcribed twice. Transkriptor reports no confidence, so for it only the blank-text and repeated-line checks apply. The email is a heads-up only: delivery is unchanged. Tune the limits at the top of `transcript_alerts.py` if it is too quiet or too noisy.
+
 ## D27. Swahili and Kikuyu each get a hub, four service pages and a blog, and Kikuyu never promises AI (2026-11)
 
 **Decision.** `/swahili` and `/kikuyu` are the pages meant to rank for "transcription, translation, dubbing and subtitles" in each language, from a Nairobi office. Each has four service pages (`/swahili/transcription` and so on) and a blog (`/swahili/blog`), built by `language_hubs.py` from the words in `language_hub_content.py` and ten seeded guides in `blog_language_guides.py`. Prices are never typed in the words: they are filled from the price card. The two human-review pages keep their own addresses and were retitled so they do not compete with the new ones.
