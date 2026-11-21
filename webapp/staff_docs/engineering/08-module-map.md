@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12247 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12267 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -119,7 +119,7 @@ docstring instead, then run the script.
 | `tat.py` | 147 | Turnaround-time (deadline) calculation - a real, deterministic formula from known variables (plan tier, service level, audio duration), not a guess and not an AI estimate |
 | `token_vault.py` | 67 | Sign-in tokens we hold for customers' other accounts (YouTube today) are kept encrypted in the database |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
-| `transcript_reuse.py` | 123 | Nothing is transcribed twice |
+| `transcript_reuse.py` | 138 | Nothing is transcribed twice |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
 | `ui_text.py` | 1817 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |

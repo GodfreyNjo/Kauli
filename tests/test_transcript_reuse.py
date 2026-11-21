@@ -61,10 +61,51 @@ def test_the_pipeline_skips_recognition_and_keeps_the_delivered_text(env, wav_by
     assert [s.source_transcript for s in job.segments] == ["The committee approved the budget.", "and then we moved on"]
 
 
-def test_sending_the_same_file_again_is_recognised_without_pressing_anything(env, wav_bytes):
+def test_the_same_file_again_for_new_work_is_recognised_without_pressing_anything(env, wav_bytes):
     original = _delivered(env, wav_bytes)
-    again = env.order_from(env.place(wav_bytes))                                      # the same bytes, uploaded as a brand new order
-    assert again["reuse_of"] == original["id"] and again["asr"] == "stub"
+    env.monkeypatch.setattr(env.app, "_lara_configured", lambda: True)
+    env.monkeypatch.setattr(env.app, "_pick_mt", lambda *a, **k: ("local", None))
+    again = env.order_from(env.place(wav_bytes, source_lang="en", target_lang="sw",
+                                     service_level="translate", review_tier="ai"))
+    assert again["reuse_of"] == original["id"] and again["asr"] == "stub"     # a translation of a transcribed file
+
+
+def test_the_same_file_again_for_the_same_work_is_transcribed_afresh(env, wav_bytes):
+    """The first result was not right, so asking again must reach a provider; the same transcript never could."""
+    _delivered(env, wav_bytes)
+    again = env.order_from(env.place(wav_bytes))                      # the same bytes, the same plain transcript
+    assert not again["reuse_of"] and again["asr"] != "stub"
+
+
+def test_pressing_do_more_with_this_file_still_reuses_even_the_same_work(env, wav_bytes):
+    original = _delivered(env, wav_bytes)
+    data = {"reuse_order_id": original["id"], "source_lang": "en", "target_lang": "en",
+            "service_level": "transcribe", "review_tier": "ai"}
+    explicit = env.order_from(env.client.post("/account/orders", data=data, follow_redirects=False))
+    assert explicit["reuse_of"] == original["id"]
+
+
+def test_another_recogniser_transcribes_the_audio_again_and_keeps_the_old_transcript(env, wav_bytes, monkeypatch):
+    original = _delivered(env, wav_bytes)
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET asr = 'groq-whisper', reuse_of = 'x' WHERE id = ?", (original["id"],))
+    conn.commit()
+    conn.close()
+    env.db.get_or_create_user("s1", "staff@example.com", "staff")
+    staff = {**dict(env.db.get_user("s1")), "client_scope_id": "s1"}
+    monkeypatch.setattr(env.app, "current_user", lambda request: staff)
+    monkeypatch.setenv("TRANSKRIPTOR_API_KEY", "k")
+    submitted = []
+    monkeypatch.setattr(env.app.worker, "submit_job", lambda oid, resume=False: submitted.append((oid, resume)))
+    form = {"kind": "asr", "provider": "transkriptor"}
+    r = env.client.post(f"/staff/orders/{original['id']}/switch-provider", data=form, follow_redirects=False)
+    assert r.status_code == 303
+    after = env.db.get_order(original["id"])
+    outdir = Path(after["outdir"])
+    assert after["asr"] == "transkriptor" and not after["reuse_of"]
+    assert submitted == [(original["id"], False)]        # not a resume: a resumed run skips recognition when text exists
+    assert not (outdir / "manifest.json").exists()       # the pipeline starts from the audio
+    assert list(outdir.glob("manifest.before-groq-whisper-*.json"))      # the earlier transcript is kept
 
 
 def test_a_different_file_or_language_or_account_is_never_reused(env, wav_bytes):

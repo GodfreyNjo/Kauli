@@ -6320,7 +6320,8 @@ def create_order(
     # the same file sent again, or the same YouTube video), whatever is ordered now starts from that delivered transcript, with the
     # customer's own corrections, and goes straight to the new work (see transcript_reuse.py).
     source_sha = transcript_reuse.file_sha256(audio_path) if not youtube_video_id else None
-    reuse_from = transcript_reuse.pick(user["client_scope_id"], source_lang, explicit=reuse_src, sha256=source_sha, youtube_id=youtube_video_id)
+    reuse_from = transcript_reuse.pick(user["client_scope_id"], source_lang, explicit=reuse_src, sha256=source_sha,
+                                       youtube_id=youtube_video_id, repeat_of=(service_level, review_tier))
     if wants_audio_cleanup and not _audio_cleanup_capacity_ok(minutes):
         return _client_dashboard_error(
             request, user, "Audio clean-up is at capacity right now. Continue without it, or try again later.",
@@ -10941,6 +10942,24 @@ def staff_retry_order(request: Request, order_id: str):
     return RedirectResponse(f"/staff/orders/{order_id}", status_code=303)
 
 
+def _forget_transcript_for_new_provider(order) -> bool:
+    """A resumed run skips speech recognition whenever every line already has text, so pointing an order that has a finished
+    transcript at another provider would never ask that provider anything. Moving the earlier transcript aside (nothing is lost)
+    and dropping the link to a reused one makes the next run transcribe the audio again. False when there was nothing to redo."""
+    manifest = Path(order["outdir"] or "") / "manifest.json"
+    had_text = False
+    if manifest.exists():
+        had_text = transcript_reuse.has_text(Path(order["outdir"]))
+        if had_text:
+            backup = manifest.with_name(f"manifest.before-{order['asr']}-{int(time.time())}.json")
+            manifest.replace(backup)
+    columns = order.keys()
+    reused = order["reuse_of"] if "reuse_of" in columns else None
+    if reused:
+        db.set_order_reuse(order["id"], None, order["source_sha256"] if "source_sha256" in columns else None)
+    return bool(had_text or reused)
+
+
 @app.post("/staff/orders/{order_id}/switch-provider")
 def staff_switch_provider(request: Request, order_id: str, kind: str = Form(...), provider: str = Form(...)):
     """After a provider fails (out of quota, key rejected, down): point this order at another connected provider that can take
@@ -10954,13 +10973,15 @@ def staff_switch_provider(request: Request, order_id: str, kind: str = Form(...)
     problem = provider_health.valid_switch(order, kind, provider)
     if problem:
         return RedirectResponse(f"/staff/orders/{order_id}?error={quote(problem)}", status_code=303)
+    redo = kind == "asr" and _forget_transcript_for_new_provider(order)
     db.set_order_provider(order_id, kind, provider)
     db.reset_retry_count(order_id)
     db.update_order_status(order_id, "queued")
     db.create_message(order_id, user["id"], "internal",
                       f"Switched {kind.upper()} from {provider_health.NAMES.get(order[kind], order[kind])} to "
-                      f"{provider_health.NAMES.get(provider, provider)} and retried.")
-    worker.submit_job(order_id, resume=True)
+                      f"{provider_health.NAMES.get(provider, provider)} and retried"
+                      + (" from the audio: the earlier transcript was kept as a backup file." if redo else "."))
+    worker.submit_job(order_id, resume=not redo)
     return RedirectResponse(f"/staff/orders/{order_id}?notice={quote('Switched to ' + provider_health.NAMES.get(provider, provider) + ' and retrying.')}", status_code=303)
 
 

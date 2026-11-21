@@ -50,6 +50,14 @@ def _has_text(job) -> bool:
     return bool(speech) and all((s.source_final_text or "").strip() for s in speech)
 
 
+def has_text(outdir) -> bool:
+    """Whether the manifest in this folder holds a complete transcript."""
+    try:
+        return _has_text(Job.load(str(Path(outdir) / "manifest.json")))
+    except Exception:  # noqa: BLE001 - an unreadable manifest has no transcript to protect
+        return False
+
+
 def usable(order, client_id: str, source_lang: str) -> bool:
     """A finished order of this account, in this language, whose transcript is complete."""
     if not order or order["client_id"] != client_id or order["status"] not in DONE or (order["source_lang"] or "") != source_lang:
@@ -57,8 +65,13 @@ def usable(order, client_id: str, source_lang: str) -> bool:
     return _has_text(_load(order))
 
 
-def pick(client_id: str, source_lang: str, explicit=None, sha256: str | None = None, youtube_id: str | None = None):
-    """The earlier order whose transcript the new order should start from, or None."""
+def pick(client_id: str, source_lang: str, explicit=None, sha256: str | None = None, youtube_id: str | None = None,
+         repeat_of: tuple[str, str] | None = None):
+    """The earlier order whose transcript the new order should start from, or None.
+
+    repeat_of is the (service level, review tier) of the order being placed. The same file sent again for the very
+    same work is not "something new": it usually means the first result was not right, so it is transcribed afresh.
+    Handing back the transcript the customer was unhappy with would mean no provider is ever asked again."""
     if explicit is not None and usable(explicit, client_id, source_lang):
         return explicit
     conn = db.get_conn()
@@ -75,6 +88,8 @@ def pick(client_id: str, source_lang: str, explicit=None, sha256: str | None = N
     finally:
         conn.close()
     for row in rows:
+        if repeat_of and ((row["service_level"] or "transcribe"), (row["review_tier"] or "ai")) == repeat_of:
+            continue
         if usable(row, client_id, source_lang):
             return row
     return None
