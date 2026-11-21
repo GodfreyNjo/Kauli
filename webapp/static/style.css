@@ -11079,7 +11079,7 @@ html[dir="rtl"] :is(p, li, h1, h2, h3, h4, h5, h6, dd, dt, td, th, figcaption, b
 html:not([data-theme="dark"]) body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, .as-panel, .fa-dialog, .ig-dialog,
   .rec-perm, .rec-saving, .sm-dialog, .tx-dialog, .unlock-dialog, .ux-dialog, .exit-popup-modal) {
   background: radial-gradient(70% 55% at 88% 0%, rgba(120, 170, 255, 0.30), rgba(120, 170, 255, 0) 70%),
-              linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%, #f6f9ff 100%) !important;
+              linear-gradient(180deg, #f2f7ff, #eaf2ff 38%, #f6f9ff 100%) !important;
 }
 html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, .as-panel, .fa-dialog, .ig-dialog,
   .rec-perm, .rec-saving, .sm-dialog, .tx-dialog, .unlock-dialog, .ux-dialog, .exit-popup-modal) {
