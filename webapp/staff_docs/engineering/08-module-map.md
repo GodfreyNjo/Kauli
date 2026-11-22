@@ -22,6 +22,7 @@ docstring instead, then run the script.
 | `blog_guides.py` | 783 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
 | `blog_language_guides.py` | 355 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
+| `blog_repurposing.py` | 130 | A guide to content repurposing: what to make from one recording and how Kauli's services do each step |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
 | `brand.py` | 48 | The Kauli name and logo as each reader sees them |
 | `calendar_auto.py` | 160 | Kauli joins your meetings on its own: connect Google Calendar or Outlook with one click, and the notetaker is sent to every upcoming Zoom, Google Meet or Microsoft Teams call on that calendar, the way... |

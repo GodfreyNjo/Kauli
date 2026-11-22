@@ -776,8 +776,8 @@ def seed_guides_at_startup() -> None:
         from . import blog_seed
         author = blog_seed._default_author_id()
         if author:
-            from . import blog_language_guides
+            from . import blog_language_guides, blog_repurposing
             seed_guides(author)
-            seed_guides(author, guides=blog_language_guides.GUIDES)
+            seed_guides(author, guides=blog_language_guides.GUIDES + blog_repurposing.GUIDES)
     except Exception:
         pass     # a guide failing to seed must never stop the site starting
