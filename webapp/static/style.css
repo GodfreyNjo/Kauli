@@ -7414,6 +7414,8 @@ body.m-public #faq .m-faq-item summary:focus-visible { outline: 3px solid #0a4fb
 @media (max-width: 600px) { body.m-public #faq .m-faq-item summary { padding: 18px 18px; } body.m-public #faq .m-faq-item p { padding: 0 18px 20px; } }
 
 /* Providers page: the default provider for each step */
+.pf-ask { max-width: 440px; width: calc(100% - 32px); border-radius: 14px; padding: 20px; }
+.pf-ask h3 { margin: 0 0 6px; } .pf-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .pf-defaults { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
 .pf-default { display: grid; gap: 8px; align-content: start; } .pf-default label { display: grid; gap: 6px; font-weight: 600; } .pf-default select { width: 100%; }
 @media (max-width: 860px) { .pf-defaults { grid-template-columns: 1fr; } }

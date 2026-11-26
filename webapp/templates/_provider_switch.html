@@ -1,4 +1,5 @@
-{# The model switch: which provider each step uses by default. Needs `switch_next` (the page to come back to). #}
+{# The model switch: which provider each step uses by default. Needs `switch_next` (the page to come back to). With `switch_order`
+   (an order's own page) a new choice is first asked about: for this order, or for the next orders. #}
 <section class="hub-card pf-switch" id="model-switch">
   <h2>Models in use</h2>
   <p class="muted">Pick the provider each step uses for new jobs. Transkriptor and Azure Translator are the house choice until you change them; Automatic hands the choice back to the routing. An editor can still pick another provider for one section in the editor.</p>
@@ -8,7 +9,7 @@
       <input type="hidden" name="kind" value="{{ s.kind }}">
       <input type="hidden" name="next" value="{{ switch_next }}">
       <label>{{ s.label }}{% if s.house %} <small class="muted">(house choice)</small>{% endif %}
-        <select name="name" onchange="this.form.submit()" aria-label="{{ s.label }} provider">
+        <select name="name" {% if switch_order %}data-ask="1" data-label="{{ s.label }}" data-kind="{{ s.kind }}"{% else %}onchange="this.form.submit()"{% endif %} aria-label="{{ s.label }} provider">
           <option value="">Automatic</option>
           {% for o in s.options %}<option value="{{ o.name }}"{% if s.current == o.name %} selected{% endif %}>{{ o.label }}{{ o.note }}</option>{% endfor %}
         </select>
@@ -18,3 +19,47 @@
     {% endfor %}
   </div>
 </section>
+{% if switch_order %}
+<dialog class="pf-ask" id="pf-ask" aria-labelledby="pf-ask-title">
+  <h3 id="pf-ask-title"></h3>
+  <p class="muted" id="pf-ask-text"></p>
+  <div class="pf-ask-actions">
+    <button type="button" id="pf-ask-this">This order</button>
+    <button type="button" id="pf-ask-next" class="secondary">Next orders</button>
+    <button type="button" id="pf-ask-cancel" class="secondary">Cancel</button>
+  </div>
+</dialog>
+<form method="post" action="/staff/orders/{{ switch_order }}/apply-provider" id="pf-apply" hidden>
+  <input type="hidden" name="kind"><input type="hidden" name="provider">
+</form>
+<script>
+(function () {
+  var dialog = document.getElementById('pf-ask');
+  if (!dialog || !dialog.showModal) { document.querySelectorAll('#model-switch select[data-ask]').forEach(function (s) { s.onchange = function () { s.form.submit(); }; }); return; }
+  var WHAT = { tts: 'every voice line is made again with it, automatically', asr: 'the audio is transcribed again with it',
+               mt: 'the order is retried with it (lines already translated are kept)' };
+  var pending = null;
+  document.querySelectorAll('#model-switch select[data-ask]').forEach(function (select) {
+    select.dataset.was = select.value;
+    select.addEventListener('change', function () {
+      pending = { select: select, kind: select.dataset.kind, name: select.value, said: select.options[select.selectedIndex].text.trim() };
+      document.getElementById('pf-ask-title').textContent = pending.name ? 'Use ' + pending.said + ' for ' + select.dataset.label.toLowerCase() + '?'
+        : 'Go back to Automatic for ' + select.dataset.label.toLowerCase() + '?';
+      document.getElementById('pf-ask-text').textContent = pending.name
+        ? 'This order: ' + WHAT[pending.kind] + '. Next orders: only new orders use it.'
+        : 'Automatic is how new orders are routed, so it applies to the next orders only.';
+      document.getElementById('pf-ask-this').hidden = !pending.name;
+      dialog.showModal();
+    });
+  });
+  function close(keep) { if (!keep && pending) pending.select.value = pending.select.dataset.was; dialog.close(); }
+  document.getElementById('pf-ask-cancel').addEventListener('click', function () { close(false); });
+  dialog.addEventListener('cancel', function () { close(false); });
+  document.getElementById('pf-ask-next').addEventListener('click', function () { pending.select.form.submit(); });
+  document.getElementById('pf-ask-this').addEventListener('click', function () {
+    var form = document.getElementById('pf-apply');
+    form.elements.kind.value = pending.kind; form.elements.provider.value = pending.name; form.submit();
+  });
+})();
+</script>
+{% endif %}

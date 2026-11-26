@@ -57,7 +57,7 @@ from kauli.providers import asr_kikuyu_draft  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, dub_flow  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, dub_flow, provider_apply  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -10986,6 +10986,33 @@ def staff_switch_provider(request: Request, order_id: str, kind: str = Form(...)
     return RedirectResponse(f"/staff/orders/{order_id}?notice={quote('Switched to ' + provider_health.NAMES.get(provider, provider) + ' and retrying.')}", status_code=303)
 
 
+@app.post("/staff/orders/{order_id}/apply-provider")
+def staff_apply_provider(request: Request, order_id: str, kind: str = Form(...), provider: str = Form(...)):
+    """The model switch on an order's page, answered "this order": the order moves to the provider now. A
+    transcription or translation switch retries the order as the failure switch does; a dubbing switch makes every voice
+    line again."""
+    user = current_user(request)
+    if not user or user["role"] != "staff":
+        return RedirectResponse("/login")
+    order = db.get_order(order_id)
+    if not order:
+        return HTMLResponse("Order not found.", status_code=404)
+    if kind != "tts":
+        return staff_switch_provider(request, order_id, kind, provider)
+    problem = provider_health.valid_switch(order, "tts", provider)
+    if not problem and (order["tts"] == "stub" or order["dub_voice"] == "human"):
+        problem = "This order has no AI voices to make again."
+    if not problem and provider_apply.busy(order_id):
+        problem = "The voices are being made now. Switch again when they are done."
+    if problem:
+        return RedirectResponse(f"/staff/orders/{order_id}?error={quote(problem)}", status_code=303)
+    provider_apply.start_revoice(order, user, provider)
+    said = provider_health.NAMES.get(provider, provider)
+    notice = quote("Switched to " + said + ". Making every voice line again now.")
+    return RedirectResponse(f"/staff/orders/{order_id}?notice={notice}",
+                            status_code=303)
+
+
 @app.get("/staff/providers", response_class=HTMLResponse)
 def staff_providers(request: Request):
     """What each outside provider has left, for staff deciding where to send work."""
@@ -12247,6 +12274,7 @@ staff_decks.register(sys.modules[__name__])           # Staff > Resources: the s
 language_hubs.register(sys.modules[__name__])         # /swahili, /kikuyu: hubs, service pages, blogs
 kedapp.register(sys.modules[__name__])                # KeDApp: the dubbing workstation for staff
 dub_flow.register(sys.modules[__name__])              # a dub's route: transcript check, automatic translation and voices, dub check
+provider_apply.register(sys.modules[__name__])        # one order's provider choice, and its voices made again
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])
