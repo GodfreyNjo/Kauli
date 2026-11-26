@@ -40,6 +40,22 @@ def split_off_speaker_tag(text: str) -> tuple[str | None, str]:
     return m.group(1), text[m.end():]
 
 
+NAME_LINKS = frozenset({"de", "da", "di", "du", "van", "von", "bin", "bint", "wa", "ole", "arap", "al", "el", "la"})
+
+
+def split_off_name_tag(text: str) -> tuple[str | None, str]:
+    """Like split_off_speaker_tag, but only for what really looks like a person's name: one to four words that each
+    begin with a capital ("RIGATHI GACHAGUA:", "Dr. Amara Okafor:", "Wanjiku wa Kamau:"). "Think about style: ..."
+    has a colon too, but it is a sentence, not a speaker, so it is left in the words."""
+    tag, rest = split_off_speaker_tag(text)
+    if tag is None:
+        return None, text
+    words = tag[:-1].split()
+    if 1 <= len(words) <= 4 and all(w[0].isupper() or w.lower() in NAME_LINKS for w in words):
+        return tag, rest
+    return None, text
+
+
 AUTO_SPEAKER_RE = re.compile(r"^(spk|speaker)[ _\-]?\d+$", re.I)
 
 

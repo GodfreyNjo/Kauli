@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block theme %}light{% endblock %}
 {% block title %}KeDApp - {{ order['id'][:8] }}{% endblock %}
+{% block body_class %}kd-focus{% endblock %}
 {% block head_extra %}<link rel="stylesheet" href="/static/kedapp/kedapp.css?v={{ static_version('kedapp/kedapp.css') }}">{% endblock %}
 {% block content %}
 <h1 class="sr-only">KeDApp dubbing editor - {{ order['original_filename'] }}</h1>

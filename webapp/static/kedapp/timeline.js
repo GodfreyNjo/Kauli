@@ -1,7 +1,7 @@
 // The timeline: a ruler, the background, the original voices (top) and the dubbed voices (bottom), drawn on one canvas.
 // The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
 
-const RULER = 22, BED = 28, LANE = 60, EDGE = 7;
+const RULER = 22, BED = 24, LANE = 48, EDGE = 7;
 const SILENCE = 0.05;               // a bar under this share of its block's loudest moment is drawn as a pause
 const SMEAR = 0.5;                  // how much of a loud bar its neighbours keep: a dip inside a word is bridged, a real pause (about
                                     // 0.4 s or more at the default zoom) still shows as a short, close cut, as in 3Play
@@ -86,14 +86,14 @@ export function createTimeline(core, canvas, hooks) {
     ctx.fillStyle = tone('--kd-panel'); ctx.fill();
     ctx.save(); ctx.clip();
     ctx.fillStyle = seg.retain ? tone('--kd-bg') : c.fill; ctx.globalAlpha = 0.45; ctx.fillRect(x, y + 3, w, LANE - 6); ctx.globalAlpha = 1;
-    ctx.fillRect(x, y + 3, w, 15);
+    ctx.fillRect(x, y + 3, w, 13);
     ctx.restore();
     ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5); ctx.stroke(); ctx.setLineDash([]);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, LANE); ctx.clip();
-    drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 19, LANE - 36, from, to, c.wave, true);   // between the name and the words
+    drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 17, LANE - 34, from, to, c.wave, true);   // between the name and the words
     ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
-    ctx.fillText(seg.retain ? 'ORIGINAL' : (seg.speaker_name || seg.speaker), x + 4, y + 6);
-    if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 15); }
+    ctx.fillText(seg.retain ? 'ORIGINAL' : (seg.speaker_name || seg.speaker), x + 4, y + 5);
+    if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 14); }
     if (kind === 'target' && seg.flags.length) { ctx.fillStyle = tone('--kd-warn'); ctx.fillRect(x, y + 3, w, 3); }
     if (kind === 'target' && store.volumeMode) volumeBar(seg, x, y, w);
     ctx.restore();

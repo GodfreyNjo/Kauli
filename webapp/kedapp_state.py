@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kauli import dub_levels, dub_markup, dub_ops
-from kauli.models import label_speakers, split_off_speaker_tag
+from kauli.models import split_off_name_tag
 
 from . import account_hub, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
 
@@ -33,16 +33,26 @@ def speaker_ids(job) -> list[str]:
 def line_names(job) -> dict[str, tuple[str, str]]:
     """Per line: (the speaker's name, the original words without the name). A name typed at the start of a line
     ("RIGATHI GACHAGUA: ...") is who is speaking, so it is shown where the machine label (SPK_1) would be and kept
-    out of the words (see models.label_speakers, the rule the transcript editor uses)."""
-    pairs = [(s.speaker_id or "SPEAKER", s.source_final_text) for s in job.segments]
-    labelled = label_speakers(pairs)
-    return {s.segment_id: (name, rest) for s, (name, rest, _tag) in zip(job.segments, labelled, strict=True)}
+    out of the words. A label with one name on any of its lines carries that name on its other lines too."""
+    parsed = []
+    for s in job.segments:
+        tag, rest = split_off_name_tag(s.source_final_text or "")
+        parsed.append((s, tag[:-1].strip() if tag else "", rest))
+    theirs: dict[str, set[str]] = {}
+    for s, name, _rest in parsed:
+        if name:
+            theirs.setdefault(s.speaker_id or "SPEAKER", set()).add(name)
+    out = {}
+    for s, name, rest in parsed:
+        only = theirs.get(s.speaker_id or "SPEAKER", set())
+        out[s.segment_id] = (name or (next(iter(only)) if len(only) == 1 else ""), rest)
+    return out
 
 
 def segment_view(seg, ids: list[str], named: tuple[str, str] | None = None) -> dict:
     sid = seg.speaker_id or "SPEAKER"
     name, source_rest = named or ("", seg.source_final_text)
-    tag, text = split_off_speaker_tag(seg.final_text.strip())
+    tag, text = split_off_name_tag(seg.final_text.strip())
     # The voice never reads the name (see kedapp_render._speakable), so it is not shown among the words either; saving a
     # line puts it back (dub_ops.set_text), so captions keep it.
     shown = name if name and name != sid else (tag[:-1].strip() if tag else "")

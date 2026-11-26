@@ -14,6 +14,10 @@
 html[data-theme="dark"] { --kd-ink: #e7ecf6; --kd-muted: #9fb0cb; --kd-line: #2c3a55; --kd-bg: #0f1726; --kd-panel: #15203a;
   --kd-accent-soft: #1c2f55; --kd-warn-soft: #3a2616; }
 main:has(.kd-app) { max-width: none; margin: 0; padding: 0; }
+/* the editor takes the whole window: no portal bar or menu around it (its own header has the way back to the job) */
+body.kd-focus .topbar, body.kd-focus .sidebar { display: none !important; }
+body.kd-focus .app-shell { min-height: 100vh; }
+body.kd-focus { --kd-offset: 0px; }
 .kd-svg { display: block; flex: none; }
 
 /* ---- the guide page ---- */
@@ -69,18 +73,18 @@ main:has(.kd-app) { max-width: none; margin: 0; padding: 0; }
 .kd-lbl { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 6px 0 10px; border-bottom: 1px solid var(--kd-line); font-weight: 700; color: var(--kd-muted); }
 .kd-lbl-name { display: inline-flex; align-items: center; gap: 6px; }
 .kd-lbl-ruler { height: 22px; padding: 0 8px; } .kd-lbl-ruler input { width: 100%; height: 14px; }
-.kd-lbl[data-track="bed"] { height: 28px; } .kd-lbl[data-track="source"], .kd-lbl[data-track="target"] { height: 60px; }
+.kd-lbl[data-track="bed"] { height: 24px; } .kd-lbl[data-track="source"], .kd-lbl[data-track="target"] { height: 48px; }
 .kd-mute { display: inline-flex; border: 0; background: none; cursor: pointer; color: var(--kd-muted); padding: 4px; border-radius: 6px; }
 .kd-mute:hover { background: var(--kd-accent-soft); } .kd-mute[aria-pressed="true"] { color: var(--kd-warn); opacity: 0.8; }
-.kd-tl-canvas-wrap { position: relative; flex: 1; min-width: 0; height: 170px; }
+.kd-tl-canvas-wrap { position: relative; flex: 1; min-width: 0; height: 142px; }
 .kd-tl-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kd-tl-scroll { position: relative; height: 12px; margin-left: 112px; background: var(--kd-bg); }
 .kd-tl-thumb { position: absolute; top: 2px; height: 8px; border-radius: 4px; background: var(--kd-line); cursor: grab; }
 
 /* ---- the work area: video beside the lines, never over them ---- */
 /* the video is about a quarter of the width, flush left; the lines are a moderate column beside it; the rest stays empty */
-.kd-work { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(280px, 28%) minmax(0, min(48%, 900px)); justify-content: start; gap: 16px; align-items: start; padding: 18px 20px 40px; }
-.kd-work.novideo { grid-template-columns: minmax(0, min(60%, 900px)); } .kd-work.novideo .kd-side { display: none; }
+.kd-work { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(240px, 24%) minmax(0, min(68%, 1040px)); justify-content: start; gap: 16px; align-items: start; padding: 18px 20px 40px; }
+.kd-work.novideo { grid-template-columns: minmax(0, min(68%, 1040px)); } .kd-work.novideo .kd-side { display: none; }
 .kd-side { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; }
 .kd-copy { justify-content: center; }
 .kd-video { background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(8, 24, 48, 0.18); }
@@ -97,7 +101,7 @@ main:has(.kd-app) { max-width: none; margin: 0; padding: 0; }
 .kd-who { letter-spacing: 0.03em; }
 .kd-chip { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0; color: inherit; }
 .kd-chip:hover { text-decoration: underline; }
-.kd-time { font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.kd-time { white-space: nowrap; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .kd-body { padding: 8px 10px 10px; font-size: 0.95rem; line-height: 1.5; min-height: 38px; color: var(--kd-ink); overflow-wrap: anywhere; }
 .kd-body textarea { width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; font: inherit; background: transparent; color: inherit; outline: none; overflow: hidden; }
 .kd-line[data-retain="1"] .kd-tgt { opacity: 0.75; border-style: dashed; }

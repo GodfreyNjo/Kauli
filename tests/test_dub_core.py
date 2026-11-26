@@ -210,3 +210,20 @@ def test_saving_the_words_puts_the_name_back_so_captions_keep_it_but_the_voice_n
     assert job.segments[0].final_text == "RIGATHI GACHAGUA: Karibuni nyote."
     dub_ops.set_text(job, "s0", "ABEL: Hapana.")                    # a name the editor typed themselves wins
     assert job.segments[0].final_text == "ABEL: Hapana."
+
+
+def test_a_sentence_that_ends_in_a_colon_is_not_taken_for_a_speaker_name():
+    from kauli.models import split_off_name_tag
+    from webapp import kedapp_state
+    assert split_off_name_tag("RIGATHI GACHAGUA: Karibu.") == ("RIGATHI GACHAGUA:", "Karibu.")
+    assert split_off_name_tag("Dr. Amara Okafor: Hello.")[0] == "Dr. Amara Okafor:"
+    assert split_off_name_tag("Wanjiku wa Kamau: Sawa.")[0] == "Wanjiku wa Kamau:"
+    assert split_off_name_tag("Think about communication style: some people listen.") == (
+        None, "Think about communication style: some people listen.")
+    job = Job(source_duration_ms=9000, segments=[
+        Segment(segment_id="s0", index=0, start_ms=0, end_ms=3000, speaker_id="B",
+                edited_text="Piensa en el estilo: escuchan.",
+                source_transcript="Think about communication style: they listen.",
+                budget_ms=3000, audio_path="/a0.wav")])
+    shown = kedapp_state.segments(job)[0]
+    assert shown["speaker_name"] == "" and shown["source_text"].startswith("Think about communication style:")
