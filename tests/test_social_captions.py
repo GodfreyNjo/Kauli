@@ -16,7 +16,8 @@ STATIC = Path(__file__).parent.parent / "webapp" / "static"
 
 def _job(text="Hello there, my friend. Thanks!", words=None):
     spoken = [SimpleNamespace(start_ms=a, end_ms=b) for a, b in (words or [])]
-    seg = SimpleNamespace(final_text=text, written_text=text, source_final_text=text, start_ms=1000, end_ms=5000, speaker_id=None,
+    seg = SimpleNamespace(final_text=text, written_text=text,
+                          source_final_text=text, start_ms=1000, end_ms=5000, speaker_id=None,
                           segment_type="speech", words=spoken)
     return SimpleNamespace(segments=[seg])
 

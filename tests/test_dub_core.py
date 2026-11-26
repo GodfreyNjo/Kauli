@@ -183,3 +183,30 @@ def test_the_background_is_levelled_by_region_and_peaks_are_drawn(tmp_path):
     assert dub_mix.db_to_gain(-6) == pytest.approx(0.501, abs=0.01)
     bars = dub_mix.peaks(np.sin(np.linspace(0, 200, 16000)).astype(np.float32), 8000)
     assert len(bars) == 2 * dub_mix.BINS_PER_SECOND and max(bars) == 1.0
+
+
+def test_a_name_typed_before_the_words_is_shown_as_the_speaker_and_kept_out_of_the_text_box():
+    from webapp import kedapp_state
+    job = Job(source_duration_ms=20000, segments=[
+        Segment(segment_id="s0", index=0, start_ms=0, end_ms=3000, speaker_id="SPK_1",
+                edited_text="RIGATHI GACHAGUA: Karibu nyote.", source_transcript="RIGATHI GACHAGUA: Welcome all.",
+                budget_ms=3000, audio_path="/a0.wav"),
+        Segment(segment_id="s1", index=1, start_ms=3500, end_ms=6000, speaker_id="SPK_1", edited_text="Asanteni sana.",
+                source_transcript="Thank you very much.", budget_ms=2500, audio_path="/a1.wav"),
+        Segment(segment_id="s2", index=2, start_ms=7000, end_ms=9000, speaker_id="SPK_2", edited_text="Sawa.",
+                source_transcript="Okay.", budget_ms=2000, audio_path="/a2.wav")])
+    shown = {s["id"]: s for s in kedapp_state.segments(job)}
+    assert shown["s0"]["speaker_name"] == "RIGATHI GACHAGUA" and shown["s0"]["speaker"] == "SPK_1"
+    assert shown["s0"]["text"] == "Karibu nyote." and shown["s0"]["source_text"] == "Welcome all."
+    assert shown["s1"]["speaker_name"] == "RIGATHI GACHAGUA"        # the label carries the name on its other lines
+    assert shown["s2"]["speaker_name"] == "" and shown["s2"]["text"] == "Sawa."     # nobody named SPK_2
+
+
+def test_saving_the_words_puts_the_name_back_so_captions_keep_it_but_the_voice_never_reads_it():
+    job = Job(source_duration_ms=20000, segments=[
+        Segment(segment_id="s0", index=0, start_ms=0, end_ms=3000, speaker_id="SPK_1",
+                edited_text="RIGATHI GACHAGUA: Karibu.", source_transcript="x", budget_ms=3000, audio_path="/a0.wav")])
+    dub_ops.set_text(job, "s0", "Karibuni nyote.")
+    assert job.segments[0].final_text == "RIGATHI GACHAGUA: Karibuni nyote."
+    dub_ops.set_text(job, "s0", "ABEL: Hapana.")                    # a name the editor typed themselves wins
+    assert job.segments[0].final_text == "ABEL: Hapana."

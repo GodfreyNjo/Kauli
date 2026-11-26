@@ -12,6 +12,7 @@ import re
 import uuid
 
 from .dub_markup import spoken_text
+from .models import split_off_speaker_tag
 
 MIN_SLOT_MS = 200
 MIN_NEW_SEGMENT_MS = 600
@@ -66,7 +67,11 @@ def set_text(job, segment_id: str, text: str) -> list[str]:
     _, seg = find(job, segment_id)
     if seg.retain_original:
         raise OpError("This line keeps the original sound. Add a voice to it first.")
-    seg.edited_text = text.strip() or None
+    text = text.strip()
+    tag, _ = split_off_speaker_tag(seg.final_text.strip())
+    if text and tag and not split_off_speaker_tag(text)[0]:       # the editor shows the name apart from the words
+        text = f"{tag} {text}"
+    seg.edited_text = text or None
     seg.translation_stale = False
     mark_stale(seg)
     return [seg.segment_id]

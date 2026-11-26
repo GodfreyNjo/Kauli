@@ -93,7 +93,8 @@ def _spoken_job(words=True, text="Hello there my friend."):
     spoken = [SimpleNamespace(text=w, start_ms=a, end_ms=b, confidence=1.0)
                for w, a, b in (("Hello", 1000, 1400), ("there", 1500, 1800), ("my", 2500, 2650),
                                ("friend.", 2700, 3200))]
-    seg = SimpleNamespace(final_text=text, written_text=text, source_final_text=text, start_ms=1000, end_ms=3200, speaker_id=None,
+    seg = SimpleNamespace(final_text=text, written_text=text,
+                          source_final_text=text, start_ms=1000, end_ms=3200, speaker_id=None,
                           segment_type="speech", words=spoken if words else [])
     return SimpleNamespace(segments=[seg])
 

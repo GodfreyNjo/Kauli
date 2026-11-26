@@ -11,7 +11,8 @@ from kauli.subtitles import timed_cues  # noqa: E402
 
 
 def _seg(text, start=0, end=4000, voiced=None):
-    return SimpleNamespace(final_text=text, written_text=text, source_final_text=text, start_ms=start, end_ms=end, speaker_id=None,
+    return SimpleNamespace(final_text=text, written_text=text,
+                           source_final_text=text, start_ms=start, end_ms=end, speaker_id=None,
                            segment_type="speech", words=[], voiced=voiced)
 
 

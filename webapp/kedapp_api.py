@@ -55,10 +55,11 @@ def _load(order):
 
 def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> dict:
     ids_now = {s.segment_id: s for s in job.segments}
-    speakers = kedapp_state.speaker_ids(job)
+    speakers, named = kedapp_state.speaker_ids(job), kedapp_state.line_names(job)
     return {
         "ok": True, "notices": notices,
-        "segments": [kedapp_state.segment_view(ids_now[i], speakers) for i in dict.fromkeys(ids) if i in ids_now],
+        "segments": [kedapp_state.segment_view(ids_now[i], speakers, named[i])
+                     for i in dict.fromkeys(ids) if i in ids_now],
         "removed": sorted(before - set(ids_now)), "speakers": kedapp_state.speakers(job, order),
         "bg_regions": job.bg_regions, "history": history.status(order["outdir"]),
     }

@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kauli import dub_levels, dub_markup, dub_ops
+from kauli.models import label_speakers, split_off_speaker_tag
 
 from . import account_hub, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
 
@@ -29,13 +30,27 @@ def speaker_ids(job) -> list[str]:
     return seen or ["SPEAKER"]
 
 
-def segment_view(seg, ids: list[str]) -> dict:
+def line_names(job) -> dict[str, tuple[str, str]]:
+    """Per line: (the speaker's name, the original words without the name). A name typed at the start of a line
+    ("RIGATHI GACHAGUA: ...") is who is speaking, so it is shown where the machine label (SPK_1) would be and kept
+    out of the words (see models.label_speakers, the rule the transcript editor uses)."""
+    pairs = [(s.speaker_id or "SPEAKER", s.source_final_text) for s in job.segments]
+    labelled = label_speakers(pairs)
+    return {s.segment_id: (name, rest) for s, (name, rest, _tag) in zip(job.segments, labelled, strict=True)}
+
+
+def segment_view(seg, ids: list[str], named: tuple[str, str] | None = None) -> dict:
     sid = seg.speaker_id or "SPEAKER"
+    name, source_rest = named or ("", seg.source_final_text)
+    tag, text = split_off_speaker_tag(seg.final_text.strip())
+    # The voice never reads the name (see kedapp_render._speakable), so it is not shown among the words either; saving a
+    # line puts it back (dub_ops.set_text), so captions keep it.
+    shown = name if name and name != sid else (tag[:-1].strip() if tag else "")
     return {
-        "id": seg.segment_id, "type": seg.segment_type, "speaker": sid,
+        "id": seg.segment_id, "type": seg.segment_type, "speaker": sid, "speaker_name": shown,
         "color": ids.index(sid) % COLORS if sid in ids else 0,
-        "source_start": seg.start_ms, "source_end": seg.end_ms, "source_text": seg.source_final_text,
-        "start": seg.slot_start_ms, "end": seg.slot_end_ms, "text": seg.final_text, "written": seg.written_text,
+        "source_start": seg.start_ms, "source_end": seg.end_ms, "source_text": source_rest,
+        "start": seg.slot_start_ms, "end": seg.slot_end_ms, "text": text, "written": dub_markup.written_text(text),
         "rate": dub_ops.speech_rate(seg), "flags": dub_ops.flags(seg), "retain": seg.retain_original,
         "volume_db": seg.volume_db, "stale": seg.audio_stale, "has_audio": bool(seg.audio_path),
         "markup": kedapp_render.markup_problems(seg),
@@ -43,8 +58,8 @@ def segment_view(seg, ids: list[str]) -> dict:
 
 
 def segments(job) -> list[dict]:
-    ids = speaker_ids(job)
-    return [segment_view(s, ids) for s in job.segments]
+    ids, named = speaker_ids(job), line_names(job)
+    return [segment_view(s, ids, named[s.segment_id]) for s in job.segments]
 
 
 def _voice_options(order, level: str) -> list[dict]:
@@ -74,11 +89,13 @@ def _voice_label(job, sid: str) -> str:
 def speakers(job, order) -> list[dict]:
     level = kedapp_jobs.level_for(order)
     options, can_clone = _voice_options(order, level), kedapp_voices.can_clone(order, level)
-    out = []
+    out, named = [], line_names(job)
     for n, sid in enumerate(speaker_ids(job)):
         theirs = [s for s in job.segments if (s.speaker_id or "SPEAKER") == sid]
+        names = {named[s.segment_id][0] for s in theirs} - {"", sid}            # one name for the label: show it
+        label = next(iter(names)) if len(names) == 1 else ""
         stale = sum(1 for s in theirs if s.audio_stale and not s.retain_original)
-        out.append({"id": sid, "color": n % COLORS, "voice": _voice_label(job, sid), "stale": stale,
+        out.append({"id": sid, "name": label, "color": n % COLORS, "voice": _voice_label(job, sid), "stale": stale,
                     "options": options, "cloned": sid in job.speaker_clones, "can_clone": can_clone})
     return out
 

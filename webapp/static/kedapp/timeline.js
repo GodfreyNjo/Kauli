@@ -92,7 +92,7 @@ export function createTimeline(core, canvas, hooks) {
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, LANE); ctx.clip();
     drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 19, LANE - 36, from, to, c.wave, true);   // between the name and the words
     ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
-    ctx.fillText(seg.retain ? 'ORIGINAL' : seg.speaker, x + 4, y + 6);
+    ctx.fillText(seg.retain ? 'ORIGINAL' : (seg.speaker_name || seg.speaker), x + 4, y + 6);
     if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 15); }
     if (kind === 'target' && seg.flags.length) { ctx.fillStyle = tone('--kd-warn'); ctx.fillRect(x, y + 3, w, 3); }
     if (kind === 'target' && store.volumeMode) volumeBar(seg, x, y, w);

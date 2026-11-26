@@ -10,6 +10,7 @@ export function createCards(core, host, actions) {
   const icon = (name, title, cls = 'kd-ic') => { const el = make('span', cls); el.innerHTML = icons.svg(name, 16); el.title = title; el.setAttribute('aria-label', title); return el; };
   const tool = (name, title, fn) => { const b = make('button', 'kd-tool'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = icons.svg(name, 16); b.addEventListener('click', fn); return b; };
 
+  const nameOf = (seg) => seg.speaker_name || seg.speaker;
   const FLAG_ICON = { too_fast: 'rabbit', too_short: 'turtle', missing_audio: 'missing', stale: 'stale', no_room: 'nospace', ends_early: 'early', runs_long: 'late' };
 
   function toolbar(seg) {
@@ -32,12 +33,12 @@ export function createCards(core, host, actions) {
   }
 
   function speakerChip(seg) {
-    const chip = make('button', 'kd-chip', seg.speaker);
+    const chip = make('button', 'kd-chip', nameOf(seg));
     chip.type = 'button'; chip.title = 'Change the speaker of this line';
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
       const select = make('select');
-      store.speakers.forEach((s) => select.append(new Option(s.id, s.id, false, s.id === seg.speaker)));
+      store.speakers.forEach((s) => select.append(new Option(s.name || s.id, s.id, false, s.id === seg.speaker)));
       select.addEventListener('change', () => actions.speaker(seg.id, select.value));
       select.addEventListener('blur', () => select.replaceWith(chip));
       chip.replaceWith(select); select.focus();
@@ -69,7 +70,7 @@ export function createCards(core, host, actions) {
     row.classList.toggle('heard', core.heard.has(seg.id));
     const src = make('div', 'kd-card kd-src'), tgt = make('div', 'kd-card kd-tgt');
     const sh = make('div', 'kd-head'), heard = icon('heard', 'You have listened to this line', 'kd-heard');
-    sh.append(make('span', 'kd-who', seg.speaker), make('span', 'kd-time', fmtStamp(seg.source_start)), heard);
+    sh.append(make('span', 'kd-who', nameOf(seg)), make('span', 'kd-time', fmtStamp(seg.source_start)), heard);
     src.append(sh, make('div', 'kd-body', seg.source_text));
     const th = make('div', 'kd-head');
     th.append(speakerChip(seg), make('span', 'kd-time', `${fmtStamp(seg.start)} – ${fmtStamp(seg.end)}`), status(seg));

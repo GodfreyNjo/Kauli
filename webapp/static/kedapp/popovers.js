@@ -50,7 +50,7 @@ export function createPopovers(core, host, actions, shortcuts) {
     host.append(heading('Speakers'));
     store.speakers.forEach((sp) => {
       const row = make('div', 'kd-speaker'), dot = make('span', 'kd-dot'); dot.style.background = `var(--kd-c${sp.color}-line)`;
-      const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.id), make('span', 'kd-small', sp.voice));
+      const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.name || sp.id), make('span', 'kd-small', sp.voice));
       const pick = make('select'); pick.setAttribute('aria-label', `Voice for ${sp.id}`);
       pick.append(new Option('Change voice…', ''));
       sp.options.forEach((o) => pick.append(new Option(o.label, `${o.kind}:${o.key}`)));
