@@ -11,7 +11,7 @@ import threading
 
 from kauli import dub_ops
 
-from . import db, kedapp_history, kedapp_jobs, kedapp_render, provider_health
+from . import db, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices, provider_health
 
 A = None
 _LOCK = threading.Lock()
@@ -21,15 +21,36 @@ _RUNNING: dict[str, threading.Thread] = {}
 def register(app_module) -> None:
     global A
     A = app_module
+    app_module.templates.env.globals["voice_clone_status"] = clone_status
 
 
 def busy(order_id: str) -> bool:
     return order_id in _RUNNING
 
 
-def _remake_in_kedapp(order, job) -> None:
+def clone_status(order_id: str) -> dict:
+    """Whether speakers may be cloned if this order moves to ElevenLabs; if not, why (shown in the question)."""
+    order = db.get_order(order_id)
+    if not order or not order["voice_clone_consent_given_at"]:
+        return {"ok": False, "why": "Cloning needs the customer's consent for voice cloning, which this order lacks."}
+    if not A._elevenlabs_configured():
+        return {"ok": False, "why": "ElevenLabs is not switched on for this server."}
+    return {"ok": True, "why": ""}
+
+
+def _voices_for_elevenlabs(order, job, clone: bool) -> list[str]:
+    """Each speaker's voice before the lines are spoken: a clone of their own where asked for and possible, otherwise
+    the ready-made voice that fits them best. Returns what was done, for the order's notes."""
+    notes = kedapp_voices.clone_all(order, job, kedapp_jobs.level_for(order)) if clone else []
+    if clone:
+        notes.insert(0, "Cloned each speaker's voice where there was enough clear speech.")
+    return notes + kedapp_voices.assign_best_voices(order, job)
+
+
+def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False) -> list[str]:
     """A dub checked in KeDApp: every dubbed line is marked out of date and spoken again, then the mix is remade."""
     with kedapp_history.lock_for(order["id"]):
+        notes = _voices_for_elevenlabs(order, job, clone) if provider == "elevenlabs" else []
         for seg in job.segments:
             if seg.segment_type != "gap" and not seg.retain_original:
                 dub_ops.mark_stale(seg)
@@ -37,6 +58,7 @@ def _remake_in_kedapp(order, job) -> None:
         kedapp_history.checkpoint(order["outdir"], "Voices remade with another provider")
         job.save(str(A.Path(order["outdir"]) / "manifest.json"))
         kedapp_render.rebuild_mix(order, job)
+    return notes
 
 
 def _remake_whole(order, job) -> None:
@@ -52,14 +74,17 @@ def _remake_whole(order, job) -> None:
     job.save(str(A.Path(order["outdir"]) / "manifest.json"))
 
 
-def _work(order_id: str, label: str, user_id: str) -> None:
+def _work(order_id: str, label: str, user_id: str, provider: str = "", clone: bool = False) -> None:
     try:
         order = db.get_order(order_id)
         job = A._load_job(order)
         if job is None:
             note = f"Voices will be made with {label} when the job has been processed."
+        elif kedapp_jobs.is_dub(order):
+            notes = _remake_in_kedapp(order, job, provider, clone)
+            note = " ".join([f"Every voice line was made again with {label}."] + notes)
         else:
-            (_remake_in_kedapp if kedapp_jobs.is_dub(order) else _remake_whole)(order, job)
+            _remake_whole(order, job)
             note = f"Every voice line was made again with {label}."
     except Exception as exc:  # noqa: BLE001 - the staff member is told what went wrong in the order's notes
         note = f"The voices could not be made again with {label}: {str(exc)[:200]}"
@@ -69,8 +94,9 @@ def _work(order_id: str, label: str, user_id: str) -> None:
     db.create_message(order_id, user_id, "internal", note)
 
 
-def start_revoice(order, user, provider: str) -> None:
-    """Move the order to `provider` for its voices and make every voice line again in the background."""
+def start_revoice(order, user, provider: str, clone: bool = False) -> None:
+    """Move the order to `provider` for its voices and make every voice line again in the background. With ElevenLabs
+    each speaker gets a voice that fits them, or a clone of their own where `clone` is asked for and allowed."""
     label = provider_health.NAMES.get(provider, provider)
     db.set_order_provider(order["id"], "tts", provider)
     db.create_message(order["id"], user["id"], "internal",
@@ -78,7 +104,7 @@ def start_revoice(order, user, provider: str) -> None:
     with _LOCK:
         if order["id"] in _RUNNING:
             return
-        worker = threading.Thread(target=_work, args=(order["id"], label, user["id"]), daemon=True)
+        worker = threading.Thread(target=_work, args=(order["id"], label, user["id"], provider, clone), daemon=True)
         _RUNNING[order["id"]] = worker
     worker.start()
 

@@ -7415,7 +7415,10 @@ body.m-public #faq .m-faq-item summary:focus-visible { outline: 3px solid #0a4fb
 
 /* Providers page: the default provider for each step */
 .pf-ask { max-width: 440px; width: calc(100% - 32px); border-radius: 14px; padding: 20px; }
-.pf-ask h3 { margin: 0 0 6px; } .pf-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pf-ask h3 { margin: 0 0 6px; } .pf-ask-voices { border: 1px solid rgba(120, 140, 180, 0.35); border-radius: 10px; margin: 10px 0 0; padding: 8px 12px; display: grid; gap: 6px; }
+.pf-ask-voices[hidden] { display: none; } .pf-ask-voices label { display: flex; gap: 10px; align-items: center; justify-content: flex-start; text-align: left; font-weight: 500; }
+.pf-ask-voices input[type="radio"] { width: 18px; height: 18px; flex: none; margin: 0; padding: 0; }
+.pf-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .pf-defaults { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
 .pf-default { display: grid; gap: 8px; align-content: start; } .pf-default label { display: grid; gap: 6px; font-weight: 600; } .pf-default select { width: 100%; }
 @media (max-width: 860px) { .pf-defaults { grid-template-columns: 1fr; } }

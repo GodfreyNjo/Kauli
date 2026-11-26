@@ -3235,7 +3235,8 @@ def _premium_voices(force: bool = False) -> list[dict]:
             continue
         labels = v.get("labels") or {}
         voices.append({"id": vid, "name": str(v.get("name") or "Voice")[:60],
-                       "description": " - ".join(str(labels[k]) for k in ("gender", "accent", "age") if labels.get(k))[:80]})
+                       "description": " - ".join(str(labels[k]) for k in ("gender", "accent", "age") if labels.get(k))[:80],
+                       **{k: str(labels.get(k) or "") for k in ("gender", "accent", "age", "use_case")}})
     voices.sort(key=lambda x: x["name"].lower())
     _PREMIUM_VOICES_CACHE.update({"at": time.time(), "voices": voices})
     return voices
@@ -10987,7 +10988,8 @@ def staff_switch_provider(request: Request, order_id: str, kind: str = Form(...)
 
 
 @app.post("/staff/orders/{order_id}/apply-provider")
-def staff_apply_provider(request: Request, order_id: str, kind: str = Form(...), provider: str = Form(...)):
+def staff_apply_provider(request: Request, order_id: str, kind: str = Form(...), provider: str = Form(...),
+                         clone: str = Form("")):
     """The model switch on an order's page, answered "this order": the order moves to the provider now. A
     transcription or translation switch retries the order as the failure switch does; a dubbing switch makes every voice
     line again."""
@@ -11004,9 +11006,12 @@ def staff_apply_provider(request: Request, order_id: str, kind: str = Form(...),
         problem = "This order has no AI voices to make again."
     if not problem and provider_apply.busy(order_id):
         problem = "The voices are being made now. Switch again when they are done."
+    wants_clone = bool(clone) and provider == "elevenlabs"
+    if not problem and wants_clone and not provider_apply.clone_status(order_id)["ok"]:
+        problem = provider_apply.clone_status(order_id)["why"]
     if problem:
         return RedirectResponse(f"/staff/orders/{order_id}?error={quote(problem)}", status_code=303)
-    provider_apply.start_revoice(order, user, provider)
+    provider_apply.start_revoice(order, user, provider, clone=wants_clone)
     said = provider_health.NAMES.get(provider, provider)
     notice = quote("Switched to " + said + ". Making every voice line again now.")
     return RedirectResponse(f"/staff/orders/{order_id}?notice={notice}",

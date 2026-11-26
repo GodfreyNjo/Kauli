@@ -8,17 +8,19 @@ before it is spoken. When ElevenLabs cannot be used, a line on a standard order 
 the editor is told; a line on a premium-voice order is refused, so a customer who paid for a premium voice never
 silently gets another one.
 
-Only ElevenLabs' premade voices are offered here. Cloning someone's voice has its own consent path and is not done in
-KeDApp.
+A speaker can be given a ready-made ElevenLabs voice by hand, or the system picks the one that fits them best (their
+gender as they sound, the language dubbed into, a speaking style that suits a dub; see kauli/voice_match.py). Cloning a
+speaker's own voice is only done with the customer's consent for voice cloning, and the clone is deleted at delivery.
 """
 from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from types import SimpleNamespace
 from pathlib import Path
 
-from kauli import dub_levels, dub_ops
+from kauli import dub_levels, dub_ops, speaker_gender, voice_match
 from kauli.pipeline import resolve_voice_for_segment
 from kauli.providers import get_tts
 from kauli.providers.tts import ElevenLabsTTS
@@ -51,7 +53,7 @@ def allowed(order, level: str) -> bool:
 
 def voice_of(job, speaker_id: str | None) -> str | None:
     """The ElevenLabs voice id an editor gave this speaker, if any."""
-    name = job.speaker_voice_names.get(speaker_id or "", "")
+    name = job.speaker_voice_names.get(speaker_id or "SPEAKER", "")      # no speaker labels: the one speaker
     return name[len(PREFIX):] if name.startswith(PREFIX) else None
 
 
@@ -164,6 +166,42 @@ def clone_speaker(order, job, speaker_id: str, level: str) -> str:
     job.speaker_clones[speaker_id] = voice_id
     job.speaker_voice_names[speaker_id] = PREFIX + voice_id
     return voice_id
+
+
+def _speakers(job) -> list[str]:
+    return sorted({s.speaker_id or "SPEAKER" for s in job.segments if s.segment_type != "gap"})
+
+
+def clone_all(order, job, level: str) -> list[str]:
+    """Clone every speaker's voice that has enough clear speech. Returns a line for each one that could not be."""
+    notes = []
+    for speaker in _speakers(job):
+        try:
+            clone_speaker(order, job, speaker, level)
+        except dub_ops.OpError as exc:
+            notes.append(f"{speaker} was not cloned: {exc}")
+    return notes
+
+
+def assign_best_voices(order, job) -> list[str]:
+    """Give each speaker with no ElevenLabs voice yet the ready-made one that fits them best. Returns what was done."""
+    voices = A._premium_voices()
+    needing = [s for s in _speakers(job) if not voice_of(job, s)]
+    if not needing:
+        return []
+    if not voices:
+        return ["ElevenLabs' voices could not be listed, so the default voice is used."]
+    view = SimpleNamespace(segments=[replace(s, speaker_id=s.speaker_id or "SPEAKER")
+                                     for s in job.segments if s.segment_type != "gap"])
+    try:
+        guessed = speaker_gender.estimate_speaker_genders(view, order["audio_path"])
+    except (OSError, ValueError):
+        guessed = {}
+    chosen = voice_match.choose_voices({s: guessed.get(s) for s in needing}, voices, order["target_lang"])
+    names = {v["id"]: v["name"] for v in voices}
+    for speaker, voice_id in chosen.items():
+        job.speaker_voice_names[speaker] = PREFIX + voice_id
+    return [f"{speaker} speaks as {names[voice_id]}." for speaker, voice_id in chosen.items()]
 
 
 def valid_choice(key: str) -> bool:

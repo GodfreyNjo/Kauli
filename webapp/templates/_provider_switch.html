@@ -23,6 +23,13 @@
 <dialog class="pf-ask" id="pf-ask" aria-labelledby="pf-ask-title">
   <h3 id="pf-ask-title"></h3>
   <p class="muted" id="pf-ask-text"></p>
+  {% set clone = voice_clone_status(switch_order) %}
+  <fieldset class="pf-ask-voices" id="pf-ask-voices" hidden>
+    <legend>The speakers' voices</legend>
+    <label><input type="radio" name="pf-voice" value="" checked> Pick the best-fitting voice for each speaker</label>
+    <label><input type="radio" name="pf-voice" value="clone"{% if not clone.ok %} disabled{% endif %}> Clone each speaker's own voice</label>
+    {% if not clone.ok %}<small class="muted">{{ clone.why }}</small>{% endif %}
+  </fieldset>
   <div class="pf-ask-actions">
     <button type="button" id="pf-ask-this">This order</button>
     <button type="button" id="pf-ask-next" class="secondary">Next orders</button>
@@ -30,7 +37,7 @@
   </div>
 </dialog>
 <form method="post" action="/staff/orders/{{ switch_order }}/apply-provider" id="pf-apply" hidden>
-  <input type="hidden" name="kind"><input type="hidden" name="provider">
+  <input type="hidden" name="kind"><input type="hidden" name="provider"><input type="hidden" name="clone">
 </form>
 <script>
 (function () {
@@ -49,6 +56,8 @@
         ? 'This order: ' + WHAT[pending.kind] + '. Next orders: only new orders use it.'
         : 'Automatic is how new orders are routed, so it applies to the next orders only.';
       document.getElementById('pf-ask-this').hidden = !pending.name;
+      document.getElementById('pf-ask-voices').hidden = !(pending.kind === 'tts' && pending.name === 'elevenlabs');
+      document.querySelector('input[name="pf-voice"][value=""]').checked = true;
       dialog.showModal();
     });
   });
@@ -58,7 +67,10 @@
   document.getElementById('pf-ask-next').addEventListener('click', function () { pending.select.form.submit(); });
   document.getElementById('pf-ask-this').addEventListener('click', function () {
     var form = document.getElementById('pf-apply');
-    form.elements.kind.value = pending.kind; form.elements.provider.value = pending.name; form.submit();
+    var asked = document.querySelector('input[name="pf-voice"]:checked');
+    form.elements.kind.value = pending.kind; form.elements.provider.value = pending.name;
+    form.elements.clone.value = asked && asked.value === 'clone' && pending.name === 'elevenlabs' ? '1' : '';
+    form.submit();
   });
 })();
 </script>
