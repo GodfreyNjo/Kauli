@@ -64,6 +64,7 @@ def segment_view(seg, ids: list[str], named: tuple[str, str] | None = None) -> d
         "rate": dub_ops.speech_rate(seg), "flags": dub_ops.flags(seg), "retain": seg.retain_original,
         "flagged": seg.editor_flag,
         "volume_db": seg.volume_db, "stale": seg.audio_stale, "has_audio": bool(seg.audio_path),
+        "spoken_ms": seg.rendered_duration_ms or 0,
         "markup": kedapp_render.markup_problems(seg),
     }
 

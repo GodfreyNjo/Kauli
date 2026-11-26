@@ -34,7 +34,7 @@ const load = (name) => import(`./${name}.js${V}`);
   if (!store.media.has_video) $('kd-work').classList.add('novideo');
 
   // ---- parts
-  const setPlayIcon = (playing) => { $('kd-play').innerHTML = iconsMod.svg(playing ? 'pause' : 'play', 20); };
+  const setPlayIcon = (playing) => { $('kd-play').innerHTML = iconsMod.svg(playing ? 'pause' : 'play', 20); if (!playing) cards.clearFollow(); };
   const hearNow = (ms) => {
     const seg = store.segments.find((s) => s.type !== 'gap' && ms >= s.start && ms <= s.end);
     if (seg && !core.heard.has(seg.id)) { core.heard.add(seg.id); cards.markHeard(seg.id); saveHeard(); }
@@ -45,6 +45,7 @@ const load = (name) => import(`./${name}.js${V}`);
       $('kd-progress-bar').style.width = (ms / Math.max(1, store.order.duration_ms) * 100) + '%';
       timeline.draw(); timeline.ensureVisible(ms, true);
       if (player.isPlaying()) hearNow(ms);
+      cards.follow(ms, player.isPlaying());
     },
     onState: setPlayIcon,
     onDuration: (ms) => { if (!store.order.duration_ms) store.order.duration_ms = ms; },

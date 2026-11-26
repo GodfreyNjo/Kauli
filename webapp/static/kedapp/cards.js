@@ -76,7 +76,11 @@ export function createCards(core, host, actions) {
     th.append(speakerChip(seg), make('span', 'kd-time', `${fmtStamp(seg.start)} – ${fmtStamp(seg.end)}`), status(seg));
     const body = make('div', 'kd-body');
     if (seg.retain) body.append(icon('music', 'The original sound plays here'), ' Original sound');
-    else body.append(editor(seg));
+    else {
+      const field = make('div', 'kd-field'), layer = make('div', 'kd-hl');      // the layer shows the word being spoken, behind the text
+      layer.setAttribute('aria-hidden', 'true');
+      field.append(layer, editor(seg)); body.append(field);
+    }
     tgt.append(th, body, toolbar(seg));
     const mark = make('button', 'kd-flagbtn'); mark.type = 'button'; mark.innerHTML = icons.svg('flag', 17);
     mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
@@ -142,13 +146,100 @@ export function createCards(core, host, actions) {
     host.querySelectorAll('textarea').forEach((ta) => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; });
   }).observe(host);
 
+  // ---- following the voice: the line being spoken is brought into view and the word being spoken is lightly marked
+  // The words of a line are given a share of its time by their length (a longer word takes longer, a full stop or comma
+  // leaves a little pause, a <pause /> tag a real one), which is as close as a dub without word timings can come.
+  const work = host.closest('.kd-work') || host;
+  let lastManual = 0;
+  ['wheel', 'touchmove', 'keydown'].forEach((name) => work.addEventListener(name, () => { lastManual = Date.now(); }, { passive: true }));
+  const shown = { tgt: { id: null, idx: -2 }, src: { id: null, idx: -2 } };
+
+  function wordsOf(text) {
+    const out = [];
+    for (const m of text.matchAll(/<[^>]*>|\{[^}]*\}|\S+/g)) {
+      const tag = /^[<{]/.test(m[0]);
+      const weight = tag ? (m[0].startsWith('<pause') ? (store.tags.pause || 500) / 70 : 0)
+        : m[0].length + (/[.!?]$/.test(m[0]) ? 3 : /[,;:]$/.test(m[0]) ? 2 : 0);
+      out.push({ from: m.index, to: m.index + m[0].length, weight, tag });
+    }
+    return out;
+  }
+
+  function wordAt(words, fraction) {            // the last real word whose turn has come, or -1
+    const total = words.reduce((n, w) => n + w.weight, 0);
+    if (!total) return -1;
+    const at = Math.max(0, Math.min(0.999, fraction)) * total;
+    let before = 0, found = -1;
+    words.forEach((w, i) => { if (!w.tag && before <= at) found = i; before += w.weight; });
+    return found;
+  }
+
+  function paint(el, text, words, idx) {         // what has been said lightly tinted, the word being said stronger
+    el.textContent = '';
+    if (idx < 0) { el.textContent = text; return; }
+    const w = words[idx];
+    const done = make('span', 'kd-done'); done.textContent = text.slice(0, w.from);
+    const now = make('mark', 'kd-now'); now.textContent = text.slice(w.from, w.to);
+    el.append(done, now, document.createTextNode(text.slice(w.to)));
+  }
+
+  function release(kind) {                       // the line is no longer being spoken: its words are plain again
+    const state = shown[kind], row = rows.get(state.id);
+    if (row) {
+      if (kind === 'tgt') { const layer = row.querySelector('.kd-hl'); if (layer) layer.textContent = ''; }
+      else { const seg = core.byId(state.id); const body = row.querySelector('.kd-src .kd-body'); if (seg && body) body.textContent = seg.source_text; }
+      row.classList.remove(`speaking-${kind}`);
+    }
+    shown[kind] = { id: null, idx: -2 };
+  }
+
+  function bringIntoView(row) {                  // not while the editor is scrolling or typing: they were looking elsewhere
+    if (Date.now() - lastManual < 3000) return;
+    const box = work.getBoundingClientRect(), at = row.getBoundingClientRect();
+    if (at.top < box.top + box.height * 0.12 || at.bottom > box.bottom - box.height * 0.3) row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  function mark(kind, seg, fraction) {
+    const state = shown[kind];
+    if (!seg) { if (state.id) release(kind); return; }
+    const row = rows.get(seg.id);
+    if (!row) return;
+    if (state.id !== seg.id) {
+      if (state.id) release(kind);
+      shown[kind] = { id: seg.id, idx: -2 };
+      row.classList.add(`speaking-${kind}`);
+      if (kind === 'tgt') bringIntoView(row);
+    }
+    const ta = kind === 'tgt' ? row.querySelector('textarea') : null;
+    const text = kind === 'tgt' ? (ta ? ta.value : '') : seg.source_text;
+    const target = kind === 'tgt' ? row.querySelector('.kd-hl') : row.querySelector('.kd-src .kd-body');
+    if (!target) return;
+    const words = wordsOf(text), idx = wordAt(words, fraction);
+    if (idx === shown[kind].idx) return;
+    shown[kind].idx = idx;
+    paint(target, text, words, idx);
+  }
+
+  function follow(ms, playing) {
+    if (!playing) { clearFollow(); return; }
+    const spoken = store.segments.find((s) => s.type !== 'gap' && ms >= s.start && ms < s.end);
+    const heard = store.segments.find((s) => s.type !== 'gap' && ms >= s.source_start && ms < s.source_end);
+    if (spoken) {
+      const end = Math.min(spoken.end, spoken.start + (spoken.spoken_ms || spoken.end - spoken.start));
+      mark('tgt', spoken, (ms - spoken.start) / Math.max(1, end - spoken.start));
+    } else mark('tgt', null);
+    mark('src', heard, heard && (ms - heard.source_start) / Math.max(1, heard.source_end - heard.source_start));
+  }
+
+  function clearFollow() { release('tgt'); release('src'); }
+
   core.on('segments', ({ touched, gone }) => {
     gone.forEach((id) => { rows.get(id)?.remove(); rows.delete(id); });
     touched.forEach((id) => { const seg = core.byId(id); if (seg && seg.type !== 'gap') update(seg); });
   });
 
   return {
-    render, flush,
+    render, flush, follow, clearFollow,
     flushAll: () => Promise.all([...rows.keys()].map(flush)),
     select(id, scroll) {
       rows.forEach((row, key) => row.classList.toggle('selected', key === id));

@@ -112,6 +112,15 @@ html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%
 .kd-time { white-space: nowrap; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .kd-body { padding: 8px 10px 10px; font-size: 0.95rem; line-height: 1.5; min-height: 38px; color: var(--kd-ink); overflow-wrap: anywhere; }
 .kd-body textarea { width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; font: inherit; background: transparent; color: inherit; outline: none; overflow: hidden; }
+/* following the voice: a layer behind the text box carries the highlight, so the box itself is untouched */
+.kd-field { position: relative; }
+.kd-hl, .kd-body textarea { font: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; }
+.kd-hl { position: absolute; inset: 0; color: transparent; pointer-events: none; }
+.kd-body textarea { position: relative; z-index: 1; background: transparent; }
+.kd-done { background: rgba(255, 213, 79, 0.16); border-radius: 3px; }
+.kd-now { background: rgba(255, 196, 0, 0.5); border-radius: 3px; color: inherit; }
+.kd-src .kd-now { color: inherit; }
+.kd-line.speaking-tgt .kd-tgt, .kd-line.speaking-src .kd-src { box-shadow: 0 0 0 2px rgba(255, 196, 0, 0.5); }
 .kd-line[data-retain="1"] .kd-tgt { opacity: 0.75; border-style: dashed; }
 .kd-ic { display: inline-flex; vertical-align: middle; }
 .kd-status { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
