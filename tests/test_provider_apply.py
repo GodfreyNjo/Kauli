@@ -1,4 +1,4 @@
-"""A provider chosen on an order's page: asked "this order or the next ones", and for this order the voices are made again."""
+"""A provider chosen on an order page: asked "this order or next orders"; for this order the voices are made again."""
 import sys
 from pathlib import Path
 
@@ -45,7 +45,7 @@ def test_choosing_this_order_moves_it_to_the_provider_and_makes_every_voice_line
 def test_a_dubbing_switch_for_an_order_with_no_ai_voices_is_refused_and_changes_nothing(env, dub, monkeypatch):
     _staff(env)
     monkeypatch.setattr(provider_health, "valid_switch", lambda order, kind, name: None)
-    reply = _apply(env, dub)                                                    # the fixture's order has the stand-in voice
+    reply = _apply(env, dub)  # the fixture order has the stand-in voice
     assert reply.status_code == 303 and "error=" in reply.headers["location"]
     assert env.db.get_order(dub["id"])["tts"] == "stub"
 
