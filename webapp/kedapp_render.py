@@ -124,9 +124,6 @@ def placements(order, job, sample_rate: int) -> list[dub_mix.Placement]:
     return out
 
 
-UNDERLAY_GAIN = 0.7          # the separated background sits a little under the dub (about -3 dB)
-
-
 def stem_paths(order) -> dict[str, Path]:
     base = Path(order["outdir"])
     return {"mix": base / f"dub_{order['target_lang']}.wav", "voices": base / "kedapp_voices.wav",
@@ -147,7 +144,7 @@ def rebuild_mix(order, job) -> None:
     rate = provider.sample_rate
     total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
     paths = stem_paths(order)
-    underlay = dub_mix.load(str(paths["background"]), rate) * UNDERLAY_GAIN if paths["background"].exists() else None
+    underlay = dub_mix.load(str(paths["background"]), rate) if paths["background"].exists() else None
     voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions, underlay)
     write_wav_mono(str(paths["mix"]), voices + bed, rate)
     write_wav_mono(str(paths["voices"]), voices, rate)

@@ -64,9 +64,12 @@ def load(path: str, sample_rate: int) -> np.ndarray:
 def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, regions: list[dict] | None = None,
                 underlay: np.ndarray | None = None):
     """(voices, bed): the dubbed voices (each speaker's lines never overlap themselves) and the original sound under
-    them,
-    levelled by region. Both are scaled by one factor so that together they peak at -3 dBFS, as the whole dub always
-    did."""
+    them, levelled by region.
+
+    Without a separated background, both are scaled by one factor so that together they peak at -3 dBFS, as the whole
+    dub always did. With one (`underlay`), the background is the recording's own and is left exactly as it was: not
+    lowered, not rescaled, not ducked under the voices. If voices and background together would be too loud, it is the
+    voices that come down."""
     total = int(sample_rate * total_ms / 1000)
     voices = np.zeros(total, dtype=np.float32)
     bed = np.zeros(total, dtype=np.float32)
@@ -82,11 +85,30 @@ def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, re
                 bed[start:min(start + len(data), stop)] = 0
             _lay(bed if p.bed else voices, data, start, stop)
     bed = apply_regions(bed, regions or [], sample_rate)
+    if underlay is not None:
+        voices *= _voice_gain_beside(voices, bed)
+        return voices, bed
     peak = _combined_peak(voices, bed)
     factor = (10 ** (-3.0 / 20)) / peak if peak > 0 else 1.0
     voices *= factor                                   # in place: a long dub is large, so no extra copies are made
     bed *= factor
     return voices, bed
+
+
+def _voice_gain_beside(voices: np.ndarray, bed: np.ndarray, window: int = 2048) -> float:
+    """How far the voices must come down (1.0 or less) for voices and an untouched bed to stay within -3 dBFS together.
+    Worked out a short window at a time from each one's own peak there, which can only be a little over-careful."""
+    target = 10 ** (-3.0 / 20)
+    n = (min(len(voices), len(bed)) // window) * window
+    if n == 0:
+        return 1.0
+    loud = np.abs(voices[:n]).reshape(-1, window).max(axis=1)
+    under = np.abs(bed[:n]).reshape(-1, window).max(axis=1)
+    speaking = loud > 1e-6
+    if not speaking.any():
+        return 1.0
+    room = np.clip(target - under[speaking], 0.0, None) / loud[speaking]
+    return float(max(0.35, min(1.0, room.min())))
 
 
 def _combined_peak(a: np.ndarray, b: np.ndarray, step: int = 1 << 20) -> float:

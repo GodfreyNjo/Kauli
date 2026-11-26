@@ -243,3 +243,20 @@ def test_the_separated_background_lies_under_the_dub_and_gives_way_where_the_ori
     assert float(bed[int(rate * 3.5)]) > 0                                           # and the music carries on after it
     plain_voices, plain_bed = dub_mix.build_stems(placements, 4000, rate)
     assert float(plain_bed[rate // 2]) == 0  # no separation: the bed is as before
+
+
+def test_the_separated_background_is_left_exactly_as_it_was_and_the_voices_give_way_when_too_loud(tmp_path):
+    from kauli.mixer import write_wav_mono
+    rate = 8000
+    loud_voice = tmp_path / "v.wav"
+    write_wav_mono(str(loud_voice), np.full(rate * 2, 0.9, dtype=np.float32), rate)        # a loud dubbed line
+    placements = [dub_mix.Placement(0, str(loud_voice), "A")]
+    music = np.full(rate * 4, 0.3, dtype=np.float32)                                        # the recording's own music
+    voices, bed = dub_mix.build_stems(placements, 4000, rate, None, music)
+    assert np.allclose(bed, music)                                                          # not lowered, not rescaled
+    assert float(np.max(np.abs(voices + bed))) <= 10 ** (-3 / 20) + 1e-4  # voices came down
+    assert float(voices[rate // 2]) < 0.9 and float(voices[rate // 2]) > 0
+    quiet = tmp_path / "q.wav"
+    write_wav_mono(str(quiet), np.full(rate, 0.1, dtype=np.float32), rate)
+    voices2, bed2 = dub_mix.build_stems([dub_mix.Placement(0, str(quiet), "A")], 4000, rate, None, music)
+    assert np.allclose(bed2, music) and np.isclose(voices2[rate // 2], 0.1, atol=1e-4)  # no boost
