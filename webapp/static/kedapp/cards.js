@@ -5,6 +5,7 @@ export function createCards(core, host, actions) {
   const { store, fmtStamp, icons } = core;
   const rows = new Map();
   const saveTimers = new Map();
+  const inflight = new Map();                  // a save on its way for a line
 
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
   const icon = (name, title, cls = 'kd-ic') => { const el = make('span', cls); el.innerHTML = icons.svg(name, 16); el.title = title; el.setAttribute('aria-label', title); return el; };
@@ -76,16 +77,25 @@ export function createCards(core, host, actions) {
     return box;
   }
 
+  function sourceHead(seg) {
+    const head = make('div', 'kd-head'), heard = icon('heard', 'You have listened to this line', 'kd-heard');
+    head.append(make('span', 'kd-who', nameOf(seg)), make('span', 'kd-time', fmtStamp(seg.source_start)), heard);
+    return head;
+  }
+
+  function targetHead(seg) {
+    const head = make('div', 'kd-head');
+    head.append(speakerChip(seg), make('span', 'kd-time', `${fmtStamp(seg.start)} – ${fmtStamp(seg.end)}`), status(seg));
+    return head;
+  }
+
   function build(seg) {
     const row = make('div', 'kd-line');
     row.dataset.id = seg.id; row.dataset.c = seg.color; row.dataset.retain = seg.retain ? '1' : '0'; row.dataset.flagged = seg.flagged ? '1' : '0';
     row.classList.toggle('heard', core.heard.has(seg.id));
     const src = make('div', 'kd-card kd-src'), tgt = make('div', 'kd-card kd-tgt');
-    const sh = make('div', 'kd-head'), heard = icon('heard', 'You have listened to this line', 'kd-heard');
-    sh.append(make('span', 'kd-who', nameOf(seg)), make('span', 'kd-time', fmtStamp(seg.source_start)), heard);
-    src.append(sh, make('div', 'kd-body', seg.source_text));
-    const th = make('div', 'kd-head');
-    th.append(speakerChip(seg), make('span', 'kd-time', `${fmtStamp(seg.start)} – ${fmtStamp(seg.end)}`), status(seg));
+    src.append(sourceHead(seg), make('div', 'kd-body', seg.source_text));
+    const th = targetHead(seg);
     const body = make('div', 'kd-body');
     if (seg.retain) body.append(icon('music', 'The original sound plays here'), ' Original sound');
     else {
@@ -97,7 +107,7 @@ export function createCards(core, host, actions) {
     const mark = make('button', 'kd-flagbtn'); mark.type = 'button'; mark.innerHTML = icons.svg('flag', 17);
     mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
     mark.setAttribute('aria-label', mark.title); mark.setAttribute('aria-pressed', String(!!seg.flagged));
-    mark.addEventListener('click', () => actions.flag(seg.id, !seg.flagged));
+    mark.addEventListener('click', () => actions.flag(seg.id, !core.byId(seg.id).flagged));
     row.append(src, tgt, mark);
     row.addEventListener('pointerdown', () => actions.select(seg.id), true);
     return row;
@@ -109,7 +119,7 @@ export function createCards(core, host, actions) {
     ta.addEventListener('input', () => {
       fit(); ta.dataset.dirty = '1';
       clearTimeout(saveTimers.get(seg.id));
-      saveTimers.set(seg.id, setTimeout(() => flush(seg.id), 900));
+      saveTimers.set(seg.id, setTimeout(() => flush(seg.id), 1200));
       core.emit('status', { text: 'Editing', kind: 'busy' });
     });
     ta.addEventListener('blur', () => flush(seg.id));
@@ -123,7 +133,21 @@ export function createCards(core, host, actions) {
     const ta = rows.get(id)?.querySelector('textarea');
     if (!ta || ta.dataset.dirty !== '1') return Promise.resolve();
     ta.dataset.dirty = '0';
-    return actions.saveText(id, ta.value);
+    const saving = actions.saveText(id, ta.value);
+    inflight.set(id, saving);
+    saving.finally(() => { if (inflight.get(id) === saving) inflight.delete(id); });
+    return saving;
+  }
+
+  // The words in a line's box right now, once any save on its way has landed. Whatever was waiting to be saved is
+  // dropped: the request that asked for this carries these words itself.
+  async function settle(id) {
+    clearTimeout(saveTimers.get(id));
+    await inflight.get(id);
+    const ta = rows.get(id)?.querySelector('textarea');
+    if (!ta) return null;
+    ta.dataset.dirty = '0';
+    return ta.value;
   }
 
   function place(row, seg) {
@@ -132,8 +156,26 @@ export function createCards(core, host, actions) {
     if (next) host.insertBefore(row, next); else host.append(row);
   }
 
+  // A line changed on the server while the editor is in its box (the pause-and-save that happens as they type): the box
+  // stays exactly as it is, with the cursor where it was, and only what is around it is refreshed.
+  function refresh(row, seg) {
+    row.dataset.c = seg.color; row.dataset.flagged = seg.flagged ? '1' : '0';
+    row.querySelector('.kd-src .kd-head').replaceWith(sourceHead(seg));
+    row.querySelector('.kd-tgt .kd-head').replaceWith(targetHead(seg));
+    row.querySelector('.kd-tools')?.replaceWith(toolbar(seg));
+    const mark = row.querySelector('.kd-flagbtn');
+    mark.setAttribute('aria-pressed', String(!!seg.flagged));
+    mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
+    row.classList.toggle('heard', core.heard.has(seg.id));
+    const ta = row.querySelector('textarea');
+    if (ta.dataset.dirty !== '1' && ta.value.trim() !== seg.text.trim()) {      // changed by something else (undo, replace)
+      ta.value = seg.text; ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`;
+    }
+  }
+
   function update(seg) {
     const old = rows.get(seg.id), ta = old && old.querySelector('textarea');
+    if (ta && document.activeElement === ta && !seg.retain) { refresh(old, seg); return; }
     const typing = ta && document.activeElement === ta && ta.dataset.dirty === '1';
     const row = build(seg);
     if (typing) { row.querySelector('textarea').value = ta.value; row.querySelector('textarea').dataset.dirty = '1'; }
@@ -251,7 +293,7 @@ export function createCards(core, host, actions) {
   });
 
   return {
-    render, flush, follow, clearFollow,
+    render, flush, settle, follow, clearFollow,
     flushAll: () => Promise.all([...rows.keys()].map(flush)),
     select(id, scroll) {
       rows.forEach((row, key) => row.classList.toggle('selected', key === id));

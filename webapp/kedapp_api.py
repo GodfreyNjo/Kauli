@@ -8,6 +8,7 @@ sixty changes.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 from typing import Annotated
 
@@ -82,7 +83,21 @@ def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> 
     }
 
 
-def _apply(request: Request, order_id: str, label: str, operate, remake: bool = False, remix: bool = True):
+_BURSTS: dict[str, tuple[str, float]] = {}
+BURST_S = 120.0                                       # edits to one line this close together are one undo step
+
+
+def _continues_burst(order, label: str, key: str) -> bool:
+    """Whether this change carries on a run of the same kind on the same line (typing in a box saves every moment the
+    editor pauses): such a run is one undo step, so undo takes back the whole edit rather than one pause of it."""
+    now, last = time.time(), _BURSTS.get(order["id"])
+    _BURSTS[order["id"]] = (key, now)
+    same = bool(last and last[0] == key and now - last[1] < BURST_S)
+    return same and history.status(order["outdir"])["undo_label"] == label
+
+
+def _apply(request: Request, order_id: str, label: str, operate, remake: bool = False, remix: bool = True,
+           burst: str | None = None):
     """The one path for a change: operate on the job, remake audio that needs it, remember it for undo, save, remix."""
     _user, order = open_job(request, order_id)
     with history.lock_for(order_id):
@@ -97,7 +112,8 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
                     notices += kedapp_render.resynthesize(order, job, seg, kedapp_jobs.level_for(order))
         except dub_ops.OpError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
-        history.checkpoint(order["outdir"], label)           # the saved job is still as it was: undo returns to it
+        if not (burst and _continues_burst(order, label, burst)):
+            history.checkpoint(order["outdir"], label)       # the saved job is still as it was: undo returns to it
         job.save(_manifest(order))
         if remix:
             kedapp_render.rebuild_mix(order, job)
@@ -122,7 +138,7 @@ def state(request: Request, order_id: str):
 @router.post("/segment/{segment_id}/text")
 def set_text(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
     return _apply(request, order_id, "Edit text", lambda job: dub_ops.set_text(job, segment_id, body.get("text", "")),
-                  remake=bool(body.get("resynth")), remix=bool(body.get("resynth")))
+                  remake=bool(body.get("resynth")), remix=bool(body.get("resynth")), burst=segment_id)
 
 
 @router.post("/segment/{segment_id}/window")
@@ -144,8 +160,14 @@ def trim(request: Request, order_id: str, segment_id: str, body: Annotated[dict,
 
 
 @router.post("/segment/{segment_id}/resynth")
-def resynth(request: Request, order_id: str, segment_id: str):
+def resynth(request: Request, order_id: str, segment_id: str, body: Annotated[dict | None, Body()] = None):
+    """Speak one line again. With `text` (the words in the box right now) the line takes those words first, in this same
+    request, so it is always the words the editor sees that are spoken."""
+    text = (body or {}).get("text")
+
     def force(job):
+        if isinstance(text, str):
+            return dub_ops.set_text(job, segment_id, text)           # sets the words and marks the line out of date
         dub_ops.mark_stale(dub_ops.find(job, segment_id)[1])
         return [segment_id]
     return _apply(request, order_id, "Resynthesize", force, remake=True)

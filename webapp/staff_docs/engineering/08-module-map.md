@@ -65,7 +65,7 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 340 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 362 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |

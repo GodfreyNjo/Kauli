@@ -58,7 +58,10 @@ const load = (name) => import(`./${name}.js${V}`);
     select(id, scroll) { store.selected = id; cards.select(id, scroll); timeline.draw(); },
     textarea: (id) => cards.textarea(id),
     saveText: (id, text) => act(`segment/${id}/text`, { text }),
-    async resynth(id) { await cards.flush(id); return act(`segment/${id}/resynth`, undefined, { audio: true }); },
+    async resynth(id) {                                  // the words in the box right now are the ones spoken
+      const text = await cards.settle(id);
+      return act(`segment/${id}/resynth`, text === null ? undefined : { text }, { audio: true });
+    },
     async merge(id, direction) { await cards.flushAll(); return act(`segment/${id}/merge`, { direction }); },
     async split(id) {
       const ta = cards.textarea(id); if (!ta) return toast('Put the cursor where the line should split.');

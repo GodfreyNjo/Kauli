@@ -528,3 +528,34 @@ def test_a_speaker_name_in_front_of_the_words_is_changed_to_match_and_bad_names_
     assert _api(env, dub, "speaker/A/name", {"name": "Bad: name"}).status_code == 400
     assert _api(env, dub, "speaker/A/name", {"name": "x" * 41}).status_code == 400
     assert _api(env, dub, "speaker/NOBODY/name", {"name": "Amara"}).status_code == 400
+
+
+def test_a_burst_of_typing_in_one_box_is_one_undo_step(env, dub):
+    _staff(env)
+    original = _state(env, dub)["segments"][0]["text"]
+    for text in ("Hola", "Hola a", "Hola a todos los presentes"):  # saved at each pause
+        assert _api(env, dub, "segment/s0/text", {"text": text}).json()["ok"]
+    assert _state(env, dub)["segments"][0]["text"] == "Hola a todos los presentes"
+    assert _api(env, dub, "undo").json()["ok"]
+    assert _state(env, dub)["segments"][0]["text"] == original  # one undo takes it all back
+
+
+def test_edits_to_different_lines_are_separate_undo_steps(env, dub):
+    _staff(env)
+    first = _state(env, dub)["segments"]
+    _api(env, dub, "segment/s0/text", {"text": "Uno"})
+    _api(env, dub, "segment/s1/text", {"text": "Dos"})
+    _api(env, dub, "undo")
+    now = {s["id"]: s["text"] for s in _state(env, dub)["segments"]}
+    assert now["s0"] == "Uno" and now["s1"] == first[1]["text"]                      # only the second line was undone
+
+
+def test_resynthesize_speaks_the_words_that_are_in_the_box_even_if_they_were_not_saved_yet(env, dub):
+    _staff(env)
+    before = Job.load(str(Path(dub["outdir"]) / "manifest.json")).segments[1].audio_path
+    reply = _api(env, dub, "segment/s1/resynth", {"text": "Un texto completamente nuevo."}).json()
+    assert reply["ok"] and reply["segments"][0]["text"] == "Un texto completamente nuevo."
+    assert reply["segments"][0]["stale"] is False                                      # spoken in the same request
+    job = Job.load(str(Path(dub["outdir"]) / "manifest.json"))
+    assert job.segments[1].final_text == "Un texto completamente nuevo." and job.segments[1].audio_path != before
+    assert _api(env, dub, "segment/s0/resynth").json()["ok"]  # no words: as before
