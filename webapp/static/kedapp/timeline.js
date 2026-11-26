@@ -3,7 +3,8 @@
 
 const RULER = 22, BED = 28, LANE = 60, EDGE = 7;
 const SILENCE = 0.05;               // a bar under this share of its block's loudest moment is drawn as a pause
-const SMEAR = 0.75;                 // how much of a loud bar its neighbours keep, so speech reads as one run, not clumps
+const SMEAR = 0.5;                  // how much of a loud bar its neighbours keep: a dip inside a word is bridged, a real pause (about
+                                    // 0.4 s or more at the default zoom) still shows as a short, close cut, as in 3Play
 const READABLE_PPS = 60;            // pixels per second at which blocks are long enough to see where the pauses are
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
