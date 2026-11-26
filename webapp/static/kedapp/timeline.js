@@ -1,7 +1,7 @@
 // The timeline: a ruler, the background, the original voices (top) and the dubbed voices (bottom), drawn on one canvas.
 // The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
 
-const RULER = 22, BED = 28, LANE = 52, EDGE = 7;
+const RULER = 22, BED = 28, LANE = 60, EDGE = 7;
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
 
@@ -44,13 +44,18 @@ export function createTimeline(core, canvas, hooks) {
     }
   }
 
-  function drawWave(data, y, h, from, to, color) {
+  // A waveform across [from, to]: a bar every 2 pixels, each as tall as the loudest moment it covers (so it looks the same
+  // zoomed in or out). With `stretch`, the block's own loudest moment reaches the top of the lane, so quiet blocks fill it too.
+  function drawWave(data, y, h, from, to, color, stretch = false) {
     if (!data || !data.peaks.length) return;
-    ctx.fillStyle = color;
     const bars = data.peaks, bps = data.bps, mid = y + h / 2;
-    for (let x = Math.max(0, msToX(from)); x < Math.min(width, msToX(to)); x += 2) {
-      const i = Math.floor(xToMs(x) / 1000 * bps), v = bars[i] || 0, bh = Math.max(1, v * (h - 18));
-      ctx.fillRect(x, mid - bh / 2 + 4, 1.5, bh);
+    const peakIn = (a, b) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, bars[i] || 0); return v; };
+    const gain = stretch ? 1 / Math.max(peakIn(Math.floor(from / 1000 * bps), Math.ceil(to / 1000 * bps)), 0.05) : 1;
+    ctx.fillStyle = color;
+    for (let x = Math.max(0, Math.floor(msToX(from))); x < Math.min(width, msToX(to)); x += 2) {
+      const a = Math.floor(xToMs(x) / 1000 * bps), v = peakIn(a, Math.max(a + 1, Math.ceil(xToMs(x + 2) / 1000 * bps)));
+      const bh = Math.max(1.5, Math.min(1, Math.sqrt(v * gain)) * h);
+      ctx.fillRect(x, mid - bh / 2, 1.5, bh);
     }
   }
 
@@ -62,10 +67,10 @@ export function createTimeline(core, canvas, hooks) {
     ctx.lineWidth = selected ? 2.5 : 1; ctx.setLineDash(seg.retain ? [4, 3] : []);
     ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, LANE); ctx.clip();
-    drawWave(kind === 'source' ? peaks.source : peaks.voices, y, LANE, from, to, c.wave);
+    drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 16, LANE - 32, from, to, c.wave, true);   // between the name and the words
     ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
     ctx.fillText(seg.retain ? 'ORIGINAL' : seg.speaker, x + 4, y + 6);
-    if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 17); }
+    if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 15); }
     if (kind === 'target' && seg.flags.length) { ctx.fillStyle = tone('--kd-warn'); ctx.fillRect(x, y + 3, w, 3); }
     if (kind === 'target' && store.volumeMode) volumeBar(seg, x, y, w);
     ctx.restore();

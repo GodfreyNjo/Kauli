@@ -69,10 +69,10 @@ main:has(.kd-app) { max-width: none; margin: 0; padding: 0; }
 .kd-lbl { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 6px 0 10px; border-bottom: 1px solid var(--kd-line); font-weight: 700; color: var(--kd-muted); }
 .kd-lbl-name { display: inline-flex; align-items: center; gap: 6px; }
 .kd-lbl-ruler { height: 22px; padding: 0 8px; } .kd-lbl-ruler input { width: 100%; height: 14px; }
-.kd-lbl[data-track="bed"] { height: 28px; } .kd-lbl[data-track="source"], .kd-lbl[data-track="target"] { height: 52px; }
+.kd-lbl[data-track="bed"] { height: 28px; } .kd-lbl[data-track="source"], .kd-lbl[data-track="target"] { height: 60px; }
 .kd-mute { display: inline-flex; border: 0; background: none; cursor: pointer; color: var(--kd-muted); padding: 4px; border-radius: 6px; }
 .kd-mute:hover { background: var(--kd-accent-soft); } .kd-mute[aria-pressed="true"] { color: var(--kd-warn); opacity: 0.8; }
-.kd-tl-canvas-wrap { position: relative; flex: 1; min-width: 0; height: 154px; }
+.kd-tl-canvas-wrap { position: relative; flex: 1; min-width: 0; height: 170px; }
 .kd-tl-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .kd-tl-scroll { position: relative; height: 12px; margin-left: 112px; background: var(--kd-bg); }
 .kd-tl-thumb { position: absolute; top: 2px; height: 8px; border-radius: 4px; background: var(--kd-line); cursor: grab; }
