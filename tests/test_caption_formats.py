@@ -9,8 +9,8 @@ from kauli import caption_formats as cf  # noqa: E402
 
 
 def _job():
-    segs = [SimpleNamespace(final_text="Hello there, my friend.", source_final_text="Habari rafiki yangu.", start_ms=1000, end_ms=3500, speaker_id=None),
-            SimpleNamespace(final_text="Tom & Jerry <3 {fun}", source_final_text="Tom na Jerry", start_ms=4000, end_ms=6000, speaker_id=None)]
+    segs = [SimpleNamespace(final_text="Hello there, my friend.", written_text="Hello there, my friend.", source_final_text="Habari rafiki yangu.", start_ms=1000, end_ms=3500, speaker_id=None),
+            SimpleNamespace(final_text="Tom & Jerry <3 {fun}", written_text="Tom & Jerry <3 {fun}", source_final_text="Tom na Jerry", start_ms=4000, end_ms=6000, speaker_id=None)]
     return SimpleNamespace(segments=segs)
 
 

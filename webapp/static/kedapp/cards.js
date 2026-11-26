@@ -129,6 +129,14 @@ export function createCards(core, host, actions) {
     });
   }
 
+  // a text box is as tall as its words; when the column changes width the words wrap differently, so measure them again
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    if (host.clientWidth === lastWidth) return;
+    lastWidth = host.clientWidth;
+    host.querySelectorAll('textarea').forEach((ta) => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; });
+  }).observe(host);
+
   core.on('segments', ({ touched, gone }) => {
     gone.forEach((id) => { rows.get(id)?.remove(); rows.delete(id); });
     touched.forEach((id) => { const seg = core.byId(id); if (seg && seg.type !== 'gap') update(seg); });
