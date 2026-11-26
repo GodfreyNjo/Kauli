@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12296 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12297 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -42,6 +42,7 @@ docstring instead, then run the script.
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
+| `draft_audio.py` | 134 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
@@ -69,7 +70,7 @@ docstring instead, then run the script.
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 162 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 172 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 147 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 209 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
@@ -110,8 +111,8 @@ docstring instead, then run the script.
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
-| `provider_apply.py` | 116 | Pointing one order at another dubbing provider and making its voices again, by itself |
-| `provider_health.py` | 537 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
+| `provider_apply.py` | 125 | Pointing one order at another dubbing provider and making its voices again, by itself |
+| `provider_health.py` | 549 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
@@ -164,8 +165,9 @@ docstring instead, then run the script.
 | `dub_mix.py` | 132 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
 | `dub_ops.py` | 345 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
-| `models.py` | 405 | Core data model |
+| `models.py` | 408 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
+| `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
 | `providers/asr_kikuyu_draft.py` | 122 | A machine draft of Kikuyu speech, for a person to correct |

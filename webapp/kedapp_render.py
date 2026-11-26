@@ -6,6 +6,7 @@ order's dub voice and the speaker voices), so a line made here sounds like the l
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import uuid
 from pathlib import Path
@@ -46,6 +47,15 @@ def _speakable(seg) -> str:
     _tag, text = split_off_name_tag(seg.final_text.strip())
     text = strip_bracket_tags_for_tts(text.strip()).strip()
     return spell_out_text(text) if seg.spell_out else text
+
+
+def audio_fingerprint(job, seg) -> str:
+    """What a line's audio was made from: its spoken words, its window, and its speaker's voice. Audio kept for one
+    provider is only taken back when this has not changed."""
+    speaker = seg.speaker_id or "SPEAKER"
+    voice = job.speaker_voice_names.get(speaker) or job.speaker_voices.get(speaker) or ""
+    raw = f"{_speakable(seg)}|{seg.slot_start_ms}|{seg.slot_end_ms}|{voice}|{seg.spell_out}"
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
 def _speak_chunks(plan: dub_markup.Plan, provider, voice_id, directory: Path, stem: str) -> tuple[Path, int]:

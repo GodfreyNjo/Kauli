@@ -322,6 +322,9 @@ class Job:
     dub_review_level: str = "standard"
     # speaker -> the ElevenLabs voice cloned for them with the customer's consent; deleted when the dub is delivered
     speaker_clones: dict[str, str] = field(default_factory=dict)
+    # voice provider -> its audio for each up-to-date line and the speakers' voices, kept when the order moved away
+    # so that moving back reuses them (kauli/provider_audio.py); cleared when the draft audio is disposed of
+    provider_audio: dict[str, dict] = field(default_factory=dict)
 
     # ---- quality rollups ----
     @property

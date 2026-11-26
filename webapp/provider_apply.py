@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import threading
 
-from kauli import dub_ops
+from kauli import dub_ops, provider_audio
 
 from . import db, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices, provider_health
 
@@ -47,13 +47,20 @@ def _voices_for_elevenlabs(order, job, clone: bool) -> list[str]:
     return notes + kedapp_voices.assign_best_voices(order, job)
 
 
-def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False) -> list[str]:
-    """A dub checked in KeDApp: every dubbed line is marked out of date and spoken again, then the mix is remade."""
+def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False, previous: str = "") -> list[str]:
+    """A dub checked in KeDApp. The audio of the provider the order is leaving is kept; the new provider's earlier
+    audio is taken back for every line that has not changed; every other line is spoken again, and the mix is remade."""
     with kedapp_history.lock_for(order["id"]):
+        if previous and previous != provider:
+            provider_audio.keep(job, previous, kedapp_render.audio_fingerprint)
+        provider_audio.restore_voices(job, provider)
         notes = _voices_for_elevenlabs(order, job, clone) if provider == "elevenlabs" else []
-        for seg in job.segments:
-            if seg.segment_type != "gap" and not seg.retain_original:
-                dub_ops.mark_stale(seg)
+        speech = [s for s in job.segments if s.segment_type != "gap" and not s.retain_original]
+        for seg in speech:
+            dub_ops.mark_stale(seg)
+        reused = provider_audio.restore_lines(job, provider, kedapp_render.audio_fingerprint)
+        if reused:
+            notes.insert(0, f"Reused {reused} of {len(speech)} lines from the earlier audio; made the rest again.")
         kedapp_render.resynthesize_stale(order, job, kedapp_jobs.level_for(order))
         kedapp_history.checkpoint(order["outdir"], "Voices remade with another provider")
         job.save(str(A.Path(order["outdir"]) / "manifest.json"))
@@ -74,15 +81,15 @@ def _remake_whole(order, job) -> None:
     job.save(str(A.Path(order["outdir"]) / "manifest.json"))
 
 
-def _work(order_id: str, label: str, user_id: str, provider: str = "", clone: bool = False) -> None:
+def _work(order_id: str, label: str, user_id: str, provider: str = "", clone: bool = False, previous: str = "") -> None:
     try:
         order = db.get_order(order_id)
         job = A._load_job(order)
         if job is None:
             note = f"Voices will be made with {label} when the job has been processed."
         elif kedapp_jobs.is_dub(order):
-            notes = _remake_in_kedapp(order, job, provider, clone)
-            note = " ".join([f"Every voice line was made again with {label}."] + notes)
+            notes = _remake_in_kedapp(order, job, provider, clone, previous)
+            note = " ".join([f"The voice lines are ready with {label}."] + notes)
         else:
             _remake_whole(order, job)
             note = f"Every voice line was made again with {label}."
@@ -98,13 +105,15 @@ def start_revoice(order, user, provider: str, clone: bool = False) -> None:
     """Move the order to `provider` for its voices and make every voice line again in the background. With ElevenLabs
     each speaker gets a voice that fits them, or a clone of their own where `clone` is asked for and allowed."""
     label = provider_health.NAMES.get(provider, provider)
+    previous = order["tts"]
     db.set_order_provider(order["id"], "tts", provider)
     db.create_message(order["id"], user["id"], "internal",
-                      f"Dubbing voices switched to {label}. Making every voice line again with it now.")
+                      f"Dubbing voices switched to {label}. Preparing the voice lines now; earlier audio is reused.")
     with _LOCK:
         if order["id"] in _RUNNING:
             return
-        worker = threading.Thread(target=_work, args=(order["id"], label, user["id"], provider, clone), daemon=True)
+        args = (order["id"], label, user["id"], provider, clone, previous)
+        worker = threading.Thread(target=_work, args=args, daemon=True)
         _RUNNING[order["id"]] = worker
     worker.start()
 

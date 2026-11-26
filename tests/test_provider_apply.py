@@ -39,7 +39,7 @@ def test_choosing_this_order_moves_it_to_the_provider_and_makes_every_voice_line
     assert env.db.get_order(dub["id"])["tts"] == "piper"                      # the order keeps the new provider
     assert seen["order_provider"] == "piper" and seen["stale"] == ["s0", "s1", "s2"] and seen["mixed"]
     notes = " ".join(m["body"] for m in env.db.list_messages(dub["id"], True))
-    assert "switched to Piper" in notes and "Every voice line was made again with Piper" in notes
+    assert "switched to Piper" in notes and "The voice lines are ready with Piper" in notes
 
 
 def test_a_dubbing_switch_for_an_order_with_no_ai_voices_is_refused_and_changes_nothing(env, dub, monkeypatch):
@@ -145,3 +145,49 @@ def test_a_standard_dub_can_be_moved_to_elevenlabs_but_new_orders_are_not_all_se
     assert "elevenlabs" not in names                                    # nor the default for every new order
     monkeypatch.setattr(provider_health, "_elevenlabs_languages", lambda: {"en", "sw"})
     assert provider_health.valid_switch(order, "tts", "elevenlabs") == "ElevenLabs cannot take this language pair."
+
+
+def test_switching_away_keeps_the_audio_and_switching_back_reuses_it_without_making_it_again(env, dub, monkeypatch):
+    _staff(env)
+    _use_azure(env, dub)
+    monkeypatch.setattr(provider_health, "valid_switch", lambda order, kind, name: None)
+    made = []
+
+    def fake_resynthesize(order, job, level, only_speaker=None):
+        for seg in job.segments:
+            if seg.audio_stale and not seg.retain_original and seg.segment_type != "gap":
+                path = Path(order["outdir"]) / "segments" / f"{seg.segment_id}_{order['tts']}_new.wav"
+                path.write_bytes(b"audio")
+                seg.audio_path, seg.audio_stale = str(path), False
+                made.append((order["tts"], seg.segment_id))
+        return []
+    monkeypatch.setattr(kedapp_render, "resynthesize_stale", fake_resynthesize)
+    monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: None)
+    original = {s.segment_id: s.audio_path for s in _manifest(dub).segments}
+
+    _apply(env, dub, provider="piper")                                  # away from azure: piper makes every line
+    provider_apply.wait(dub["id"])
+    assert sorted(m for m in made if m[0] == "piper") == [("piper", "s0"), ("piper", "s1"), ("piper", "s2")]
+    on_piper = {s.segment_id: s.audio_path for s in _manifest(dub).segments}
+    assert all("piper_new" in p for p in on_piper.values()) and "azure" in _manifest(dub).provider_audio
+
+    made.clear()
+    _apply(env, dub, provider="azure")                                  # back to azure: nothing is made again
+    provider_apply.wait(dub["id"])
+    assert made == []
+    assert {s.segment_id: s.audio_path for s in _manifest(dub).segments} == original
+
+    _apply(env, dub, provider="piper")                                  # and back to piper: reused too
+    provider_apply.wait(dub["id"])
+    assert made == [] and {s.segment_id: s.audio_path for s in _manifest(dub).segments} == on_piper
+    notes = " ".join(m["body"] for m in env.db.list_messages(dub["id"], True))
+    assert "Reused 3 of 3 lines" in notes
+
+
+def test_a_line_edited_while_on_another_provider_is_made_again_and_the_rest_are_reused(env, dub, monkeypatch):
+    from kauli import provider_audio
+    job = _manifest(dub)
+    provider_audio.keep(job, "azure", kedapp_render.audio_fingerprint)
+    job.segments[1].edited_text = "A different second line."                     # edited after the audio was kept
+    taken = provider_audio.restore_lines(job, "azure", kedapp_render.audio_fingerprint)
+    assert taken == 2 and job.segments[0].audio_stale is False
