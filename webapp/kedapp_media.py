@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 from kauli import dub_mix
 from kauli.mixer import extract_audio_window
 
-from . import kedapp_api, kedapp_render
+from . import kedapp_api, kedapp_copy, kedapp_render
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}")
 A = None
@@ -24,6 +24,7 @@ PEAK_RATE = 8000
 def register(app_module) -> None:
     global A
     A = app_module
+    kedapp_copy.register(app_module)
     app_module.app.include_router(router)
 
 
@@ -36,20 +37,6 @@ def video(request: Request, order_id: str):
     if not path.exists():
         raise HTTPException(404, "The original file is not on this server.")
     return FileResponse(str(path), media_type=mimetypes.guess_type(path.name)[0] or "application/octet-stream")
-
-
-@router.post("/api/video-copy")
-def save_video_copy(request: Request, order_id: str):
-    """Save our own copy of this order's YouTube video, so it plays here without YouTube (a slow download)."""
-    _user, order = kedapp_api.open_job(request, order_id)
-    youtube = order["source_youtube_id"]
-    if not youtube:
-        raise HTTPException(400, "This order did not come from a YouTube link.")
-    try:
-        A.fetch_youtube_video(youtube, Path(order["outdir"]) / "video_cache")
-    except Exception as exc:  # noqa: BLE001 - the downloader's own errors are long and no use to an editor
-        raise HTTPException(502, A.explain_youtube_failure(exc)) from exc
-    return {"ok": True, "video": f"/staff/kedapp/{order_id}/media/video"}
 
 
 @router.get("/media/{stem}")

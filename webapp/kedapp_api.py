@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from kauli import dub_ops
 
 from . import kedapp_history as history
-from . import kedapp_jobs, kedapp_render, kedapp_state, kedapp_voices, notifications
+from . import kedapp_copy, kedapp_jobs, kedapp_render, kedapp_state, kedapp_voices, notifications
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
 A = None
@@ -91,6 +91,7 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
 def state(request: Request, order_id: str):
     """Everything the editor needs. A job still being checked gets its mixed dub and stems made on first open."""
     _user, order = open_job(request, order_id)
+    kedapp_copy.ensure(order)                       # a YouTube video is copied onto our storage in the background
     with history.lock_for(order_id):
         job = _load(order)
         missing = not kedapp_render.stem_paths(order)["voices"].exists()

@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent))
 from test_order_flow import env, wav_bytes  # noqa: E402,F401
 from kauli.models import Job, Segment  # noqa: E402
-from webapp import kedapp_jobs, kedapp_render  # noqa: E402
+from webapp import kedapp_copy, kedapp_jobs, kedapp_render  # noqa: E402
 
 LINES = [("Hola a todos.", 0, 3000), ("Bienvenidos al programa de hoy.", 3500, 7000),
          ("Gracias por escuchar.", 9000, 12000)]
@@ -194,12 +194,11 @@ def _from_youtube(env, order):
     return env.db.get_order(order["id"])
 
 
-def test_a_youtube_video_can_be_previewed_and_a_copy_saved_for_our_own_player(env, dub, monkeypatch):
+def test_a_youtube_video_is_copied_onto_our_storage_by_the_system_and_youtube_stays_a_choice(env, dub, monkeypatch):
     _staff(env)
-    assert _state(env, dub)["media"]["youtube"] is None and not _state(env, dub)["media"]["can_copy"]
+    media = _state(env, dub)["media"]
+    assert media["youtube"] is None and media["copy"] is None                  # an uploaded file has nothing to copy
     order = _from_youtube(env, dub)
-    media = _state(env, order)["media"]
-    assert media["youtube"] == "abc12345678" and media["has_video"] and media["can_copy"]
 
     def fake_fetch(video_id, dest_dir):
         dest = Path(dest_dir) / f"{video_id}_video.mp4"
@@ -207,29 +206,35 @@ def test_a_youtube_video_can_be_previewed_and_a_copy_saved_for_our_own_player(en
         dest.write_bytes(b"not really a video")
         return dest
     monkeypatch.setattr(env.app, "fetch_youtube_video", fake_fetch)
-    assert _api(env, order, "video-copy").json()["ok"]
+    media = _state(env, order)["media"]  # opening the editor starts the copy
+    assert media["youtube"] == "abc12345678" and media["has_video"] and media["copy"] in ("saving", "ready")
+    kedapp_copy.wait(order["id"])
     media = _state(env, order)["media"]
-    assert media["youtube"] is None and media["has_video"] and not media["can_copy"]     # plays from our copy now
+    assert media["copy"] == "ready" and media["youtube"] == "abc12345678"  # our copy plays; YouTube is a choice
     assert env.client.get(f"/staff/kedapp/{order['id']}/media/video").content == b"not really a video"
 
 
-def test_a_failed_video_copy_says_why_in_plain_words_and_an_upload_has_nothing_to_copy(env, dub, monkeypatch):
+def test_a_failed_video_copy_is_not_retried_at_once_and_youtube_still_plays(env, dub, monkeypatch):
     _staff(env)
-    assert _api(env, dub, "video-copy").status_code == 400
     order = _from_youtube(env, dub)
+    calls = []
 
     def blocked(video_id, dest_dir):
-        raise RuntimeError("Sign in to confirm you're not a bot. Use --cookies")
+        calls.append(video_id)
+        raise RuntimeError("Sign in to confirm you're not a bot")
     monkeypatch.setattr(env.app, "fetch_youtube_video", blocked)
-    reply = _api(env, order, "video-copy")
-    assert reply.status_code == 502 and "cookies" not in reply.json()["detail"].lower()
-    assert _state(env, order)["media"]["youtube"] == "abc12345678"                      # still previews from YouTube
+    _state(env, order)
+    kedapp_copy.wait(order["id"])
+    media = _state(env, order)["media"]
+    assert media["copy"] == "failed" and media["youtube"] == "abc12345678" and media["has_video"]
+    _state(env, order)
+    assert len(calls) == 1                                                      # one try, then it waits
 
 
-def test_the_editor_page_has_a_place_for_the_youtube_player_and_the_copy_button(env, dub):
+def test_the_editor_page_has_the_youtube_player_and_the_source_choice_but_no_save_button(env, dub):
     _staff(env)
     page = env.client.get(f"/staff/kedapp/{dub['id']}/editor").text
-    assert 'id="kd-yt"' in page and 'id="kd-copy"' in page
+    assert 'id="kd-yt"' in page and 'id="kd-source"' in page and "Save a copy" not in page
 
 
 def test_finishing_and_returning_use_the_same_order_routes_as_ereri(env, dub):

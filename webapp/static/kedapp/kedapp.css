@@ -87,6 +87,7 @@ body.kd-focus { --kd-offset: 0px; }
 .kd-work.novideo { grid-template-columns: minmax(0, min(68%, 1040px)); } .kd-work.novideo .kd-side { display: none; }
 .kd-side { position: sticky; top: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; }
 .kd-copy { justify-content: center; }
+.kd-copy-note { margin: 0; text-align: center; }
 .kd-video { background: #000; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 20px rgba(8, 24, 48, 0.18); }
 .kd-video [hidden] { display: none !important; }
 .kd-video.free { position: fixed; z-index: 30; width: 320px; max-width: 70vw; resize: both; min-width: 200px; }

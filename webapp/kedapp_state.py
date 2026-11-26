@@ -11,7 +11,7 @@ from pathlib import Path
 from kauli import dub_levels, dub_markup, dub_ops
 from kauli.models import split_off_name_tag
 
-from . import account_hub, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
+from . import account_hub, kedapp_copy, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
 
 A = None
 COLORS = 6                       # speaker colours the stylesheet defines; more speakers reuse them in turn
@@ -120,13 +120,13 @@ def media_urls(order, job) -> dict:
     base = f"/staff/kedapp/{order['id']}/media"
     stems = kedapp_render.stem_paths(order)
     youtube = order["source_youtube_id"] or None
-    has_copy = kedapp_render.video_copy_path(order) is not None
+    copy = kedapp_copy.state(order)
     is_file_video = Path(order["audio_path"] or "").suffix.lower() in (".mp4", ".mov", ".webm", ".m4v", ".mkv")
-    # a video we hold plays from our own copy; a YouTube one with no copy plays from YouTube, and can be saved here
+    # A YouTube order plays from our own copy once the system has made it (it does so by itself), and from YouTube until
+    # then; with a copy, the editor can still choose to play from YouTube.
     return {"video": f"{base}/video", "mix": f"{base}/mix", "voices": f"{base}/voices", "bed": f"{base}/bed",
-            "has_stems": stems["voices"].exists(), "youtube": None if has_copy else youtube,
-            "can_copy": bool(youtube) and not has_copy, "copy_url": f"/staff/kedapp/{order['id']}/api/video-copy",
-            "has_video": bool(youtube) or has_copy or is_file_video}
+            "has_stems": stems["voices"].exists(), "youtube": youtube, "copy": copy,
+            "has_video": bool(youtube) or copy == "ready" or is_file_video}
 
 
 def build(order, job) -> dict:

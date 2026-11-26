@@ -32,7 +32,6 @@ const load = (name) => import(`./${name}.js${V}`);
   $('kd-time-total').textContent = coreMod.fmtClock(state.order.duration_ms);
   core.emit('status', { text: 'Saved', kind: '' });
   if (!store.media.has_video) $('kd-work').classList.add('novideo');
-  $('kd-copy').hidden = !store.media.can_copy;
 
   // ---- parts
   const setPlayIcon = (playing) => { $('kd-play').innerHTML = iconsMod.svg(playing ? 'pause' : 'play', 20); };
@@ -118,10 +117,13 @@ const load = (name) => import(`./${name}.js${V}`);
   $('kd-zoom').addEventListener('input', (e) => timeline.setZoom(Number(e.target.value)));
   $('kd-volume').addEventListener('click', () => toggleVolume());
   document.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => pop.open(b.dataset.pop)));
+  const showMute = (b, on) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = iconsMod.svg(on ? 'mute' : 'volume', 16); };
   document.querySelectorAll('[data-mute]').forEach((b) => b.addEventListener('click', () => {
-    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); player.mute(b.dataset.mute, on);
-    b.innerHTML = iconsMod.svg(on ? 'mute' : 'volume', 16);
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    showMute(b, on); player.mute(b.dataset.mute, on);
+    if (!on && !player.isPlaying()) player.play();                 // unmuting a track is asking to hear it
   }));
+  showMute(document.querySelector('[data-mute="source"]'), true);   // the original is silent until it is unmuted
   function toggleVolume() {
     store.volumeMode = !store.volumeMode; $('kd-volume').setAttribute('aria-pressed', String(store.volumeMode));
     toast(store.volumeMode ? 'Volume mode: drag a dub up or down, or drag across the background' : 'Volume mode off'); timeline.draw();
@@ -149,14 +151,18 @@ const load = (name) => import(`./${name}.js${V}`);
     });
   })();
 
-  // ---- a YouTube video can be copied onto our platform, so it plays here without YouTube
-  $('kd-copy').addEventListener('click', async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true; btn.lastChild.textContent = 'Saving the copy';
-    core.emit('status', { text: 'Saving the video', kind: 'busy' });
-    try { await core.request('video-copy'); location.reload(); } catch (err) {
-      toast(err.message); core.emit('status', { text: 'Saved', kind: '' }); btn.disabled = false; btn.lastChild.textContent = 'Save a copy';
-    }
+  // ---- a YouTube video plays from our own copy once the system has made it; this switches to YouTube's player and back
+  const sourceBtn = $('kd-source');
+  const syncSource = () => {
+    sourceBtn.hidden = !(store.media.youtube && store.media.copy === 'ready');
+    $('kd-copy-note').hidden = store.media.copy !== 'saving';
+    $('kd-source-label').textContent = player.current() === 'youtube' ? 'Play our copy' : 'Play from YouTube';
+  };
+  sourceBtn.addEventListener('click', async () => {
+    sourceBtn.disabled = true;
+    const want = player.current() === 'youtube' ? 'copy' : 'youtube', now = await player.source(want);
+    if (now !== want) toast('YouTube would not play this video here.');
+    sourceBtn.disabled = false; syncSource();
   });
 
   // ---- return, finish and message (the same order routes Ereri uses)
@@ -212,7 +218,7 @@ const load = (name) => import(`./${name}.js${V}`);
   });
 
   // ---- go
-  setPlayIcon(false); cards.render(); refreshHistory(); timeline.resize(); timeline.fit(); await player.attach();
+  setPlayIcon(false); cards.render(); refreshHistory(); timeline.resize(); timeline.fit(); await player.attach(); syncSource();
   core.heard.forEach((id) => cards.markHeard(id));
   await loadPeaks(['source', 'voices', 'bed']);
   window.addEventListener('beforeunload', () => { cards.flushAll(); });
