@@ -2,7 +2,8 @@
 // The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
 
 const RULER = 22, BED = 28, LANE = 60, EDGE = 7;
-const SILENCE = 0.12;               // a bar under this share of its block's loudest moment is drawn as a pause
+const SILENCE = 0.05;               // a bar under this share of its block's loudest moment is drawn as a pause
+const SMEAR = 0.75;                 // how much of a loud bar its neighbours keep, so speech reads as one run, not clumps
 const READABLE_PPS = 60;            // pixels per second at which blocks are long enough to see where the pauses are
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
@@ -54,15 +55,24 @@ export function createTimeline(core, canvas, hooks) {
     const peakIn = (a, b) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, bars[i] || 0); return v; };
     const gain = stretch ? 1 / Math.max(peakIn(Math.floor(from / 1000 * bps), Math.ceil(to / 1000 * bps)), 0.05) : 1;
     ctx.fillStyle = color;
-    const step = stretch ? 3 : 2;                          // thin bars with a gap between them, as in a transcription tool
-    for (let x = Math.max(0, Math.floor(msToX(from))); x < Math.min(width, msToX(to)); x += step) {
-      const a = Math.floor(xToMs(x) / 1000 * bps), v = peakIn(a, Math.max(a + 1, Math.ceil(xToMs(x + step) / 1000 * bps)));
-      const level = Math.min(1, v * gain);
-      if (stretch) { ctx.globalAlpha = 0.5; ctx.fillRect(x, mid, 1, 1); ctx.globalAlpha = 1; }   // the dotted line a pause leaves
-      if (stretch && level < SILENCE) continue;
-      const bh = Math.max(3, Math.pow(level, 0.8) * h);
-      ctx.fillRect(x, mid - bh / 2, 1, bh);
+    const step = stretch ? 3 : 2;                          // thin bars with a small, even gap, as in a transcription tool
+    const x0 = Math.max(0, Math.floor(msToX(from))), x1 = Math.min(width, Math.ceil(msToX(to)));
+    const level = [];
+    for (let x = x0; x < x1; x += step) {
+      const a = Math.floor(xToMs(x) / 1000 * bps);
+      level.push(Math.min(1, peakIn(a, Math.max(a + 1, Math.ceil(xToMs(x + step) / 1000 * bps))) * gain));
     }
+    if (stretch) {                                         // let each bar carry a little of its neighbours, so one quiet
+      for (let i = 1; i < level.length; i++) level[i] = Math.max(level[i], level[i - 1] * SMEAR);    // instant in the middle
+      for (let i = level.length - 2; i >= 0; i--) level[i] = Math.max(level[i], level[i + 1] * SMEAR); // of a word is not a gap
+    }
+    level.forEach((v, i) => {
+      const x = x0 + i * step;
+      if (stretch) { ctx.globalAlpha = 0.5; ctx.fillRect(x, mid, 1, 1); ctx.globalAlpha = 1; }    // the dotted line a pause leaves
+      if (stretch && v < SILENCE) return;
+      const bh = Math.max(2, Math.pow(v, 0.7) * h * (stretch ? 0.8 : 1));
+      ctx.fillRect(x, mid - bh / 2, 1, bh);
+    });
   }
 
   function block(seg, from, to, y, kind) {
