@@ -65,14 +65,14 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 332 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 339 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 172 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 169 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
-| `kedapp_state.py` | 147 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
+| `kedapp_state.py` | 150 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 209 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
@@ -162,10 +162,10 @@ docstring instead, then run the script.
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
 | `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
 | `dub_markup.py` | 150 | The small markup a dubbing editor types into a translated line to steer the voice |
-| `dub_mix.py` | 132 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
-| `dub_ops.py` | 345 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
+| `dub_mix.py` | 154 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
+| `dub_ops.py` | 371 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
-| `models.py` | 408 | Core data model |
+| `models.py` | 411 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |

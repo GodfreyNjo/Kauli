@@ -122,6 +122,32 @@ def set_speaker(job, segment_id: str, speaker_id: str) -> list[str]:
     return [seg.segment_id]
 
 
+MAX_NAME_CHARS = 40
+
+
+def rename_speaker(job, speaker_id: str, name: str) -> list[str]:
+    """Give a speaker a name (all their lines show it), or clear it with an empty one. Where their dubbed lines
+    carry the old name before the words, it is changed to match so captions agree. Nothing is spoken differently."""
+    name = re.sub(r"\s+", " ", name or "").strip()
+    if len(name) > MAX_NAME_CHARS:
+        raise OpError(f"A name can be {MAX_NAME_CHARS} characters at most.")
+    if re.search(r"[<>{}:]", name):
+        raise OpError("A name cannot contain < > { } or a colon.")
+    lines = [s for s in job.segments if s.segment_type not in NO_AUDIO and (s.speaker_id or "SPEAKER") == speaker_id]
+    if not lines:
+        raise OpError("That speaker is not in this job.")
+    if name:
+        job.speaker_display_names[speaker_id] = name
+    else:
+        job.speaker_display_names.pop(speaker_id, None)
+    if name and split_off_name_tag(f"{name}: x")[0]:              # only a real-looking name can lead the words
+        for seg in lines:
+            tag, rest = split_off_name_tag(seg.final_text.strip())
+            if tag and tag[:-1].strip() != name:
+                seg.edited_text = f"{name}: {rest}"
+    return [s.segment_id for s in lines]
+
+
 def _join(a: str, b: str) -> str:
     return re.sub(r"\s+", " ", f"{a} {b}").strip()
 

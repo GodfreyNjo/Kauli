@@ -34,14 +34,26 @@ export function createCards(core, host, actions) {
 
   function speakerChip(seg) {
     const chip = make('button', 'kd-chip', nameOf(seg));
-    chip.type = 'button'; chip.title = 'Change the speaker of this line';
+    chip.type = 'button'; chip.title = 'Rename this speaker, or move this line to another speaker';
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
-      const select = make('select');
-      store.speakers.forEach((s) => select.append(new Option(s.name || s.id, s.id, false, s.id === seg.speaker)));
-      select.addEventListener('change', () => actions.speaker(seg.id, select.value));
-      select.addEventListener('blur', () => select.replaceWith(chip));
-      chip.replaceWith(select); select.focus();
+      // A name box with the other speakers offered: type a new name to rename this speaker, or pick (or type) another
+      // speaker's name to move this line to them. Enter or leaving the box saves; Escape puts it back.
+      const input = make('input', 'kd-name'), list = make('datalist'), listId = `kd-names-${seg.id}`;
+      input.value = nameOf(seg); input.setAttribute('list', listId); input.setAttribute('aria-label', 'Speaker name'); input.maxLength = 40;
+      list.id = listId;
+      store.speakers.filter((s) => s.id !== seg.speaker).forEach((s) => list.append(new Option(s.name || s.id)));
+      let finished = false;
+      const done = (save) => {
+        if (finished) return; finished = true;
+        const value = input.value.trim(), other = store.speakers.find((s) => s.id !== seg.speaker && [s.id, s.name].includes(value));
+        list.remove(); input.replaceWith(chip);
+        if (!save || value === nameOf(seg)) return;
+        if (other) actions.speaker(seg.id, other.id); else actions.renameSpeaker(seg.speaker, value);
+      };
+      input.addEventListener('keydown', (k) => { if (k.key === 'Enter') done(true); else if (k.key === 'Escape') done(false); });
+      input.addEventListener('blur', () => done(true));
+      chip.replaceWith(input); input.after(list); input.focus(); input.select();
     });
     return chip;
   }

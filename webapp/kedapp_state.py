@@ -44,8 +44,10 @@ def line_names(job) -> dict[str, tuple[str, str]]:
             theirs.setdefault(s.speaker_id or "SPEAKER", set()).add(name)
     out = {}
     for s, name, rest in parsed:
-        only = theirs.get(s.speaker_id or "SPEAKER", set())
-        out[s.segment_id] = (name or (next(iter(only)) if len(only) == 1 else ""), rest)
+        sid = s.speaker_id or "SPEAKER"
+        only = theirs.get(sid, set())
+        sole = next(iter(only)) if len(only) == 1 else ""
+        out[s.segment_id] = (job.speaker_display_names.get(sid) or name or sole, rest)
     return out
 
 

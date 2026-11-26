@@ -69,6 +69,7 @@ const load = (name) => import(`./${name}.js${V}`);
     restore: (id) => act(`segment/${id}/restore`),
     remove: (id) => act(`segment/${id}/delete`),
     speaker: (id, speaker_id) => act(`segment/${id}/speaker`, { speaker_id }),
+    renameSpeaker: (speaker, name) => act(`speaker/${speaker}/name`, { name }),
     insert(id, tag) {
       const ta = cards.textarea(id); if (!ta) return;
       const at = ta.selectionStart, text = ta.value;

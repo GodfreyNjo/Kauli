@@ -504,3 +504,27 @@ def test_what_a_voice_reads_is_what_is_in_the_box_and_only_a_real_name_is_left_o
                        source_transcript="x", budget_ms=1000)
     assert kedapp_render._speakable(named) == "Thank you."  # the name is the speaker
     assert kedapp_render._speakable(sentence) == "Think about style: listen well."   # a sentence is all spoken
+
+
+def test_a_speakers_name_can_be_typed_and_shows_on_all_their_lines_and_can_be_cleared(env, dub):
+    _staff(env)
+    reply = _api(env, dub, "speaker/A/name", {"name": "Amara Okafor"}).json()
+    assert reply["ok"] and {s["id"] for s in reply["segments"]} == {"s0", "s1"}      # A speaks lines s0 and s1
+    shown = {s["id"]: s for s in _state(env, dub)["segments"]}
+    assert shown["s0"]["speaker_name"] == "Amara Okafor" and shown["s1"]["speaker_name"] == "Amara Okafor"
+    assert shown["s2"]["speaker_name"] == "" and shown["s0"]["stale"] is False  # a name is only a label
+    assert {sp["id"]: sp["name"] for sp in _state(env, dub)["speakers"]}["A"] == "Amara Okafor"
+    assert _api(env, dub, "speaker/A/name", {"name": ""}).json()["ok"]
+    assert _state(env, dub)["segments"][0]["speaker_name"] == ""
+
+
+def test_a_speaker_name_in_front_of_the_words_is_changed_to_match_and_bad_names_are_refused(env, dub):
+    _staff(env)
+    _api(env, dub, "segment/s0/text", {"text": "MUSIMULIZI: Hola a todos."})
+    assert _state(env, dub)["segments"][0]["speaker_name"] == "MUSIMULIZI"
+    _api(env, dub, "speaker/A/name", {"name": "Narrator"})
+    first = _state(env, dub)["segments"][0]
+    assert first["speaker_name"] == "Narrator" and first["text"] == "Hola a todos."  # the box holds only the words
+    assert _api(env, dub, "speaker/A/name", {"name": "Bad: name"}).status_code == 400
+    assert _api(env, dub, "speaker/A/name", {"name": "x" * 41}).status_code == 400
+    assert _api(env, dub, "speaker/NOBODY/name", {"name": "Amara"}).status_code == 400

@@ -109,6 +109,8 @@ html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%
 .kd-who { letter-spacing: 0.03em; }
 .kd-chip { border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; padding: 0; color: inherit; }
 .kd-chip:hover { text-decoration: underline; }
+.kd-name { font: inherit; font-weight: 700; font-size: 0.72rem; width: 12em; max-width: 100%; box-sizing: border-box; padding: 1px 6px;
+  border: 1px solid var(--kd-accent); border-radius: 6px; background: var(--kd-panel); color: var(--kd-ink); }
 .kd-time { white-space: nowrap; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .kd-body { padding: 8px 10px 10px; font-size: 0.95rem; line-height: 1.5; min-height: 38px; color: var(--kd-ink); overflow-wrap: anywhere; }
 .kd-body textarea { width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; font: inherit; background: transparent; color: inherit; outline: none; overflow: hidden; }

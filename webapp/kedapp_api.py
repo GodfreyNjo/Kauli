@@ -190,6 +190,13 @@ def delete(request: Request, order_id: str, segment_id: str):
     return _apply(request, order_id, "Delete a line", lambda job: dub_ops.delete_segment(job, segment_id))
 
 
+@router.post("/speaker/{speaker_id}/name")
+def speaker_name(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
+    """Name a speaker (an empty name takes the name away). Every line of theirs shows it."""
+    return _apply(request, order_id, "Name a speaker",
+                  lambda job: dub_ops.rename_speaker(job, speaker_id, str(body.get("name", ""))), remix=False)
+
+
 @router.post("/segment/{segment_id}/speaker")
 def speaker(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
     return _apply(request, order_id, "Change the speaker",

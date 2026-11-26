@@ -325,6 +325,9 @@ class Job:
     # voice provider -> its audio for each up-to-date line and the speakers' voices, kept when the order moved away
     # so that moving back reuses them (kauli/provider_audio.py); cleared when the draft audio is disposed of
     provider_audio: dict[str, dict] = field(default_factory=dict)
+    # speaker id -> the name an editor gave that speaker in KeDApp (shown in place of the machine label or a name
+    # found in the text)
+    speaker_display_names: dict[str, str] = field(default_factory=dict)
 
     # ---- quality rollups ----
     @property
