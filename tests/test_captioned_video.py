@@ -15,7 +15,7 @@ from test_order_flow import env, wav_bytes  # noqa: E402,F401
 
 
 def _job():
-    segs = [SimpleNamespace(final_text="Hello there, my friend.", source_final_text="Habari rafiki yangu.", start_ms=500, end_ms=2500, speaker_id=None, segment_type="speech")]
+    segs = [SimpleNamespace(final_text="Hello there, my friend.", written_text="Hello there, my friend.", source_final_text="Habari rafiki yangu.", start_ms=500, end_ms=2500, speaker_id=None, segment_type="speech")]
     return SimpleNamespace(segments=segs)
 
 

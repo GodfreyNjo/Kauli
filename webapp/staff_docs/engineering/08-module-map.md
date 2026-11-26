@@ -67,9 +67,9 @@ docstring instead, then run the script.
 | `kedapp_api.py` | 305 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
-| `kedapp_media.py` | 78 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 149 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
-| `kedapp_state.py` | 112 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
+| `kedapp_media.py` | 94 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
+| `kedapp_render.py` | 156 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_state.py` | 117 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 171 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
@@ -165,7 +165,7 @@ docstring instead, then run the script.
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
-| `providers/asr_kikuyu_draft.py` | 118 | A machine draft of Kikuyu speech, for a person to correct |
+| `providers/asr_kikuyu_draft.py` | 122 | A machine draft of Kikuyu speech, for a person to correct |
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
 | `providers/mt.py` | 633 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
