@@ -56,7 +56,13 @@ def _lanes(placements: list[Placement]) -> dict:
     return lanes
 
 
-def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, regions: list[dict] | None = None):
+def load(path: str, sample_rate: int) -> np.ndarray:
+    """A wav file as mono samples at `sample_rate`."""
+    return _load(path, sample_rate)
+
+
+def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, regions: list[dict] | None = None,
+                underlay: np.ndarray | None = None):
     """(voices, bed): the dubbed voices (each speaker's lines never overlap themselves) and the original sound under
     them,
     levelled by region. Both are scaled by one factor so that together they peak at -3 dBFS, as the whole dub always
@@ -64,12 +70,16 @@ def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, re
     total = int(sample_rate * total_ms / 1000)
     voices = np.zeros(total, dtype=np.float32)
     bed = np.zeros(total, dtype=np.float32)
+    if underlay is not None:                           # the recording's own background, voices taken out
+        bed[: min(total, len(underlay))] = underlay[:total]
     for lane in _lanes(placements).values():
         for i, p in enumerate(lane):
             start = int(sample_rate * p.start_ms / 1000)
             nxt = lane[i + 1].start_ms if i + 1 < len(lane) else total_ms
             stop = min(total, int(sample_rate * nxt / 1000))
             data = _load(p.path, sample_rate) * db_to_gain(p.gain_db)
+            if p.bed and underlay is not None:         # the original sound here already has its background in it
+                bed[start:min(start + len(data), stop)] = 0
             _lay(bed if p.bed else voices, data, start, stop)
     bed = apply_regions(bed, regions or [], sample_rate)
     peak = _combined_peak(voices, bed)

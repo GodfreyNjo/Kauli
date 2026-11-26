@@ -41,6 +41,7 @@ const P = {
   background: '<path d="M3 15c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 4 3 3"/>',
   original: '<path d="M4 14c1.500-5 2.500-5 4 0s2.500 5 4 0 2.500-5 4 0 2 3 4 2"/>',
   dub: '<path d="M4 14c1.500-5 2.500-5 4 0s2.500 5 4 0 2.500-5 4 0 2 3 4 2"/><path d="M3 20h18"/>',
+  flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.500 4L17 12H5"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   download: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
 };

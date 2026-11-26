@@ -1,6 +1,6 @@
 /* KeDApp: the dubbing workstation. Calm, light, built for long listening sessions: pictures before words, nothing overlapping. */
 :root {
-  --kd-ink: #1b2b45; --kd-muted: #5b6b84; --kd-line: #dbe3ee; --kd-bg: #f5f8fc; --kd-panel: #ffffff;
+  --kd-ink: #1b2b45; --kd-muted: #5b6b84; --kd-line: #dbe3ee; --kd-bg: #f2f7ff; --kd-panel: #ffffff;
   --kd-accent: #0878c8; --kd-accent-soft: #e4edfb; --kd-warn: #b4521a; --kd-warn-soft: #fdeee3; --kd-ok: #167a42;
   --kd-radius: 12px; --kd-offset: 64px;
   /* speaker colours: block fill, outline, waveform; the editor draws the timeline and the lines from these */
@@ -50,7 +50,9 @@ body.kd-focus { --kd-offset: 0px; }
 .kd-sep { width: 1px; height: 22px; background: var(--kd-line); margin: 0 4px; }
 
 /* ---- editor frame ---- */
-.kd-app { position: relative; display: flex; flex-direction: column; height: calc(100vh - var(--kd-offset)); min-height: 520px; background: var(--kd-bg); color: var(--kd-ink); }
+.kd-app { position: relative; display: flex; flex-direction: column; height: calc(100vh - var(--kd-offset)); min-height: 520px; color: var(--kd-ink);
+  background: linear-gradient(180deg, #f2f7ff 0%, #eaf2ff 38%, #f6f9ff 100%); }
+html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%, #0d1830 100%); }
 .kd-top { display: flex; align-items: center; gap: 16px; padding: 6px 16px; background: var(--kd-panel); border-bottom: 1px solid var(--kd-line); }
 .kd-top-left, .kd-top-right { display: flex; align-items: center; gap: 4px; flex: none; }
 .kd-top-right { margin-left: auto; }
@@ -96,7 +98,12 @@ body.kd-focus { --kd-offset: 0px; }
 .kd-video-handle span { width: 4px; height: 4px; border-radius: 50%; background: #8da0c4; }
 .kd-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .kd-lines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.kd-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px; }
+.kd-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 24px; gap: 10px; }
+.kd-flagbtn { align-self: start; margin-top: 4px; display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center;
+  border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--kd-muted); opacity: 0.35; padding: 0; }
+.kd-line:hover .kd-flagbtn, .kd-line.selected .kd-flagbtn, .kd-flagbtn:focus-visible { opacity: 0.9; }
+.kd-flagbtn:hover { background: var(--kd-accent-soft); }
+.kd-line[data-flagged="1"] .kd-flagbtn { color: #d6246e; opacity: 1; } .kd-line[data-flagged="1"] .kd-flagbtn svg { fill: #d6246e; }
 .kd-card { border: 2px solid var(--kd-line); border-radius: 10px; background: var(--kd-panel); overflow: hidden; min-width: 0; }
 .kd-head { display: flex; align-items: center; gap: 8px; padding: 3px 10px; font-size: 0.72rem; font-weight: 700; min-height: 26px; }
 .kd-who { letter-spacing: 0.03em; }

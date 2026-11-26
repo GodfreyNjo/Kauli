@@ -227,3 +227,19 @@ def test_a_sentence_that_ends_in_a_colon_is_not_taken_for_a_speaker_name():
                 budget_ms=3000, audio_path="/a0.wav")])
     shown = kedapp_state.segments(job)[0]
     assert shown["speaker_name"] == "" and shown["source_text"].startswith("Think about communication style:")
+
+
+def test_the_separated_background_lies_under_the_dub_and_gives_way_where_the_original_is_kept(tmp_path):
+    from kauli.mixer import write_wav_mono
+    rate = 8000
+    voice, original = tmp_path / "v.wav", tmp_path / "o.wav"
+    write_wav_mono(str(voice), np.full(rate, 0.2, dtype=np.float32), rate)           # a 1 s dubbed line at 0 s
+    write_wav_mono(str(original), np.full(rate, 0.1, dtype=np.float32), rate)        # 1 s of original sound kept at 2 s
+    placements = [dub_mix.Placement(0, str(voice), "A"), dub_mix.Placement(2000, str(original), None, bed=True)]
+    underlay = np.full(rate * 4, 0.3, dtype=np.float32)                              # music through all 4 seconds
+    voices, bed = dub_mix.build_stems(placements, 4000, rate, None, underlay)
+    assert float(bed[rate // 2]) > 0 and float(voices[rate // 2]) > 0               # music under the dubbed line
+    assert float(bed[int(rate * 2.5)]) < float(bed[rate // 2])  # the kept original replaces the music
+    assert float(bed[int(rate * 3.5)]) > 0                                           # and the music carries on after it
+    plain_voices, plain_bed = dub_mix.build_stems(placements, 4000, rate)
+    assert float(plain_bed[rate // 2]) == 0  # no separation: the bed is as before

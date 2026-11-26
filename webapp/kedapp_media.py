@@ -58,7 +58,8 @@ def _source_wav(order, total_ms: int) -> Path | None:
 
 def _track_file(order, track: str, total_ms: int) -> Path | None:
     if track == "source":
-        return _source_wav(order, total_ms)
+        vocals = kedapp_render.stem_paths(order)["vocals"]
+        return vocals if vocals.exists() else _source_wav(order, total_ms)
     return kedapp_render.stem_paths(order).get(track)
 
 

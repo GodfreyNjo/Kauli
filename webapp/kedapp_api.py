@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from kauli import dub_ops
 
 from . import kedapp_history as history
-from . import kedapp_copy, kedapp_jobs, kedapp_render, kedapp_state, kedapp_voices, notifications
+from . import kedapp_copy, kedapp_jobs, kedapp_render, kedapp_separate, kedapp_state, kedapp_voices, notifications
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
 A = None
@@ -40,6 +40,23 @@ def open_job(request: Request, order_id: str):
     if not order or not kedapp_jobs.is_dub(order):
         raise HTTPException(404, "That dub job does not exist.")
     return user, order
+
+
+def _remix_after_separation(order) -> None:
+    """The background is known now: remake the mixed dub and the stems with it under the voices."""
+    fresh = A.db.get_order(order["id"])
+    with history.lock_for(order["id"]):
+        kedapp_render.rebuild_mix(fresh, _load(fresh))
+
+
+kedapp_separate.on_done = _remix_after_separation
+
+
+@router.get("/separation")
+def separation(request: Request, order_id: str):
+    """Where the separation of voices and background has got to (the page asks while it is working)."""
+    _user, order = open_job(request, order_id)
+    return {"state": kedapp_separate.state(order), "note": kedapp_separate.note(order)}
 
 
 def _manifest(order) -> str:
@@ -92,6 +109,7 @@ def state(request: Request, order_id: str):
     """Everything the editor needs. A job still being checked gets its mixed dub and stems made on first open."""
     _user, order = open_job(request, order_id)
     kedapp_copy.ensure(order)                       # a YouTube video is copied onto our storage in the background
+    kedapp_separate.ensure(order)                   # and the original's voices and background are told apart
     with history.lock_for(order_id):
         job = _load(order)
         missing = not kedapp_render.stem_paths(order)["voices"].exists()
@@ -130,6 +148,13 @@ def resynth(request: Request, order_id: str, segment_id: str):
         dub_ops.mark_stale(dub_ops.find(job, segment_id)[1])
         return [segment_id]
     return _apply(request, order_id, "Resynthesize", force, remake=True)
+
+
+@router.post("/segment/{segment_id}/flag")
+def flag(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    on = bool(body.get("on"))
+    return _apply(request, order_id, "Flag a line" if on else "Clear a flag",
+                  lambda job: dub_ops.set_flag(job, segment_id, on), remix=False)
 
 
 @router.post("/segment/{segment_id}/merge")

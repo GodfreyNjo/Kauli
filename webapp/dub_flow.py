@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import time
 
-from . import db, eleven_clones, kedapp_copy
+from . import db, eleven_clones, kedapp_copy, kedapp_separate
 
 HUMAN_TIERS = ("human", "studio")
 TRANSCRIPT, DUB = "transcript", "dub"
@@ -98,6 +98,7 @@ def approve_transcript(order, user, submit) -> bool:
                       "Transcript approved. Translating and voicing it now; the dub will come to KeDApp for a check.")
     submit(order["id"], resume=True)
     kedapp_copy.ensure(order)
+    kedapp_separate.ensure(order)
     return True
 
 

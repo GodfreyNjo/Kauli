@@ -39,7 +39,7 @@ const load = (name) => import(`./${name}.js${V}`);
     const seg = store.segments.find((s) => s.type !== 'gap' && ms >= s.start && ms <= s.end);
     if (seg && !core.heard.has(seg.id)) { core.heard.add(seg.id); cards.markHeard(seg.id); saveHeard(); }
   };
-  const player = playerMod.createPlayer(core, $('kd-video'), $('kd-voices'), $('kd-bed'), {
+  const player = playerMod.createPlayer(core, $('kd-video'), $('kd-voices'), $('kd-bed'), $('kd-vocals'), {
     onTime: (ms) => {
       $('kd-time-now').textContent = coreMod.fmtClock(ms);
       $('kd-progress-bar').style.width = (ms / Math.max(1, store.order.duration_ms) * 100) + '%';
@@ -63,6 +63,7 @@ const load = (name) => import(`./${name}.js${V}`);
       const ta = cards.textarea(id); if (!ta) return toast('Put the cursor where the line should split.');
       await cards.flushAll(); return act(`segment/${id}/split`, { position: ta.selectionStart });
     },
+    flag: (id, on) => act(`segment/${id}/flag`, { on }),
     retain: (id) => act(`segment/${id}/retain`),
     restore: (id) => act(`segment/${id}/restore`),
     remove: (id) => act(`segment/${id}/delete`),
@@ -151,6 +152,26 @@ const load = (name) => import(`./${name}.js${V}`);
     });
   })();
 
+  // ---- the original's voices and its background are told apart by the server; the page says so, and takes them when ready
+  const sepNote = $('kd-sep-note');
+  const showSeparation = () => {
+    const s = store.media.separation;
+    sepNote.hidden = !['working', 'failed'].includes(s);
+    sepNote.textContent = s === 'working' ? 'Separating the voices from the music\u2026' : (store.media.separation_note || '');
+  };
+  async function watchSeparation() {
+    showSeparation();
+    while (store.media.separation === 'working') {
+      await new Promise((resolve) => setTimeout(resolve, 8000));
+      try { const r = await core.request('separation', undefined, 'GET'); store.media.separation = r.state; store.media.separation_note = r.note; } catch (e) { return; }
+    }
+    showSeparation();
+    if (store.media.separation === 'ready') {
+      player.separated(); await loadPeaks(['source', 'bed', 'voices']);
+      toast('The voices and the music are separate now. Each plays on its own.');
+    }
+  }
+
   // ---- a YouTube video plays from our own copy once the system has made it; this switches to YouTube's player and back
   const sourceBtn = $('kd-source');
   const syncSource = () => {
@@ -179,7 +200,10 @@ const load = (name) => import(`./${name}.js${V}`);
     const warn = $('kd-finish-warn'), soft = $('kd-finish-heard'), row = $('kd-finish-force-row'), force = $('kd-finish-force');
     warn.hidden = row.hidden = !need; force.checked = false;
     warn.textContent = need ? `${need} line${need === 1 ? ' needs' : 's need'} resynthesis.` : '';
-    soft.hidden = !unheard; soft.textContent = unheard ? `${unheard} line${unheard === 1 ? '' : 's'} not played yet in this browser.` : '';
+    const flagged = lines.filter((s) => s.flagged).length;
+    const notes = [unheard && `${unheard} line${unheard === 1 ? '' : 's'} not played yet in this browser.`,
+      flagged && `${flagged} line${flagged === 1 ? ' is' : 's are'} flagged.`].filter(Boolean);
+    soft.hidden = !notes.length; soft.textContent = notes.join(' ');
     const lock = () => { $('kd-finish-go').disabled = $('kd-finish-next').disabled = !!need && !force.checked; };
     force.onchange = lock; lock();
   }
@@ -209,6 +233,7 @@ const load = (name) => import(`./${name}.js${V}`);
     resynth: withSel((s) => actions.resynth(s.id)),
     mergeNext: withSel((s) => actions.merge(s.id, 'next')), mergePrev: withSel((s) => actions.merge(s.id, 'previous')),
     split: withSel((s) => actions.split(s.id)), retain: withSel((s) => actions.retain(s.id)),
+    flag: withSel((s) => actions.flag(s.id, !s.flagged)),
     playSegment: withSel((s) => player.playRange(s.start, s.end)),
     createBelow: withSel((s) => act(`segment/${s.id}/create`, { below: true })), createAbove: withSel((s) => act(`segment/${s.id}/create`, { below: false })),
     next: () => step(1), prev: () => step(-1),
@@ -218,7 +243,7 @@ const load = (name) => import(`./${name}.js${V}`);
   });
 
   // ---- go
-  setPlayIcon(false); cards.render(); refreshHistory(); timeline.resize(); timeline.fit(); await player.attach(); syncSource();
+  setPlayIcon(false); cards.render(); refreshHistory(); timeline.resize(); timeline.fit(); await player.attach(); syncSource(); watchSeparation();
   core.heard.forEach((id) => cards.markHeard(id));
   await loadPeaks(['source', 'voices', 'bed']);
   window.addEventListener('beforeunload', () => { cards.flushAll(); });

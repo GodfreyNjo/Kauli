@@ -94,6 +94,10 @@ export function createTimeline(core, canvas, hooks) {
     ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
     ctx.fillText(seg.retain ? 'ORIGINAL' : (seg.speaker_name || seg.speaker), x + 4, y + 5);
     if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 14); }
+    if (kind === 'target' && seg.flagged && w > 24) {                       // an editor's flag: a small red pennant
+      ctx.fillStyle = '#d6246e'; ctx.fillRect(x + w - 15, y + 4, 1.5, 12);
+      ctx.beginPath(); ctx.moveTo(x + w - 14, y + 4); ctx.lineTo(x + w - 5, y + 7.500); ctx.lineTo(x + w - 14, y + 11); ctx.fill();
+    }
     if (kind === 'target' && seg.flags.length) { ctx.fillStyle = tone('--kd-warn'); ctx.fillRect(x, y + 3, w, 3); }
     if (kind === 'target' && store.volumeMode) volumeBar(seg, x, y, w);
     ctx.restore();

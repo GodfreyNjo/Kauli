@@ -411,3 +411,96 @@ def test_a_voice_is_cloned_only_with_the_customers_consent_and_removed_at_delive
     assert len(made) == 2 and len(deleted) == 1                                    # the replaced clone was removed
     assert dub_flow.release_clones(env.db.get_order(dub["id"])) == 1 and len(deleted) == 2
     assert next(s for s in _state(env, dub)["speakers"] if s["id"] == "A")["cloned"] is False
+
+
+@pytest.fixture
+def separation(env, monkeypatch):
+    """Voice and music separation switched on, with a stand-in for the model that writes the two files."""
+    import numpy as np
+    from kauli.mixer import write_wav_mono
+    from kauli.providers import separate
+    calls = []
+
+    def fake_split(src, vocals_out, background_out, max_seconds=None, runner=None):
+        calls.append(src)
+        write_wav_mono(vocals_out, np.full(24000, 0.2, dtype=np.float32), 24000)
+        write_wav_mono(background_out, np.full(24000, 0.1, dtype=np.float32), 24000)
+        return {"seconds": 1.0, "rate": 24000}
+    monkeypatch.setattr(separate, "enabled", lambda: True)
+    monkeypatch.setattr(separate, "split", fake_split)
+    return calls, separate
+
+
+def test_opening_a_dub_separates_the_original_voices_from_the_background_by_itself(env, dub, separation):
+    from webapp import kedapp_separate
+    calls, _ = separation
+    _staff(env)
+    assert _state(env, dub)["media"]["separation"] in ("working", "ready")           # opening it starts the work
+    kedapp_separate.wait(dub["id"])
+    media = _state(env, dub)["media"]
+    assert media["separation"] == "ready" and len(calls) == 1
+    for stem in ("vocals", "background"):
+        assert env.client.get(f"/staff/kedapp/{dub['id']}/media/{stem}").status_code == 200, stem
+    assert _state(env, dub)["media"]["separation"] == "ready" and len(calls) == 1    # not done twice
+    assert env.client.get(f"/staff/kedapp/{dub['id']}/api/separation").json()["state"] == "ready"
+    assert env.client.get(f"/staff/kedapp/{dub['id']}/api/peaks?track=source&bps=20").json()["peaks"]  # voices only
+
+
+def test_a_failed_separation_says_why_and_the_editor_keeps_working_from_the_original(env, dub, separation):
+    from webapp import kedapp_separate
+    _, separate = separation
+
+    def too_long(*args, **kwargs):
+        raise separate.SeparationError("This recording is longer than 20 minutes, so it was not separated.")
+    env.monkeypatch.setattr(separate, "split", too_long)
+    _staff(env)
+    _state(env, dub)
+    kedapp_separate.wait(dub["id"])
+    media = _state(env, dub)["media"]
+    assert media["separation"] == "failed" and "longer than 20 minutes" in media["separation_note"]
+    assert media["has_stems"]  # the dub and its stems are untouched
+
+
+def test_when_separation_is_off_the_editor_says_nothing_and_starts_nothing(env, dub, monkeypatch):
+    from kauli.providers import separate
+    monkeypatch.setattr(separate, "enabled", lambda: False)
+    _staff(env)
+    media = _state(env, dub)["media"]
+    assert media["separation"] == "off" and media["separation_note"] == ""
+
+
+def test_an_editor_can_flag_a_line_and_clear_the_flag_and_it_changes_no_audio(env, dub):
+    _staff(env)
+    before = {s["id"]: s for s in _state(env, dub)["segments"]}
+    assert not any(s["flagged"] for s in before.values())
+    flagged = _api(env, dub, "segment/s1/flag", {"on": True}).json()
+    assert flagged["ok"] and flagged["segments"][0]["flagged"] is True
+    assert flagged["segments"][0]["stale"] is False                                  # a flag is only a mark
+    assert [s["id"] for s in _state(env, dub)["segments"] if s["flagged"]] == ["s1"]
+    assert _api(env, dub, "segment/s1/flag", {"on": False}).json()["segments"][0]["flagged"] is False
+    assert not any(s["flagged"] for s in _state(env, dub)["segments"])
+
+
+def test_resynthesizing_one_line_speaks_only_that_line_and_leaves_the_others_as_they_are(env, dub):
+    _staff(env)
+    _api(env, dub, "segment/s0/text", {"text": "Hola de nuevo."})
+    _api(env, dub, "segment/s1/text", {"text": "Bienvenidos otra vez."})
+    before = {s["id"]: s for s in _state(env, dub)["segments"]}
+    assert before["s0"]["stale"] and before["s1"]["stale"]
+    files = {s.segment_id: s.audio_path for s in Job.load(str(Path(dub["outdir"]) / "manifest.json")).segments}
+    done = _api(env, dub, "segment/s0/resynth").json()
+    assert [s["id"] for s in done["segments"]] == ["s0"]  # the reply is about that line alone
+    after = {s["id"]: s for s in _state(env, dub)["segments"]}
+    assert not after["s0"]["stale"] and after["s1"]["stale"] and after["s2"]["stale"] is False
+    now = {s.segment_id: s.audio_path for s in Job.load(str(Path(dub["outdir"]) / "manifest.json")).segments}
+    assert now["s0"] != files["s0"] and now["s1"] == files["s1"] and now["s2"] == files["s2"]
+
+
+def test_what_a_voice_reads_is_what_is_in_the_box_and_only_a_real_name_is_left_out():
+    from kauli.models import Segment
+    named = Segment(segment_id="a", index=0, start_ms=0, end_ms=1000, edited_text="RIGATHI GACHAGUA: Thank you.",
+                    source_transcript="x", budget_ms=1000)
+    sentence = Segment(segment_id="b", index=1, start_ms=0, end_ms=1000, edited_text="Think about style: listen well.",
+                       source_transcript="x", budget_ms=1000)
+    assert kedapp_render._speakable(named) == "Thank you."  # the name is the speaker
+    assert kedapp_render._speakable(sentence) == "Think about style: listen well."   # a sentence is all spoken

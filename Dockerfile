@@ -136,6 +136,16 @@ RUN apt-get update && apt-get install -y --no-install-recommends clamav-daemon c
 # upgrading it after everything else is installed changes nothing at run time.
 RUN pip install --no-cache-dir --upgrade "setuptools>=84.1.0"
 
+# Voice and music separation (webapp/kedapp_separate.py, kauli/providers/separate.py): the open Demucs model, run on
+# this server so no customer recording leaves it. Installed without its own dependency list (torch is already here,
+# CPU-only, and the rest are small) and with its weights baked in now, so the first dub opened does not wait on a
+# download. Its own layer, so changing it does not rebuild the torch layers above. The build fails here, not in
+# production, if the model cannot be loaded.
+RUN pip install --no-cache-dir --no-deps demucs openunmix julius einops lameenc
+ENV TORCH_HOME=/opt/torch KAULI_SEPARATE=on
+RUN mkdir -p /opt/torch && python -c "from demucs.pretrained import get_model; get_model('htdemucs')" \
+    && chmod -R a+rX /opt/torch
+
 # Real app code - copied last so a code-only change doesn't invalidate
 # the (slow, multi-GB) dependency layers above during a rebuild.
 COPY kauli/ kauli/

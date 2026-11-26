@@ -55,12 +55,14 @@
     <div class="kd-side">
       <aside class="kd-video" id="kd-video-box" aria-label="Video">
         <div class="kd-video-handle" id="kd-video-handle" title="Drag to move it; drag the corner to resize"><span></span><span></span><span></span></div>
-        <video id="kd-video" playsinline preload="metadata"></video>
+        <video id="kd-video" playsinline preload="auto"></video>
         <div id="kd-yt-wrap" hidden><div id="kd-yt"></div></div>
         <audio id="kd-voices" preload="auto"></audio>
         <audio id="kd-bed" preload="auto"></audio>
+        <audio id="kd-vocals" preload="auto"></audio>
       </aside>
       <button type="button" class="kd-btn kd-copy" id="kd-source" hidden title="Choose where the picture plays from"><span data-icon="play" data-size="16"></span><span id="kd-source-label">Play from YouTube</span></button>
+      <p class="kd-small kd-copy-note" id="kd-sep-note" hidden></p>
       <p class="kd-small kd-copy-note" id="kd-copy-note" hidden>Saving our own copy of this video&hellip;</p>
     </div>
     <div class="kd-lines" id="kd-lines" aria-label="Lines"></div>

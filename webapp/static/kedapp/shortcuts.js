@@ -17,6 +17,7 @@ export const SHORTCUTS = [
   { scope: 'global', id: 'zoomOut', label: 'Zoom the timeline out', combo: { code: 'Minus', alt: true }, typing: true },
   { scope: 'global', id: 'keys', label: 'Show these shortcuts', combo: { code: 'Slash', mod: true }, typing: true },
   { scope: 'segment', id: 'resynth', label: 'Resynthesize audio', combo: { code: 'KeyR', alt: true }, typing: true },
+  { scope: 'segment', id: 'flag', label: 'Flag this line, or clear the flag', combo: { code: 'KeyG', alt: true }, typing: true },
   { scope: 'segment', id: 'playSegment', label: 'Play this line', combo: { code: 'KeyP', alt: true }, typing: true },
   { scope: 'segment', id: 'split', label: 'Split segment at cursor', combo: { code: 'Enter', mod: true }, typing: true },
   { scope: 'segment', id: 'mergeNext', label: 'Merge next segment', combo: { code: 'Equal', mod: true }, typing: true },

@@ -11,7 +11,7 @@ from pathlib import Path
 from kauli import dub_levels, dub_markup, dub_ops
 from kauli.models import split_off_name_tag
 
-from . import account_hub, kedapp_copy, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
+from . import account_hub, kedapp_copy, kedapp_history, kedapp_jobs, kedapp_render, kedapp_separate, kedapp_voices
 
 A = None
 COLORS = 6                       # speaker colours the stylesheet defines; more speakers reuse them in turn
@@ -62,6 +62,7 @@ def segment_view(seg, ids: list[str], named: tuple[str, str] | None = None) -> d
         "source_start": seg.start_ms, "source_end": seg.end_ms, "source_text": source_rest,
         "start": seg.slot_start_ms, "end": seg.slot_end_ms, "text": text, "written": dub_markup.written_text(text),
         "rate": dub_ops.speech_rate(seg), "flags": dub_ops.flags(seg), "retain": seg.retain_original,
+        "flagged": seg.editor_flag,
         "volume_db": seg.volume_db, "stale": seg.audio_stale, "has_audio": bool(seg.audio_path),
         "markup": kedapp_render.markup_problems(seg),
     }
@@ -125,6 +126,8 @@ def media_urls(order, job) -> dict:
     # A YouTube order plays from our own copy once the system has made it (it does so by itself), and from YouTube until
     # then; with a copy, the editor can still choose to play from YouTube.
     return {"video": f"{base}/video", "mix": f"{base}/mix", "voices": f"{base}/voices", "bed": f"{base}/bed",
+            "vocals": f"{base}/vocals", "separation": kedapp_separate.state(order),
+            "separation_note": kedapp_separate.note(order),
             "has_stems": stems["voices"].exists(), "youtube": youtube, "copy": copy,
             "has_video": bool(youtube) or copy == "ready" or is_file_video}
 

@@ -66,7 +66,7 @@ export function createCards(core, host, actions) {
 
   function build(seg) {
     const row = make('div', 'kd-line');
-    row.dataset.id = seg.id; row.dataset.c = seg.color; row.dataset.retain = seg.retain ? '1' : '0';
+    row.dataset.id = seg.id; row.dataset.c = seg.color; row.dataset.retain = seg.retain ? '1' : '0'; row.dataset.flagged = seg.flagged ? '1' : '0';
     row.classList.toggle('heard', core.heard.has(seg.id));
     const src = make('div', 'kd-card kd-src'), tgt = make('div', 'kd-card kd-tgt');
     const sh = make('div', 'kd-head'), heard = icon('heard', 'You have listened to this line', 'kd-heard');
@@ -78,7 +78,11 @@ export function createCards(core, host, actions) {
     if (seg.retain) body.append(icon('music', 'The original sound plays here'), ' Original sound');
     else body.append(editor(seg));
     tgt.append(th, body, toolbar(seg));
-    row.append(src, tgt);
+    const mark = make('button', 'kd-flagbtn'); mark.type = 'button'; mark.innerHTML = icons.svg('flag', 17);
+    mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
+    mark.setAttribute('aria-label', mark.title); mark.setAttribute('aria-pressed', String(!!seg.flagged));
+    mark.addEventListener('click', () => actions.flag(seg.id, !seg.flagged));
+    row.append(src, tgt, mark);
     row.addEventListener('pointerdown', () => actions.select(seg.id), true);
     return row;
   }

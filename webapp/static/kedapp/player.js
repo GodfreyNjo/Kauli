@@ -1,10 +1,13 @@
-// Playback: the original (a video file, or the YouTube video it came from) is the clock; the dub's voices and the
-// original-sound bed play in step with it. Each of the three can be muted on its own, as the rows of the timeline offer.
-// A video that came from YouTube plays from our own copy once the system has made one, and from YouTube until then; with
-// a copy, the editor can still choose YouTube's player. If YouTube cannot show a video (the owner switched embedding off,
-// or YouTube is unreachable) the file is used instead, so playback never depends on YouTube.
+// Playback. The dub's voices are the clock when there is a dub: sound is what the editor is waiting to hear, so it never
+// waits for the picture. The picture (a video file, or the YouTube video it came from), the original-sound bed and the
+// original's voices follow it and are pulled back into step if they drift. Each sound can be muted on its own, as the rows
+// of the timeline offer. A video that came from YouTube plays from our own copy once the system has made one, and from
+// YouTube until then; with a copy, the editor can still choose YouTube's player. If YouTube cannot show a video (the owner
+// switched embedding off, or YouTube is unreachable) the file is used instead, so playback never depends on YouTube.
 
 const YT_WAIT_MS = 5000;
+const PICTURE_DRIFT_S = { copy: 0.35, youtube: 0.9 };       // how far the picture may lag the sound before it is moved
+const PICTURE_RESYNC_MS = 1200;                              // and it is moved no more often than this, so it can keep up
 let youtubeApi = null;
 
 function loadYouTube() {                                    // load YouTube's player script once; resolves false if it cannot
@@ -32,44 +35,75 @@ const youtubeClock = (yt) => ({
   mute: (m) => (m ? yt.mute() : yt.unMute()),
 });
 
-export function createPlayer(core, video, voices, bed, hooks) {
+export function createPlayer(core, video, voices, bed, vocals, hooks) {
   const { store } = core;
-  const stems = [voices, bed];
-  let clock = elementClock(video), raf = 0, stopAt = null, ytPlayer = null, kind = 'copy', wired = false, sourceMuted = true;
+  const stems = [voices, bed, vocals];
+  let clock = elementClock(video), raf = 0, stopAt = null, ytPlayer = null, kind = 'copy', wired = false;
+  let sourceMuted = true, playing = false, quietUntil = 0, lastPictureSeek = 0;
 
+  // With the original's voices on their own track the picture itself stays silent; without it, the picture carries them.
+  const pictureMuted = () => store.media.separation === 'ready' || sourceMuted;
+
+  // The sound that sets the time: the dub's voices when there are any, else the picture.
+  const lead = () => (store.media.has_stems && voices.src ? voices : null);
+  const now = () => (lead() ? lead().currentTime : clock.time());
+
+  // The picture has controls of its own (YouTube's player, a click on the video). When the editor pauses or plays there, it
+  // is the same as pressing the button here: everything follows. Changes the player makes itself are not mistaken for that.
+  const quiet = () => { quietUntil = Date.now() + 500; };
+  function fromPicture(what) {
+    if (Date.now() < quietUntil) return;
+    if (what === 'pause' && playing) pause();
+    if (what === 'play' && !playing) play();
+  }
+
+  // Bring everything to the time of the lead sound. A sound that is already close is left alone: moving it makes the
+  // browser fetch it again, which is exactly the wait this avoids.
   function sync(force) {
-    const t = clock.time();
-    for (const el of stems) if (el.src && (force || Math.abs(el.currentTime - t) > 0.2)) el.currentTime = t;
+    const t = now(), sound = lead();
+    for (const el of stems) if (el !== sound && el.src && (force || Math.abs(el.currentTime - t) > 0.2)) el.currentTime = t;
+    if (!sound) return;
+    const late = Math.abs(clock.time() - t) > PICTURE_DRIFT_S[kind];
+    if (force || (late && Date.now() - lastPictureSeek > PICTURE_RESYNC_MS)) { clock.seek(t); lastPictureSeek = Date.now(); }
   }
 
   function tick() {
-    store.playheadMs = clock.time() * 1000;
+    store.playheadMs = now() * 1000;
     hooks.onTime(store.playheadMs);
     if (stopAt !== null && store.playheadMs >= stopAt) { pause(); return; }
+    if (!playing) return;
     sync(false);
-    if (!clock.paused()) raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tick);
   }
 
-  async function play() {
-    sync(true);
-    await Promise.allSettled([clock.play(), ...stems.filter((e) => e.src).map((e) => e.play())]);
+  // Start everything at once and do not wait for any of it: the voices first, then the rest. Whatever is slower to start
+  // (the picture, YouTube) catches up to the sound.
+  function play() {
+    quiet(); playing = true;
+    sync(false);
+    for (const el of stems) if (el.src) el.play().catch(() => {});
+    Promise.resolve(clock.play()).catch(() => {});
     cancelAnimationFrame(raf);
     raf = requestAnimationFrame(tick);
     hooks.onState(true);
+    return Promise.resolve();
   }
 
   function pause() {
+    quiet(); playing = false;
     stopAt = null;
-    clock.pause(); stems.forEach((e) => e.pause());
+    stems.forEach((e) => e.pause()); clock.pause();
     cancelAnimationFrame(raf);
     hooks.onState(false);
     tick();
   }
 
   function seek(ms) {
-    clock.seek(Math.max(0, ms / 1000));
+    quiet();
+    const t = Math.max(0, ms / 1000), sound = lead();
+    if (sound) sound.currentTime = t; else clock.seek(t);
     sync(true);
-    store.playheadMs = Math.max(0, ms);
+    store.playheadMs = t * 1000;
     hooks.onTime(store.playheadMs);
   }
 
@@ -86,11 +120,15 @@ export function createPlayer(core, video, voices, bed, hooks) {
     clock = elementClock(video); kind = 'copy';
     video.hidden = false;
     if (!video.src) video.src = store.media.video;
-    video.muted = sourceMuted;                                  // the original is silent until the editor unmutes it
+    video.muted = pictureMuted();                               // the original is silent until the editor unmutes it
     if (!wired) {
       wired = true;
       video.addEventListener('loadedmetadata', () => hooks.onDuration(video.duration * 1000));
-      video.addEventListener('ended', pause);
+      video.addEventListener('ended', () => { if (!lead()) pause(); });
+      video.addEventListener('pause', () => fromPicture('pause'));
+      video.addEventListener('play', () => fromPicture('play'));
+      video.addEventListener('click', () => (playing ? pause() : play()));
+      voices.addEventListener('ended', pause);
     }
   }
 
@@ -107,7 +145,7 @@ export function createPlayer(core, video, voices, bed, hooks) {
         events: {
           onReady: () => {
             if (answered) return;
-            answered = true; clock = youtubeClock(ytPlayer); kind = 'youtube'; clock.mute(sourceMuted);
+            answered = true; clock = youtubeClock(ytPlayer); kind = 'youtube'; clock.mute(pictureMuted());
             hooks.onDuration(ytPlayer.getDuration() * 1000); resolve(true);
           },
           onError: () => {                                       // before ready: use the file; after: the video was pulled or blocked
@@ -115,45 +153,58 @@ export function createPlayer(core, video, voices, bed, hooks) {
             pause(); useFile();
             core.emit('toast', 'YouTube would not play this video here, so our copy plays instead.');
           },
-          onStateChange: (e) => { if (e.data === 0) pause(); },       // 0: the video ended
+          onStateChange: (e) => {                                   // 0 ended, 1 playing, 2 paused
+            if (e.data === 0) { if (!lead()) pause(); } else if (e.data === 2) fromPicture('pause'); else if (e.data === 1) fromPicture('play');
+          },
         },
       });
       setTimeout(giveUp, YT_WAIT_MS);
     });
   }
 
+  // A sound file changed on the server: load the new one and put it back where it was, as soon as it can be placed.
+  function reloadSound(el, url, t) {
+    el.src = url;
+    el.addEventListener('loadedmetadata', () => { el.currentTime = t; if (playing) el.play().catch(() => {}); }, { once: true });
+    el.load();
+  }
+
   return {
-    toggle: () => (clock.paused() ? play() : pause()),
+    toggle: () => (playing ? pause() : play()),
     play, pause, seek,
     playRange(from, to) { seek(from); stopAt = to; return play(); },
-    isPlaying: () => !clock.paused(),
+    isPlaying: () => playing,
     current: () => kind,
     // The dub's files changed: load the new ones and carry on from the same moment.
     reload() {
-      const t = clock.time(), playing = !clock.paused(), stamp = Date.now();
-      for (const [el, name] of [[voices, 'voices'], [bed, 'bed']]) {
-        el.src = `${store.media[name]}?v=${stamp}`;
-        el.load();
-        el.currentTime = t;
-      }
-      if (playing) play();
+      const t = now(), stamp = Date.now();
+      reloadSound(voices, `${store.media.voices}?v=${stamp}`, t);
+      reloadSound(bed, `${store.media.bed}?v=${stamp}`, t);
     },
     mute(which, muted) {
-      if (which === 'source') { sourceMuted = muted; clock.mute(muted); }
+      if (which === 'source') { sourceMuted = muted; vocals.muted = muted; clock.mute(pictureMuted()); }
       else ({ voices, bed })[which].muted = muted;
     },
     // Change where the picture plays from ('copy' or 'youtube'), carrying on from the same moment. Returns where it ended up.
     async source(want) {
-      const t = clock.time(), playing = !clock.paused();
+      const t = now(), wasPlaying = playing;
       pause();
       if (want === 'youtube') { if (!(await useYouTube())) useFile(); } else useFile();
-      clock.mute(sourceMuted);
+      clock.mute(pictureMuted());
       seek(t * 1000);
-      if (playing) play();
+      if (wasPlaying) play();
       return kind;
+    },
+    // The original's voices and the background were told apart: the voices get their own track, and the bed is remade.
+    separated() {
+      reloadSound(vocals, `${store.media.vocals}?v=${Date.now()}`, now());
+      vocals.muted = sourceMuted;
+      clock.mute(true);
+      this.reload();
     },
     async attach() {
       if (store.media.has_stems) { voices.src = store.media.voices; bed.src = store.media.bed; }
+      if (store.media.separation === 'ready') { vocals.src = store.media.vocals; vocals.muted = sourceMuted; }
       const copyReady = store.media.copy === 'ready';
       if (store.media.youtube && !copyReady && (await useYouTube())) return clock;
       useFile();

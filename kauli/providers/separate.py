@@ -7,7 +7,8 @@ file from one recording, using the open Demucs model that runs on the server its
 It is off until switched on, and it can never lose an order:
   KAULI_SEPARATE=on                  turn it on (also needs the `demucs` package installed)
   KAULI_SEPARATE_MODEL=<name>        which Demucs model (default htdemucs)
-  KAULI_SEPARATE_MAX_MINUTES=<n>     do not separate a recording longer than this (default 30: it runs on the CPU)
+  KAULI_SEPARATE_MAX_MINUTES=<n>     do not separate a recording longer than this (default 20: it runs on the CPU)
+  KAULI_SEPARATE_THREADS=<n>         processor threads it may use (default 2, so the site stays quick)
 When it is off, not installed, too long or fails, the editor works exactly as before, from the original sound, and
 says so.
 """
@@ -38,11 +39,21 @@ def enabled() -> bool:
     return os.environ.get("KAULI_SEPARATE", "").strip().lower() in ("1", "on", "true", "yes") and installed()
 
 
-def max_seconds() -> float:
+def limit_seconds() -> float:
     try:
-        return float(os.environ.get("KAULI_SEPARATE_MAX_MINUTES", "30")) * 60
+        return float(os.environ.get("KAULI_SEPARATE_MAX_MINUTES", "20")) * 60
     except ValueError:
-        return 1800.0
+        return 1200.0
+
+
+def _length(path: str) -> float:
+    """The recording's length in seconds, asked of ffprobe (0 when it cannot be told)."""
+    proc = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                          capture_output=True, text=True, check=False)
+    try:
+        return float(proc.stdout.strip())
+    except ValueError:
+        return 0.0
 
 
 def _decode(path: str, limit: float | None) -> np.ndarray:
@@ -70,6 +81,7 @@ def _run_model(stereo: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """(vocals, background), each (2, samples). The model hears the recording at a standard loudness."""
     import torch
     from demucs.apply import apply_model
+    torch.set_num_threads(int(os.environ.get("KAULI_SEPARATE_THREADS", "2") or 2))
     model = _model()
     wav = torch.from_numpy(stereo)
     ref = wav.mean(0)
@@ -96,11 +108,11 @@ def split(src: str, vocals_out: str, background_out: str, max_seconds: float | N
     Raises SeparationError, with a reason fit to show an editor, when it cannot."""
     if runner is None and not enabled():
         raise SeparationError("Voice and music separation is not switched on for this server.")
+    if runner is None and max_seconds is None and _length(src) > limit_seconds():
+        raise SeparationError(f"This recording is longer than {int(limit_seconds() // 60)} minutes, "
+                              "so voice and music were not separated.")
     stereo = _decode(src, max_seconds)
     seconds = stereo.shape[1] / RATE
-    if runner is None and max_seconds is None and seconds > globals()["max_seconds"]():
-        raise SeparationError(f"This recording is longer than {int(globals()['max_seconds']() // 60)} minutes, "
-                                    "so voice and music were not separated.")
     try:
         vocals, background = (runner or _run_model)(stereo)
     except SeparationError:

@@ -77,6 +77,13 @@ def set_text(job, segment_id: str, text: str) -> list[str]:
     return [seg.segment_id]
 
 
+def set_flag(job, segment_id: str, on: bool) -> list[str]:
+    """Mark a line to come back to, or clear the mark. It changes nothing about the audio."""
+    _, seg = find(job, segment_id)
+    seg.editor_flag = bool(on)
+    return [seg.segment_id]
+
+
 def set_window(job, segment_id: str, start_ms: int, end_ms: int) -> list[str]:
     """Move or stretch where the dubbed voice sits. The voice is fitted to this window the next time it is made."""
     _, seg = find(job, segment_id)

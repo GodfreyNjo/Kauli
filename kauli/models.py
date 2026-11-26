@@ -219,6 +219,7 @@ class Segment:
     volume_db: float = 0.0
     # The text, the window or the voice changed since the audio was made: the audio must be resynthesized.
     audio_stale: bool = False
+    editor_flag: bool = False         # an editor marked this line to come back to (KeDApp's flag)
 
     @property
     def duration_ms(self) -> int:

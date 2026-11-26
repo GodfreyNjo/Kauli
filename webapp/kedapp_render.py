@@ -14,7 +14,7 @@ import numpy as np
 
 from kauli import dub_levels, dub_markup, dub_mix, dub_ops
 from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
-from kauli.models import split_off_speaker_tag
+from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
 from kauli.providers import get_tts
 
@@ -41,8 +41,9 @@ def _new_name(seg, suffix: str = "") -> str:
 
 
 def _speakable(seg) -> str:
-    """The text a voice reads for this line, still carrying the dubbing tags."""
-    _tag, text = split_off_speaker_tag(seg.final_text.strip())
+    """The text a voice reads for this line, still carrying the dubbing tags. It is what the editor sees in the line's
+    box: a speaker's name in front of the words is shown apart from the box and is not read, anything else is."""
+    _tag, text = split_off_name_tag(seg.final_text.strip())
     text = strip_bracket_tags_for_tts(text.strip()).strip()
     return spell_out_text(text) if seg.spell_out else text
 
@@ -113,10 +114,14 @@ def placements(order, job, sample_rate: int) -> list[dub_mix.Placement]:
     return out
 
 
+UNDERLAY_GAIN = 0.7          # the separated background sits a little under the dub (about -3 dB)
+
+
 def stem_paths(order) -> dict[str, Path]:
     base = Path(order["outdir"])
     return {"mix": base / f"dub_{order['target_lang']}.wav", "voices": base / "kedapp_voices.wav",
-            "bed": base / "kedapp_bed.wav"}
+            "bed": base / "kedapp_bed.wav", "vocals": base / "kedapp_vocals.wav",
+            "background": base / "kedapp_background.wav"}
 
 
 def video_copy_path(order) -> Path | None:
@@ -131,8 +136,9 @@ def rebuild_mix(order, job) -> None:
     provider = get_tts(A._current_tts_route(order)[0])
     rate = provider.sample_rate
     total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
-    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions)
     paths = stem_paths(order)
+    underlay = dub_mix.load(str(paths["background"]), rate) * UNDERLAY_GAIN if paths["background"].exists() else None
+    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions, underlay)
     write_wav_mono(str(paths["mix"]), voices + bed, rate)
     write_wav_mono(str(paths["voices"]), voices, rate)
     write_wav_mono(str(paths["bed"]), bed, rate)
