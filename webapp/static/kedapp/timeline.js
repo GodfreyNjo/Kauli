@@ -2,6 +2,8 @@
 // The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
 
 const RULER = 22, BED = 28, LANE = 60, EDGE = 7;
+const SILENCE = 0.12;               // a bar under this share of its block's loudest moment is drawn as a pause
+const READABLE_PPS = 60;            // pixels per second at which blocks are long enough to see where the pauses are
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
 
@@ -52,10 +54,14 @@ export function createTimeline(core, canvas, hooks) {
     const peakIn = (a, b) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, bars[i] || 0); return v; };
     const gain = stretch ? 1 / Math.max(peakIn(Math.floor(from / 1000 * bps), Math.ceil(to / 1000 * bps)), 0.05) : 1;
     ctx.fillStyle = color;
-    for (let x = Math.max(0, Math.floor(msToX(from))); x < Math.min(width, msToX(to)); x += 2) {
-      const a = Math.floor(xToMs(x) / 1000 * bps), v = peakIn(a, Math.max(a + 1, Math.ceil(xToMs(x + 2) / 1000 * bps)));
-      const bh = Math.max(1.5, Math.min(1, Math.sqrt(v * gain)) * h);
-      ctx.fillRect(x, mid - bh / 2, 1.5, bh);
+    const step = stretch ? 3 : 2;                          // thin bars with a gap between them, as in a transcription tool
+    for (let x = Math.max(0, Math.floor(msToX(from))); x < Math.min(width, msToX(to)); x += step) {
+      const a = Math.floor(xToMs(x) / 1000 * bps), v = peakIn(a, Math.max(a + 1, Math.ceil(xToMs(x + step) / 1000 * bps)));
+      const level = Math.min(1, v * gain);
+      if (stretch) { ctx.globalAlpha = 0.5; ctx.fillRect(x, mid, 1, 1); ctx.globalAlpha = 1; }   // the dotted line a pause leaves
+      if (stretch && level < SILENCE) continue;
+      const bh = Math.max(3, Math.pow(level, 0.8) * h);
+      ctx.fillRect(x, mid - bh / 2, 1, bh);
     }
   }
 
@@ -63,11 +69,17 @@ export function createTimeline(core, canvas, hooks) {
     const x = msToX(from), w = Math.max(3, msToX(to) - x), c = colors(seg);
     if (x > width || x + w < 0) return;
     const selected = store.selected === seg.id && kind === 'target';
-    ctx.fillStyle = seg.retain ? tone('--kd-bg') : c.fill; ctx.strokeStyle = selected ? tone('--kd-accent') : c.line;
-    ctx.lineWidth = selected ? 2.5 : 1; ctx.setLineDash(seg.retain ? [4, 3] : []);
-    ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    // a pale body so the wave stands out, with the speaker's colour as a header strip and an outline
+    ctx.strokeStyle = selected ? tone('--kd-accent') : c.line; ctx.lineWidth = selected ? 2.5 : 1; ctx.setLineDash(seg.retain ? [4, 3] : []);
+    ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5);
+    ctx.fillStyle = tone('--kd-panel'); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.fillStyle = seg.retain ? tone('--kd-bg') : c.fill; ctx.globalAlpha = 0.45; ctx.fillRect(x, y + 3, w, LANE - 6); ctx.globalAlpha = 1;
+    ctx.fillRect(x, y + 3, w, 15);
+    ctx.restore();
+    ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5); ctx.stroke(); ctx.setLineDash([]);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, LANE); ctx.clip();
-    drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 16, LANE - 32, from, to, c.wave, true);   // between the name and the words
+    drawWave(kind === 'source' ? peaks.source : peaks.voices, y + 19, LANE - 36, from, to, c.wave, true);   // between the name and the words
     ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
     ctx.fillText(seg.retain ? 'ORIGINAL' : seg.speaker, x + 4, y + 6);
     if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 15); }
@@ -234,9 +246,10 @@ export function createTimeline(core, canvas, hooks) {
   document.getElementById('kd-tl-scroll').addEventListener('pointerdown', dragThumb);
   new ResizeObserver(resize).observe(canvas);
 
-  // Show as much of the recording as fits across the timeline (never tighter than a long recording can use).
+  // A short recording fits across the timeline; a long one opens at a readable size and scrolls, because blocks squeezed
+  // to a few pixels hide where the speech stops and starts.
   function fit() {
-    pps = Math.max(24, Math.min(160, width / Math.max(totalMs() / 1000, 1)));
+    pps = Math.max(READABLE_PPS, Math.min(160, width / Math.max(totalMs() / 1000, 1)));
     scrollMs = 0; draw(); hooks.onZoom(zoomValue());
   }
 
