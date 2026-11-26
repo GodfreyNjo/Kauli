@@ -1,7 +1,7 @@
 // The timeline: a ruler, the background, the original voices (top) and the dubbed voices (bottom), drawn on one canvas.
 // The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
 
-const RULER = 22, BED = 34, LANE = 62, EDGE = 7;
+const RULER = 22, BED = 28, LANE = 52, EDGE = 7;
 const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
 
@@ -229,8 +229,14 @@ export function createTimeline(core, canvas, hooks) {
   document.getElementById('kd-tl-scroll').addEventListener('pointerdown', dragThumb);
   new ResizeObserver(resize).observe(canvas);
 
+  // Show as much of the recording as fits across the timeline (never tighter than a long recording can use).
+  function fit() {
+    pps = Math.max(24, Math.min(160, width / Math.max(totalMs() / 1000, 1)));
+    scrollMs = 0; draw(); hooks.onZoom(zoomValue());
+  }
+
   return {
-    draw, resize, setZoom, ensureVisible, zoomValue,
+    draw, resize, setZoom, fit, ensureVisible, zoomValue,
     setPeaks(track, data) { peaks[track] = data; draw(); },
   };
 }

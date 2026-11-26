@@ -119,6 +119,13 @@ def stem_paths(order) -> dict[str, Path]:
             "bed": base / "kedapp_bed.wav"}
 
 
+def video_copy_path(order) -> Path | None:
+    """Our own copy of a YouTube video (saved from the editor, or for a burned-caption delivery), if there is one."""
+    youtube = order["source_youtube_id"]
+    path = Path(order["outdir"]) / "video_cache" / f"{youtube}_video.mp4" if youtube else None
+    return path if path and path.exists() else None
+
+
 def rebuild_mix(order, job) -> None:
     """Write the mixed dub (the file the customer receives) and the two stems the editor plays and can mute."""
     provider = get_tts(A._current_tts_route(order)[0])

@@ -92,9 +92,14 @@ def profile(order) -> dict:
 def media_urls(order, job) -> dict:
     base = f"/staff/kedapp/{order['id']}/media"
     stems = kedapp_render.stem_paths(order)
+    youtube = order["source_youtube_id"] or None
+    has_copy = kedapp_render.video_copy_path(order) is not None
+    is_file_video = Path(order["audio_path"] or "").suffix.lower() in (".mp4", ".mov", ".webm", ".m4v", ".mkv")
+    # a video we hold plays from our own copy; a YouTube one with no copy plays from YouTube, and can be saved here
     return {"video": f"{base}/video", "mix": f"{base}/mix", "voices": f"{base}/voices", "bed": f"{base}/bed",
-            "has_stems": stems["voices"].exists(), "has_video": Path(order["audio_path"] or "").suffix.lower() in
-            (".mp4", ".mov", ".webm", ".m4v", ".mkv")}
+            "has_stems": stems["voices"].exists(), "youtube": None if has_copy else youtube,
+            "can_copy": bool(youtube) and not has_copy, "copy_url": f"/staff/kedapp/{order['id']}/api/video-copy",
+            "has_video": bool(youtube) or has_copy or is_file_video}
 
 
 def build(order, job) -> dict:

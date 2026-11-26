@@ -42,6 +42,7 @@ const P = {
   original: '<path d="M4 14c1.500-5 2.500-5 4 0s2.500 5 4 0 2.500-5 4 0 2 3 4 2"/>',
   dub: '<path d="M4 14c1.500-5 2.500-5 4 0s2.500 5 4 0 2.500-5 4 0 2 3 4 2"/><path d="M3 20h18"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  download: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
 };
 
 export function svg(name, size = 20) {

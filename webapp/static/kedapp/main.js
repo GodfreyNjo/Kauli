@@ -32,6 +32,7 @@ const load = (name) => import(`./${name}.js${V}`);
   $('kd-time-total').textContent = coreMod.fmtClock(state.order.duration_ms);
   core.emit('status', { text: 'Saved', kind: '' });
   if (!store.media.has_video) $('kd-work').classList.add('novideo');
+  $('kd-copy').hidden = !store.media.can_copy;
 
   // ---- parts
   const setPlayIcon = (playing) => { $('kd-play').innerHTML = iconsMod.svg(playing ? 'pause' : 'play', 20); };
@@ -148,6 +149,16 @@ const load = (name) => import(`./${name}.js${V}`);
     });
   })();
 
+  // ---- a YouTube video can be copied onto our platform, so it plays here without YouTube
+  $('kd-copy').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true; btn.lastChild.textContent = 'Saving the copy';
+    core.emit('status', { text: 'Saving the video', kind: 'busy' });
+    try { await core.request('video-copy'); location.reload(); } catch (err) {
+      toast(err.message); core.emit('status', { text: 'Saved', kind: '' }); btn.disabled = false; btn.lastChild.textContent = 'Save a copy';
+    }
+  });
+
   // ---- return, finish and message (the same order routes Ereri uses)
   document.querySelectorAll('[data-dialog]').forEach((b) => b.addEventListener('click', async () => {
     if (b.dataset.dialog === 'kd-dlg-finish') await finishDialog();
@@ -201,7 +212,7 @@ const load = (name) => import(`./${name}.js${V}`);
   });
 
   // ---- go
-  setPlayIcon(false); cards.render(); refreshHistory(); player.attach(); timeline.resize(); timeline.setZoom(Number($('kd-zoom').value));
+  setPlayIcon(false); cards.render(); refreshHistory(); timeline.resize(); timeline.fit(); await player.attach();
   core.heard.forEach((id) => cards.markHeard(id));
   await loadPeaks(['source', 'voices', 'bed']);
   window.addEventListener('beforeunload', () => { cards.flushAll(); });

@@ -31,9 +31,25 @@ def register(app_module) -> None:
 def video(request: Request, order_id: str):
     _user, order = kedapp_api.open_job(request, order_id)
     path = Path(order["audio_path"] or "")
+    if path.suffix.lower() not in (".mp4", ".mov", ".webm", ".m4v", ".mkv"):
+        path = kedapp_render.video_copy_path(order) or path       # a YouTube order's audio-only file is no picture
     if not path.exists():
         raise HTTPException(404, "The original file is not on this server.")
     return FileResponse(str(path), media_type=mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+
+
+@router.post("/api/video-copy")
+def save_video_copy(request: Request, order_id: str):
+    """Save our own copy of this order's YouTube video, so it plays here without YouTube (a slow download)."""
+    _user, order = kedapp_api.open_job(request, order_id)
+    youtube = order["source_youtube_id"]
+    if not youtube:
+        raise HTTPException(400, "This order did not come from a YouTube link.")
+    try:
+        A.fetch_youtube_video(youtube, Path(order["outdir"]) / "video_cache")
+    except Exception as exc:  # noqa: BLE001 - the downloader's own errors are long and no use to an editor
+        raise HTTPException(502, A.explain_youtube_failure(exc)) from exc
+    return {"ok": True, "video": f"/staff/kedapp/{order_id}/media/video"}
 
 
 @router.get("/media/{stem}")

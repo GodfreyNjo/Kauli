@@ -53,6 +53,7 @@ from kauli.pipeline import drop_stray_final_words, split_gap_span, translate_seg
 from kauli.providers import get_asr, get_mt, get_tts  # noqa: E402
 from kauli.providers.tts import PIPER_VOICES  # noqa: E402
 from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
+from kauli.providers import asr_kikuyu_draft  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
@@ -6362,7 +6363,7 @@ def create_order(
     if not level["asr"]:
         asr = "stub"
     elif source_lang in MANUAL_TRANSCRIPTION_LANGUAGES:
-        asr = "manual"  # no ASR model recognizes this language - see the constant's comment
+        asr = asr_kikuyu_draft.asr_name()  # "manual" unless the Kikuyu draft model is on - see the constant's comment
     else:
         # Transkriptor first (real paid transcription, better on real
         # Kenyan Swahili than local Whisper - see kauli/providers/asr.py's

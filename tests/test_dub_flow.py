@@ -112,7 +112,8 @@ def test_the_real_worker_takes_a_dub_through_both_stages_to_the_dub_check(env, d
     speech[0].source_edited_transcript = "A person made this clean."
     saved.save(str(outdir / "manifest.json"))
     _staff(env)
-    env.monkeypatch.setattr(env.app.worker, "submit_job", lambda oid, resume=False: worker._run_job(oid, is_retry=resume))
+    env.monkeypatch.setattr(env.app.worker, "submit_job",
+                            lambda oid, resume=False: worker._run_job(oid, is_retry=resume))
     env.client.post(f"/staff/orders/{dub['id']}/approve", data={"next": ""}, follow_redirects=False)
     second = env.db.get_order(dub["id"])
     done = Job.load(str(outdir / "manifest.json"))

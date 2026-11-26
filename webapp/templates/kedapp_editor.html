@@ -12,10 +12,10 @@
       <span class="kd-save" id="kd-save" role="status" aria-live="polite">Loading</span>
     </div>
     <div class="kd-transport" aria-label="Playback">
+      <button type="button" class="kd-play" id="kd-play" aria-label="Play" title="Play or pause (Space)" data-icon="play" data-size="18"></button>
       <span class="kd-clock" id="kd-time-now">00:00</span>
-      <button type="button" class="kd-play" id="kd-play" aria-label="Play" title="Play or pause (Space)" data-icon="play" data-size="20"></button>
-      <span class="kd-clock" id="kd-time-total">00:00</span>
       <div class="kd-progress" id="kd-progress"><div class="kd-progress-bar" id="kd-progress-bar"></div></div>
+      <span class="kd-clock" id="kd-time-total">00:00</span>
     </div>
     <div class="kd-top-right">
       <button type="button" class="kd-ib" id="kd-undo" title="Undo (Ctrl+Z)" aria-label="Undo" data-icon="undo" disabled></button>
@@ -51,12 +51,16 @@
   </section>
 
   <section class="kd-work" id="kd-work">
-    <aside class="kd-video" id="kd-video-box" aria-label="Video">
-      <div class="kd-video-handle" id="kd-video-handle" title="Drag to move it; drag the corner to resize"><span></span><span></span><span></span></div>
-      <video id="kd-video" playsinline preload="metadata"></video>
-      <audio id="kd-voices" preload="auto"></audio>
-      <audio id="kd-bed" preload="auto"></audio>
-    </aside>
+    <div class="kd-side">
+      <aside class="kd-video" id="kd-video-box" aria-label="Video">
+        <div class="kd-video-handle" id="kd-video-handle" title="Drag to move it; drag the corner to resize"><span></span><span></span><span></span></div>
+        <video id="kd-video" playsinline preload="metadata"></video>
+        <div id="kd-yt-wrap" hidden><div id="kd-yt"></div></div>
+        <audio id="kd-voices" preload="auto"></audio>
+        <audio id="kd-bed" preload="auto"></audio>
+      </aside>
+      <button type="button" class="kd-btn kd-copy" id="kd-copy" hidden title="Keep our own copy of this YouTube video, so it plays here without YouTube"><span data-icon="download" data-size="17"></span>Save a copy</button>
+    </div>
     <div class="kd-lines" id="kd-lines" aria-label="Lines"></div>
   </section>
 
