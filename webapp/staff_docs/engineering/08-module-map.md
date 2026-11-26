@@ -42,7 +42,7 @@ docstring instead, then run the script.
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
-| `draft_audio.py` | 134 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
+| `draft_audio.py` | 145 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
@@ -65,12 +65,12 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 339 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 340 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 169 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 171 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 150 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 209 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
@@ -111,7 +111,7 @@ docstring instead, then run the script.
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
-| `provider_apply.py` | 125 | Pointing one order at another dubbing provider and making its voices again, by itself |
+| `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
 | `provider_health.py` | 549 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
@@ -174,7 +174,7 @@ docstring instead, then run the script.
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
 | `providers/mt.py` | 633 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
-| `providers/separate.py` | 124 | Splitting a recording into the voices and everything else (music, applause, street noise) |
+| `providers/separate.py` | 134 | Splitting a recording into the voices and everything else (music, applause, street noise) |
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 143 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |

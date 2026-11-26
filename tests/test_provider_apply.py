@@ -27,10 +27,13 @@ def test_choosing_this_order_moves_it_to_the_provider_and_makes_every_voice_line
     monkeypatch.setattr(provider_health, "valid_switch", lambda order, kind, name: None)
     seen = {}
 
-    def fake_resynthesize(order, job, level, only_speaker=None):
-        seen["order_provider"] = order["tts"]
-        seen["stale"] = sorted(s.segment_id for s in job.segments if s.audio_stale)
-        return seen["stale"]
+    def fake_resynthesize(order, job, level, only_speaker=None, limit=None):
+        stale = [s for s in job.segments if s.audio_stale and not s.retain_original and s.segment_type != "gap"]
+        seen.setdefault("order_provider", order["tts"])
+        seen.setdefault("stale", sorted(s.segment_id for s in stale))
+        for seg in stale[:limit]:
+            seg.audio_stale = False
+        return [s.segment_id for s in stale[:limit]]
     monkeypatch.setattr(kedapp_render, "resynthesize_stale", fake_resynthesize)
     monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: seen.setdefault("mixed", True))
     reply = _apply(env, dub)
@@ -77,7 +80,7 @@ def _eleven(env, order, monkeypatch, consent=True):
     monkeypatch.setattr(env.app, "_elevenlabs_configured", lambda: True)
     monkeypatch.setattr(env.app, "_premium_voices", lambda force=False: ELEVEN_VOICES)
     monkeypatch.setattr(speaker_gender, "estimate_speaker_genders", lambda job, path: {"A": "male", "B": "female"})
-    monkeypatch.setattr(kedapp_render, "resynthesize_stale", lambda order, job, level, only_speaker=None: [])
+    monkeypatch.setattr(kedapp_render, "resynthesize_stale", lambda order, job, level, **kwargs: [])
     monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: None)
 
 
@@ -153,14 +156,16 @@ def test_switching_away_keeps_the_audio_and_switching_back_reuses_it_without_mak
     monkeypatch.setattr(provider_health, "valid_switch", lambda order, kind, name: None)
     made = []
 
-    def fake_resynthesize(order, job, level, only_speaker=None):
+    def fake_resynthesize(order, job, level, only_speaker=None, limit=None):
+        done = []
         for seg in job.segments:
-            if seg.audio_stale and not seg.retain_original and seg.segment_type != "gap":
+            if seg.audio_stale and not seg.retain_original and seg.segment_type != "gap" and len(done) < (limit or 99):
                 path = Path(order["outdir"]) / "segments" / f"{seg.segment_id}_{order['tts']}_new.wav"
                 path.write_bytes(b"audio")
                 seg.audio_path, seg.audio_stale = str(path), False
                 made.append((order["tts"], seg.segment_id))
-        return []
+                done.append(seg.segment_id)
+        return done
     monkeypatch.setattr(kedapp_render, "resynthesize_stale", fake_resynthesize)
     monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: None)
     original = {s.segment_id: s.audio_path for s in _manifest(dub).segments}

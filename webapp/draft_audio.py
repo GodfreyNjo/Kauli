@@ -49,6 +49,12 @@ def _asked_for_changes(conn, order) -> bool:
     return bool(row)
 
 
+def _already_cleaned(order) -> bool:
+    """Whether the clean-up was done since the order was last delivered (a new delivery starts it again)."""
+    marker = Path(order["outdir"]) / MARKER
+    return marker.exists() and marker.stat().st_mtime >= (order["status_changed_at"] or 0)
+
+
 def due(now: float | None = None) -> list:
     """The dubs whose draft audio is due to go."""
     now = now or time.time()
@@ -59,7 +65,7 @@ def due(now: float | None = None) -> list:
             f"SELECT * FROM orders WHERE service_level = 'dub' AND status IN ({marks}) AND outdir IS NOT NULL "
             "AND outdir != '' AND status_changed_at IS NOT NULL AND status_changed_at <= ?",
             (*DELIVERED, now - DISPOSE_AFTER_S)).fetchall()
-        return [o for o in rows if not (Path(o["outdir"]) / MARKER).exists() and not _asked_for_changes(conn, o)]
+        return [o for o in rows if not _already_cleaned(o) and not _asked_for_changes(conn, o)]
     finally:
         conn.close()
 
@@ -86,10 +92,10 @@ def dispose(order) -> int:
     """Remove this order's draft audio. Returns the bytes freed."""
     outdir = Path(order["outdir"])
     manifest = outdir / "manifest.json"
-    if not manifest.exists():
-        return 0
-    job = Job.load(str(manifest))
     freed = 0
+    if not manifest.exists():                            # no job to read: only the editor's helper files remain
+        return _finish(outdir, freed)
+    job = Job.load(str(manifest))
     kept = {Path(s.audio_path).resolve() for s in job.segments if s.audio_path}
     segments = outdir / "segments"
     for file in segments.glob("*") if segments.is_dir() else []:
@@ -98,6 +104,11 @@ def dispose(order) -> int:
     if job.provider_audio:
         job.provider_audio = {}
         job.save(str(manifest))
+    return _finish(outdir, freed)
+
+
+def _finish(outdir: Path, freed: int) -> int:
+    """Remove the editor's helper files and undo history, and note the clean-up is done. Returns the bytes freed."""
     for name in EDITOR_FILES:
         freed += _drop(outdir / name)
     for pattern in EDITOR_PATTERNS:
@@ -118,7 +129,7 @@ def sweep_once(now: float | None = None) -> int:
         except (OSError, ValueError, KeyError, TypeError):
             continue                                     # one unreadable order must not stop the rest
         sender = A._system_sender_id() if A is not None else None
-        if sender:
+        if sender and freed:
             hours = DISPOSE_AFTER_S // 3600
             db.create_message(order["id"], sender, "internal",
                               f"Draft audio removed {hours} hours after delivery ({freed // 1024} KB freed).")

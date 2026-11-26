@@ -50,11 +50,18 @@ export function createTimeline(core, canvas, hooks) {
 
   // A waveform across [from, to]: a bar every 2 pixels, each as tall as the loudest moment it covers (so it looks the same
   // zoomed in or out). With `stretch`, the block's own loudest moment reaches the top of the lane, so quiet blocks fill it too.
+  const gains = new WeakMap();                           // waveform -> block window -> its stretch (kept until the waveform is replaced)
+  function stretchGain(data, from, to, peakIn) {
+    const key = `${from}:${to}`, perBlock = gains.get(data) || gains.set(data, new Map()).get(data);
+    if (!perBlock.has(key)) perBlock.set(key, 1 / Math.max(peakIn(Math.floor(from / 1000 * data.bps), Math.ceil(to / 1000 * data.bps)), 0.05));
+    return perBlock.get(key);
+  }
+
   function drawWave(data, y, h, from, to, color, stretch = false) {
     if (!data || !data.peaks.length) return;
     const bars = data.peaks, bps = data.bps, mid = y + h / 2;
     const peakIn = (a, b) => { let v = 0; for (let i = a; i < b; i++) v = Math.max(v, bars[i] || 0); return v; };
-    const gain = stretch ? 1 / Math.max(peakIn(Math.floor(from / 1000 * bps), Math.ceil(to / 1000 * bps)), 0.05) : 1;
+    const gain = stretch ? stretchGain(data, from, to, peakIn) : 1;
     ctx.fillStyle = color;
     const step = stretch ? 3 : 2;                          // thin bars with a small, even gap, as in a transcription tool
     const x0 = Math.max(0, Math.floor(msToX(from))), x1 = Math.min(width, Math.ceil(msToX(to)));

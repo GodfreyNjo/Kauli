@@ -108,8 +108,9 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
 def state(request: Request, order_id: str):
     """Everything the editor needs. A job still being checked gets its mixed dub and stems made on first open."""
     _user, order = open_job(request, order_id)
-    kedapp_copy.ensure(order)                       # a YouTube video is copied onto our storage in the background
-    kedapp_separate.ensure(order)                   # and the original's voices and background are told apart
+    if order["status"] in WAITING:                  # only while the job is being worked on, not once it is finished
+        kedapp_copy.ensure(order)                   # a YouTube video is copied onto our storage in the background
+        kedapp_separate.ensure(order)               # and the original's voices and background are told apart
     with history.lock_for(order_id):
         job = _load(order)
         missing = not kedapp_render.stem_paths(order)["voices"].exists()

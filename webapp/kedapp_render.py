@@ -151,10 +151,12 @@ def rebuild_mix(order, job) -> None:
     write_wav_mono(str(paths["bed"]), bed, rate)
 
 
-def resynthesize_stale(order, job, level: str, only_speaker: str | None = None) -> list[str]:
-    """Speak every line whose audio is out of date (optionally one speaker's). Returns the ids that were remade."""
+def resynthesize_stale(order, job, level: str, only_speaker: str | None = None, limit: int | None = None) -> list[str]:
+    """Speak lines whose audio is out of date (optionally one speaker's, at most `limit`). Returns the ids remade."""
     done = []
     for seg in job.segments:
+        if limit is not None and len(done) >= limit:
+            break
         if seg.segment_type == "gap" or seg.retain_original or not seg.audio_stale:
             continue
         if only_speaker and (seg.speaker_id or "") != only_speaker:

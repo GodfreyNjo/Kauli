@@ -14,6 +14,7 @@ from kauli import dub_ops, provider_audio
 from . import db, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices, provider_health
 
 A = None
+BATCH = 8                       # lines spoken per hold of the order's lock, so the editor stays usable meanwhile
 _LOCK = threading.Lock()
 _RUNNING: dict[str, threading.Thread] = {}
 
@@ -41,15 +42,19 @@ def clone_status(order_id: str) -> dict:
 def _voices_for_elevenlabs(order, job, clone: bool) -> list[str]:
     """Each speaker's voice before the lines are spoken: a clone of their own where asked for and possible, otherwise
     the ready-made voice that fits them best. Returns what was done, for the order's notes."""
-    notes = kedapp_voices.clone_all(order, job, kedapp_jobs.level_for(order)) if clone else []
-    if clone:
-        notes.insert(0, "Cloned each speaker's voice where there was enough clear speech.")
-    return notes + kedapp_voices.assign_best_voices(order, job)
+    failed = kedapp_voices.clone_all(order, job, kedapp_jobs.level_for(order)) if clone else []
+    cloned = sorted(job.speaker_clones) if clone else []
+    notes = [f"Cloned the voice of {', '.join(cloned)}."] if cloned else []
+    return notes + failed + kedapp_voices.assign_best_voices(order, job)
 
 
-def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False, previous: str = "") -> list[str]:
-    """A dub checked in KeDApp. The audio of the provider the order is leaving is kept; the new provider's earlier
-    audio is taken back for every line that has not changed; every other line is spoken again, and the mix is remade."""
+def _manifest(order) -> str:
+    return str(A.Path(order["outdir"]) / "manifest.json")
+
+
+def _prepare(order, job, provider: str, clone: bool, previous: str) -> list[str]:
+    """The quick part, under the order's lock and saved at once: the audio of the provider being left is kept, the new
+    provider's earlier audio is taken back for every line that has not changed, and the rest are marked to be spoken."""
     with kedapp_history.lock_for(order["id"]):
         if previous and previous != provider:
             provider_audio.keep(job, previous, kedapp_render.audio_fingerprint)
@@ -61,10 +66,29 @@ def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False, previ
         reused = provider_audio.restore_lines(job, provider, kedapp_render.audio_fingerprint)
         if reused:
             notes.insert(0, f"Reused {reused} of {len(speech)} lines from the earlier audio; made the rest again.")
-        kedapp_render.resynthesize_stale(order, job, kedapp_jobs.level_for(order))
         kedapp_history.checkpoint(order["outdir"], "Voices remade with another provider")
-        job.save(str(A.Path(order["outdir"]) / "manifest.json"))
-        kedapp_render.rebuild_mix(order, job)
+        job.save(_manifest(order))
+    return notes
+
+
+def _speak_in_batches(order) -> None:
+    """The slow part: the lines still to be spoken, a few at a time. The lock is let go between batches and the job is
+    read again each time, so the editor keeps working (and nothing it saves is overwritten); a failure part-way leaves
+    everything done so far saved, and the lines still to do are marked, ready to be spoken from the editor."""
+    level = kedapp_jobs.level_for(order)
+    while True:
+        with kedapp_history.lock_for(order["id"]):
+            job = A._load_job(order)
+            if not kedapp_render.resynthesize_stale(order, job, level, limit=BATCH):
+                kedapp_render.rebuild_mix(order, job)
+                return
+            job.save(_manifest(order))
+
+
+def _remake_in_kedapp(order, job, provider: str = "", clone: bool = False, previous: str = "") -> list[str]:
+    """A dub checked in KeDApp: keep the audio being left, take back what can be reused, speak the rest, remix."""
+    notes = _prepare(order, job, provider, clone, previous)
+    _speak_in_batches(order)
     return notes
 
 

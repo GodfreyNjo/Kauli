@@ -7,7 +7,7 @@ file from one recording, using the open Demucs model that runs on the server its
 It is off until switched on, and it can never lose an order:
   KAULI_SEPARATE=on                  turn it on (also needs the `demucs` package installed)
   KAULI_SEPARATE_MODEL=<name>        which Demucs model (default htdemucs)
-  KAULI_SEPARATE_MAX_MINUTES=<n>     do not separate a recording longer than this (default 20: it runs on the CPU)
+  KAULI_SEPARATE_MAX_MINUTES=<n>     do not separate a recording longer than this (default 12: memory and CPU)
   KAULI_SEPARATE_THREADS=<n>         processor threads it may use (default 2, so the site stays quick)
 When it is off, not installed, too long or fails, the editor works exactly as before, from the original sound, and
 says so.
@@ -41,9 +41,9 @@ def enabled() -> bool:
 
 def limit_seconds() -> float:
     try:
-        return float(os.environ.get("KAULI_SEPARATE_MAX_MINUTES", "20")) * 60
+        return float(os.environ.get("KAULI_SEPARATE_MAX_MINUTES", "12")) * 60
     except ValueError:
-        return 1200.0
+        return 720.0
 
 
 def _length(path: str) -> float:
@@ -81,18 +81,28 @@ def _run_model(stereo: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """(vocals, background), each (2, samples). The model hears the recording at a standard loudness."""
     import torch
     from demucs.apply import apply_model
+    threads = torch.get_num_threads()                    # the setting is for the whole process: put it back afterwards
     torch.set_num_threads(int(os.environ.get("KAULI_SEPARATE_THREADS", "2") or 2))
-    model = _model()
-    wav = torch.from_numpy(stereo)
-    ref = wav.mean(0)
-    mean, std = ref.mean(), ref.std().clamp_min(1e-8)
-    with torch.no_grad():
-        parts = apply_model(model, ((wav - mean) / std)[None], device="cpu", split=True, overlap=0.1, progress=False)[0]
-    parts = parts * std + mean
-    names = list(model.sources)
-    vocals = parts[names.index("vocals")]
-    background = sum(parts[i] for i, n in enumerate(names) if n != "vocals")
-    return vocals.numpy(), np.asarray(background)
+    try:
+        model = _model()
+        wav = torch.from_numpy(stereo)
+        ref = wav.mean(0)
+        mean, std = ref.mean(), ref.std().clamp_min(1e-8)
+        wav.sub_(mean).div_(std)                         # in place: a long recording is large, so no spare copies
+        with torch.no_grad():
+            parts = apply_model(model, wav[None], device="cpu", split=True, overlap=0.1, progress=False)[0]
+        del wav
+        parts.mul_(std).add_(mean)
+        names = list(model.sources)
+        vocals = parts[names.index("vocals")].clone()
+        background = torch.zeros_like(vocals)
+        for i, name in enumerate(names):
+            if name != "vocals":
+                background += parts[i]
+        del parts
+    finally:
+        torch.set_num_threads(threads)
+    return vocals.numpy(), background.numpy()
 
 
 def _mono_small(stereo: np.ndarray) -> np.ndarray:

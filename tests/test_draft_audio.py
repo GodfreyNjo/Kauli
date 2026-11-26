@@ -68,3 +68,25 @@ def test_an_order_that_was_reopened_for_a_revision_is_left_alone(env, dub):
     conn.commit()
     conn.close()
     assert draft_audio.sweep_once() == 0 and old.exists()
+
+
+def test_an_order_with_no_manifest_is_marked_done_once_and_not_announced_again(env, dub):
+    out = Path(dub["outdir"])
+    (out / "manifest.json").unlink()
+    (out / "kedapp_voices.wav").write_bytes(b"x" * 10)
+    _deliver(env, dub, hours_ago=60)
+    assert draft_audio.sweep_once() == 1 and not (out / "kedapp_voices.wav").exists()
+    assert (out / draft_audio.MARKER).exists() and draft_audio.sweep_once() == 0     # not listed again every hour
+
+
+def test_an_order_delivered_again_after_a_revision_is_cleaned_again(env, dub):
+    import os
+    out, kept, old = _drafts(dub)
+    _deliver(env, dub, hours_ago=60)
+    assert draft_audio.sweep_once() == 1
+    marker = out / draft_audio.MARKER
+    long_ago = time.time() - 200 * 3600                                                  # the first clean-up
+    os.utime(marker, (long_ago, long_ago))
+    old.write_bytes(b"a later take")
+    _deliver(env, dub, hours_ago=50)                                                   # delivered again since then
+    assert draft_audio.sweep_once() == 1 and not old.exists()
