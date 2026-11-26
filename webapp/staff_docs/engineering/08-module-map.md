@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12262 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12263 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -165,6 +165,7 @@ docstring instead, then run the script.
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
+| `providers/asr_kikuyu_draft.py` | 118 | A machine draft of Kikuyu speech, for a person to correct |
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
 | `providers/mt.py` | 633 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
@@ -184,6 +185,7 @@ docstring instead, then run the script.
 | `eval_languages.py` | 203 | Measure our own models, language by language, against real recordings and human translations (Google's FLEURS: the same sentences read aloud and translated by people in about 100 languages) |
 | `export_model_quality.py` | 35 | Turn the language evaluation (scripts/eval_languages.py -> results.jsonl) into kauli/providers/own_model_quality.json, the file that decides where our own models go first |
 | `generate_module_map.py` | 73 | Writes the module map page of the engineering guide from the modules' own docstrings |
+| `kikuyu_draft_eval.py` | 39 | Measure the Kikuyu draft model on a real recording: how many characters and words does a person have to fix? |
 | `make_demo_audio.py` | 119 | Render the audio for the /try demo with ElevenLabs and save it under webapp/static/demo/ |
 | `make_demo_music.py` | 95 | Background music for the demo videos, composed by ElevenLabs Music (instrumental, no vocals), so it sounds like a real track rather than a synthesizer loop |
 | `make_demo_videos.py` | 440 | Render the demo videos shown on /try: people on screen who speak with the pre-rendered ElevenLabs voices, with the captions burned into the picture |

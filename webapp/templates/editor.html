@@ -3,6 +3,7 @@
 {% block title %}Ereri - {{ order['id'] }}{% endblock %}
 {% block content %}
 {% if notice %}<p class="ok" style="margin:0 0 8px;">{{ notice }}</p>{% endif %}
+{% if order['asr'] == 'kikuyu-draft' %}<p class="modal-warning" style="margin:0 0 8px;"><strong>Machine draft.</strong> A model that is not reliable in Kikuyu wrote this text. Listen to every line and correct it; every line is flagged.</p>{% endif %}
 <h1 class="sr-only">Ereri editor - {{ order['original_filename'] }}</h1>
 <div class="editor-shell">
   <div class="editor-topbar" id="editor-topbar">
