@@ -28,7 +28,7 @@ from kauli.models import Job  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from kauli.subtitles import to_vtt  # noqa: E402
 from . import account_hub, db, lifecycle, logging_setup, mailer, notifications, provider_health  # noqa: E402
-from . import transcript_alerts, transcript_reuse  # noqa: E402
+from . import dub_flow, transcript_alerts, transcript_reuse  # noqa: E402
 from . import order_emails  # noqa: E402
 
 log = logging_setup.get_logger("worker")
@@ -64,6 +64,7 @@ def notify_client_order_ready(order, base_url: str | None = None) -> None:
     staff_approve (a human cleared it out of review). base_url lets a
     caller with a real request build a working link; falls back to
     PUBLIC_BASE_URL, then to no link at all."""
+    dub_flow.release_clones(order)           # a voice cloned for this dub is deleted once it is delivered
     if not mailer.email_configured():
         return
     client = db.get_user(order["client_id"])
@@ -82,9 +83,10 @@ def notify_client_order_ready(order, base_url: str | None = None) -> None:
 
 
 def notify_staff_needs_review(order) -> None:
+    what = dub_flow.review_note(order)
     notifications.notify_staff(
-        "Kauli: an order needs review",
-        f"Order {order['id']} ({order['original_filename']}) finished processing and is waiting "
+        f"Kauli: {what} is waiting",
+        f"Order {order['id']} ({order['original_filename']}) finished processing: {what}. It is waiting "
         f"in the review queue before it can go to the client.\n\nReview on /staff/jobs.",
     )
     db.notify_all_staff("needs_review", f"{order['original_filename']} is ready for review",
@@ -199,7 +201,7 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
         except Exception:  # noqa: BLE001 - if the earlier transcript cannot be used, the order simply runs in full
             log.warning("transcript reuse failed, running in full", extra={"job_id": order_id}, exc_info=True)
     try:
-        kauli_run(
+        dub_flow.staged(order, kauli_run)(
             audio_path=order["audio_path"],
             outdir=order["outdir"],
             asr=order["asr"],

@@ -1,0 +1,149 @@
+"""Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub.
+
+Every file is written under a new name (`<line>_v<n>.wav`), never over an old one, so undo can bring back a manifest
+whose audio files are all still there. The line's voice comes from the same place the rest of Kauli gets it (the
+order's dub voice and the speaker voices), so a line made here sounds like the lines made by the pipeline.
+"""
+from __future__ import annotations
+
+import re
+import uuid
+from pathlib import Path
+
+import numpy as np
+
+from kauli import dub_levels, dub_markup, dub_mix, dub_ops
+from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
+from kauli.models import split_off_speaker_tag
+from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
+from kauli.providers import get_tts
+
+from . import kedapp_voices
+
+A = None
+
+
+
+def register(app_module) -> None:
+    global A
+    A = app_module
+    kedapp_voices.register(app_module)
+
+
+def _segments_dir(order) -> Path:
+    path = Path(order["outdir"]) / "segments"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _new_name(seg, suffix: str = "") -> str:
+    return f"{seg.segment_id}_v{uuid.uuid4().hex[:6]}{suffix}.wav"
+
+
+def _speakable(seg) -> str:
+    """The text a voice reads for this line, still carrying the dubbing tags."""
+    _tag, text = split_off_speaker_tag(seg.final_text.strip())
+    text = strip_bracket_tags_for_tts(text.strip()).strip()
+    return spell_out_text(text) if seg.spell_out else text
+
+
+def _speak_chunks(plan: dub_markup.Plan, provider, voice_id, directory: Path, stem: str) -> tuple[Path, int]:
+    """Read each chunk, put the planned pauses between them, and write one wav. Returns (path, duration in ms)."""
+    rate = provider.sample_rate
+    pieces = []
+    for n, (text, pause_ms) in enumerate(plan.chunks):
+        part = directory / f"{stem}_c{n}.wav"
+        provider.synthesize(text, str(part), voice_id=voice_id)
+        data, sr = read_wav_mono(str(part))
+        pieces.append(data)
+        pieces.append(np.zeros(int(sr * pause_ms / 1000), dtype=np.float32))
+        part.unlink(missing_ok=True)
+    joined = np.concatenate(pieces) if pieces else np.zeros(0, dtype=np.float32)
+    out = directory / f"{stem}.wav"
+    write_wav_mono(str(out), joined, rate)
+    return out, int(len(joined) / rate * 1000)
+
+
+def resynthesize(order, job, seg, level: str) -> list[str]:
+    """Speak one line again from its current text and window. Returns any markup problems to show the editor."""
+    seg.review_reasons = [r for r in seg.review_reasons if r not in dub_ops.FIT_REASONS]
+    seg.time_stretch_pct = 0.0
+    text = _speakable(seg)
+    speaker = kedapp_voices.route(order, job, seg, level, text)
+    provider, voice = speaker.provider, speaker.voice
+    plan = dub_markup.plan(text, provider.name, dub_levels.allows(level, "emotion"))
+    if not plan.chunks:
+        seg.audio_path, seg.natural_ms, seg.rendered_duration_ms, seg.audio_stale = None, None, None, False
+        return speaker.notices + plan.problems
+    directory = _segments_dir(order)
+    raw, natural = _speak_chunks(plan, provider, voice, directory, _new_name(seg, "_raw")[:-4])
+    seg.natural_ms = natural
+    fitted, rendered = apply_stretch_fit(seg, raw, natural, directory)
+    if fitted != raw:                                   # the fit step reuses one file name per line: keep every version
+        versioned = directory / _new_name(seg, "_fit")
+        Path(fitted).replace(versioned)
+        fitted = versioned
+    seg.audio_path, seg.rendered_duration_ms, seg.voice_id = str(fitted), rendered, voice or provider.name
+    seg.audio_stale = False
+    return speaker.notices + plan.problems
+
+
+def _original_clip(order, seg, sample_rate: int) -> str | None:
+    """The original sound for a retained line, cut from the uploaded file (cached by window)."""
+    start, end = seg.slot_start_ms, seg.slot_end_ms
+    path = _segments_dir(order) / f"{seg.segment_id}_orig_{start}_{end}.wav"
+    if not path.exists() and not extract_audio_window(order["audio_path"], start, end, str(path), sample_rate):
+        return None
+    return str(path)
+
+
+def placements(order, job, sample_rate: int) -> list[dub_mix.Placement]:
+    """Where every sound in the dub goes: voices at their windows, the original sound for retained lines and gaps."""
+    out = []
+    for seg in job.segments:
+        if seg.segment_type == "gap":
+            if seg.audio_path:
+                out.append(dub_mix.Placement(seg.start_ms, seg.audio_path, None, seg.volume_db, bed=True))
+        elif seg.retain_original:
+            clip = _original_clip(order, seg, sample_rate)
+            if clip:
+                out.append(dub_mix.Placement(seg.slot_start_ms, clip, None, seg.volume_db, bed=True))
+        elif seg.audio_path and Path(seg.audio_path).exists():
+            out.append(dub_mix.Placement(seg.slot_start_ms, seg.audio_path, seg.speaker_id or "?", seg.volume_db))
+    return out
+
+
+def stem_paths(order) -> dict[str, Path]:
+    base = Path(order["outdir"])
+    return {"mix": base / f"dub_{order['target_lang']}.wav", "voices": base / "kedapp_voices.wav",
+            "bed": base / "kedapp_bed.wav"}
+
+
+def rebuild_mix(order, job) -> None:
+    """Write the mixed dub (the file the customer receives) and the two stems the editor plays and can mute."""
+    provider = get_tts(A._current_tts_route(order)[0])
+    rate = provider.sample_rate
+    total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
+    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions)
+    paths = stem_paths(order)
+    write_wav_mono(str(paths["mix"]), voices + bed, rate)
+    write_wav_mono(str(paths["voices"]), voices, rate)
+    write_wav_mono(str(paths["bed"]), bed, rate)
+
+
+def resynthesize_stale(order, job, level: str, only_speaker: str | None = None) -> list[str]:
+    """Speak every line whose audio is out of date (optionally one speaker's). Returns the ids that were remade."""
+    done = []
+    for seg in job.segments:
+        if seg.segment_type == "gap" or seg.retain_original or not seg.audio_stale:
+            continue
+        if only_speaker and (seg.speaker_id or "") != only_speaker:
+            continue
+        resynthesize(order, job, seg, level)
+        done.append(seg.segment_id)
+    return done
+
+
+def markup_problems(seg) -> list[str]:
+    """Mistakes in the tags typed into a line, for the editor to see before they resynthesize."""
+    return dub_markup.validate(seg.final_text) if re.search(r"[{<]", seg.final_text or "") else []

@@ -56,7 +56,7 @@ from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, dub_flow  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -11083,17 +11083,10 @@ def staff_approve(request: Request, order_id: str, next: str = Form("")):
     order = db.get_order(order_id)
     if not order:
         return HTMLResponse("Order not found.", status_code=404)
-    # Staff clicking "Approve" is the real, final sign-off - not the %
-    # edited figure. This used to hard-block approval below 100% edited;
-    # a real complaint changed that: an editor/QA who's actually reviewed
-    # the whole order and is confident in it gets to make that call
-    # themselves, full stop, rather than the system second-guessing a
-    # human's own explicit "I'm done" with an error page. %edited is still
-    # real, still shown everywhere it always was (the queue, this page) -
-    # just informational from here on, not a blocker. The button's own
-    # confirm() (staff_review.html/editor.html) still surfaces the real
-    # number before a genuinely low-%-edited approval goes through, so
-    # it's a deliberate choice, not an accidental click.
+    if dub_flow.approve_transcript(order, user, worker.submit_job):     # a clean transcript starts translation and the voices
+        return RedirectResponse(f"/staff/orders/{order_id}?notice=Transcript+approved.+Translating+and+voicing+it+now.", status_code=303)
+    # Approve is the editor's own final sign-off, not the % edited figure: someone who has reviewed the whole order makes
+    # that call themselves. The % is still shown, and the button's confirm() still surfaces it before a low-% approval.
     db.update_order_status(order_id, "ready_for_delivery")
     order = db.get_order(order_id)
     if order:
@@ -11137,13 +11130,15 @@ worker.ai_order_ready_hook = _on_instant_ai_order_ready
 # built fresh around kauli's own Segment/Word data model, not a copy of
 # any specific vendor's tool.
 @app.get("/staff/orders/{order_id}/editor", response_class=HTMLResponse)
-def staff_editor(request: Request, order_id: str, notice: str | None = None):
+def staff_editor(request: Request, order_id: str, notice: str | None = None, app: str = ""):
     user = current_user(request)
     if not user or user["role"] != "staff":
         return RedirectResponse("/login")
     order = db.get_order(order_id)
     if not order:
         return HTMLResponse("Order not found.", status_code=404)
+    if kedapp.opens_here(order, app):                       # a dub opens in KeDApp, a transcript in Ereri
+        return RedirectResponse(f"/staff/kedapp/{order_id}/editor", status_code=303)
 
     job = _load_job(order)
     if job is None:
@@ -11180,12 +11175,9 @@ def staff_editor(request: Request, order_id: str, notice: str | None = None):
             "spell_out": s.spell_out,
             "source_cells": _build_source_cells(s),
             "target_cells": _build_target_cells(s),
-            # Real delivered-caption formatting - the SAME wrap/display-cap
-            # logic kauli.subtitles.to_srt/to_vtt uses to build the actual
-            # file a client downloads, not a second, JS-side approximation
-            # of it. Powers the Preview tab's caption bar (editor.js's
-            # bindPreviewCaptions) so what an editor sees there is what
-            # actually ships, not just the raw un-wrapped text.
+            # The delivered-caption formatting: the SAME wrap/display-cap logic kauli.subtitles.to_srt/to_vtt uses to
+            # build the file a client downloads. It powers the Preview tab's caption bar (editor.js), so what an
+            # editor sees there is what ships.
             "wrapped_caption": _wrap_caption_text(s.final_text.strip()) if s.final_text.strip() else "",
             "display_end_ms": _display_end_ms(s),
         }
@@ -12252,6 +12244,8 @@ content_reports.register(sys.modules[__name__])       # /report and Staff > Repo
 access_audit.register(sys.modules[__name__])          # staff views of customer files and voice consent, logged
 staff_decks.register(sys.modules[__name__])           # Staff > Resources: the slide decks to download
 language_hubs.register(sys.modules[__name__])         # /swahili, /kikuyu: hubs, service pages, blogs
+kedapp.register(sys.modules[__name__])                # KeDApp: the dubbing workstation for staff
+dub_flow.register(sys.modules[__name__])              # a dub's route: transcript check, automatic translation and voices, dub check
 podcast.register(sys.modules[__name__])               # the Podcast page, its staff tools and the transcript webhook
 calendar_auto.register(sys.modules[__name__])      # Kauli joins the meetings on a connected calendar by itself
 staff_integrations.register(sys.modules[__name__])

@@ -191,15 +191,48 @@ class Segment:
 
     notes: str | None = None
 
+    # --- the dubbing workstation (KeDApp, webapp/kedapp.py) ---
+    # Where the dubbed voice may start and end. None means "the same as the source line", so every older order is
+    # unchanged. A voice is fitted to this window, so lengthening it is how an editor slows a line down.
+    dub_start_ms: int | None = None
+    dub_end_ms: int | None = None
+    # How long the voice took before it was stretched to fit; natural / window is the speech rate the editor sees.
+    natural_ms: int | None = None
+    # Keep the original sound here (a song, a foreign word taught on purpose) instead of a dubbed voice.
+    retain_original: bool = False
+    volume_db: float = 0.0
+    # The text, the window or the voice changed since the audio was made: the audio must be resynthesized.
+    audio_stale: bool = False
+
     @property
     def duration_ms(self) -> int:
         return self.end_ms - self.start_ms
+
+    @property
+    def slot_start_ms(self) -> int:
+        return self.start_ms if self.dub_start_ms is None else self.dub_start_ms
+
+    @property
+    def slot_end_ms(self) -> int:
+        if self.dub_end_ms is not None:
+            return self.dub_end_ms
+        return self.start_ms + (self.budget_ms or self.duration_ms)
+
+    @property
+    def slot_ms(self) -> int:
+        return max(self.slot_end_ms - self.slot_start_ms, 0)
 
     @property
     def source_final_text(self) -> str:
         """The ASR transcript actually used going forward - a human's
         correction to it always wins, same pattern as final_text below."""
         return self.source_edited_transcript or self.source_transcript
+
+    @property
+    def written_text(self) -> str:
+        """The translated line as a viewer reads it: the dubbing tags (pauses, pronunciations) taken out."""
+        from .dub_markup import written_text
+        return written_text(self.final_text)
 
     @property
     def final_text(self) -> str:
@@ -265,6 +298,13 @@ class Job:
     # Whether "every new speaker starts a new paragraph" has been applied to this job (see apply_speaker_paragraphs). It runs once, when the job
     # is made or first opened, so a paragraph break an editor later takes away stays away.
     speaker_paragraphs_applied: bool = False
+
+    # The dubbing workstation: how the original sound under the dub is levelled (regions of {start_ms, end_ms, db}) and
+    # how much care the customer asked for (light, standard or premium).
+    bg_regions: list[dict[str, Any]] = field(default_factory=list)
+    dub_review_level: str = "standard"
+    # speaker -> the ElevenLabs voice cloned for them with the customer's consent; deleted when the dub is delivered
+    speaker_clones: dict[str, str] = field(default_factory=dict)
 
     # ---- quality rollups ----
     @property

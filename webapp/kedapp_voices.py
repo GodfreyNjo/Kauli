@@ -1,0 +1,171 @@
+"""Which voice speaks a line in KeDApp, and when ElevenLabs is used.
+
+Most dubs are spoken by the order's own voice (Piper, Azure or whatever the order was made with). ElevenLabs is used
+where it is needed: for a speaker an editor has given an ElevenLabs voice, for a line with an emotion tag (only
+ElevenLabs can act one), and for orders that were bought with the premium voice. It is limited to Premium jobs and
+premium-voice orders because every line costs ElevenLabs characters, and each line is checked against the credits left
+before it is spoken. When ElevenLabs cannot be used, a line on a standard order is spoken by the standard voice and
+the editor is told; a line on a premium-voice order is refused, so a customer who paid for a premium voice never
+silently gets another one.
+
+Only ElevenLabs' premade voices are offered here. Cloning someone's voice has its own consent path and is not done in
+KeDApp.
+"""
+from __future__ import annotations
+
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from kauli import dub_levels, dub_ops
+from kauli.pipeline import resolve_voice_for_segment
+from kauli.providers import get_tts
+from kauli.providers.tts import ElevenLabsTTS
+
+from . import db, eleven_clones
+
+A = None
+PREFIX = "elevenlabs:"
+EMOTION_MODEL = "eleven_v3"          # the ElevenLabs model that understands audio tags such as [softly]
+_VOICE_ID = re.compile(r"[A-Za-z0-9]{10,40}")
+
+
+def register(app_module) -> None:
+    global A
+    A = app_module
+
+
+@dataclass
+class Route:
+    """The provider and voice that will speak one line, and anything the editor should be told."""
+    provider: object
+    voice: str | None
+    notices: list[str] = field(default_factory=list)
+
+
+def allowed(order, level: str) -> bool:
+    """ElevenLabs is for Premium jobs and for orders bought with the premium voice."""
+    return level == "premium" or order["tts"] == "elevenlabs" or db.order_has_addon(order, "premium_voice")
+
+
+def voice_of(job, speaker_id: str | None) -> str | None:
+    """The ElevenLabs voice id an editor gave this speaker, if any."""
+    name = job.speaker_voice_names.get(speaker_id or "", "")
+    return name[len(PREFIX):] if name.startswith(PREFIX) else None
+
+
+def default_voice(order) -> str | None:
+    """The voice a premium-voice order was bought with, else the server's default."""
+    chosen = order["dub_voice"] or ""
+    return chosen[len(PREFIX):] if chosen.startswith(PREFIX) else os.environ.get("ELEVENLABS_DEFAULT_VOICE")
+
+
+def problem(order, level: str, chars: int) -> str | None:
+    """Why ElevenLabs cannot speak this line now, or None when it can."""
+    if not allowed(order, level):
+        return "ElevenLabs voices are for Premium jobs."
+    if not A._elevenlabs_configured():
+        return "ElevenLabs is not switched on for this server."
+    if order["target_lang"] not in A._studio_languages():
+        return "ElevenLabs does not speak this language."
+    if os.environ.get("ELEVENLABS_ALLOW_OVERAGE") == "1":
+        return None
+    remaining = A._elevenlabs_remaining_chars()
+    if remaining is None or remaining < chars:
+        return "ElevenLabs has no credits left for this line."
+    return None
+
+
+def route(order, job, seg, level: str, text: str) -> Route:
+    """Choose who speaks this line: ElevenLabs where it is needed and possible, otherwise the order's own voice."""
+    base_name, base_voice = A._current_tts_route(order)
+    picked = voice_of(job, seg.speaker_id) if allowed(order, level) else None
+    acts = dub_levels.allows(level, "emotion") and "{e:" in text
+    if base_name == "elevenlabs" or picked or acts:
+        why = problem(order, level, len(text))
+        if why is None:
+            voice = picked or default_voice(order)
+            provider = ElevenLabsTTS(default_voice=voice, language=order["target_lang"])
+            if acts:
+                provider.model = os.environ.get("ELEVENLABS_MODEL_EMOTION", EMOTION_MODEL)
+            return Route(provider, voice)
+        if base_name == "elevenlabs":
+            raise dub_ops.OpError(f"{why} It was bought with a premium voice, so no other voice speaks it.")
+    provider = get_tts(base_name, order["target_lang"])
+    notes = [f"{why} This line used the standard voice."] if (picked or acts) and why else []
+    return Route(provider, resolve_voice_for_segment(job, seg, base_voice, provider.name), notes)
+
+
+def options(order, level: str) -> list[dict]:
+    """The ElevenLabs voices the speakers manager can offer for this job (premade voices only)."""
+    if not allowed(order, level) or not A._elevenlabs_configured() or order["target_lang"] not in A._studio_languages():
+        return []
+    return [{"kind": "elevenlabs", "key": v["id"], "label": _name(v)} for v in A._premium_voices()]
+
+
+def _name(voice: dict) -> str:
+    detail = f", {voice['description']}" if voice["description"] else ""
+    return f"{voice['name']} (ElevenLabs{detail})"
+
+
+def label(voice_name: str) -> str:
+    """A speaker's ElevenLabs voice as a person-readable name."""
+    vid = voice_name[len(PREFIX):]
+    found = next((v for v in A._premium_voices() if v["id"] == vid), None)
+    return f"{found['name']} (ElevenLabs)" if found else "ElevenLabs voice"
+
+
+MIN_SAMPLE_MS, MAX_SAMPLE_MS = 10_000, 60_000
+
+
+def can_clone(order, level: str) -> bool:
+    """A clone of a speaker's voice needs the customer's own consent for voice cloning, given when they ordered."""
+    return bool(order["voice_clone_consent_given_at"]) and allowed(order, level) and A._elevenlabs_configured()
+
+
+def _sample(order, job, speaker_id: str):
+    """A clean stretch of this speaker's own voice, cut from the customer's recording (their longest lines first)."""
+    import numpy as np
+
+    from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
+    own = sorted((s for s in job.segments if s.segment_type != "gap" and (s.speaker_id or "SPEAKER") == speaker_id),
+                 key=lambda s: s.duration_ms, reverse=True)
+    pieces, total = [], 0
+    for seg in own:
+        if total >= MAX_SAMPLE_MS:
+            break
+        clip = Path(order["outdir"]) / f"clone_{seg.segment_id}.wav"
+        if extract_audio_window(order["audio_path"], seg.start_ms, seg.end_ms, str(clip), 24000):
+            pieces.append(read_wav_mono(str(clip))[0])
+            total += seg.duration_ms
+        clip.unlink(missing_ok=True)
+    if total < MIN_SAMPLE_MS:
+        raise dub_ops.OpError("There is not enough clear speech from this speaker to clone the voice (10 seconds).")
+    path = Path(order["outdir"]) / f"clone_sample_{speaker_id}.wav"
+    write_wav_mono(str(path), np.concatenate(pieces), 24000)
+    return path
+
+
+def clone_speaker(order, job, speaker_id: str, level: str) -> str:
+    """Make (or remake) this speaker's cloned voice and give it to them. The old clone, if any, is deleted at once."""
+    if not can_clone(order, level):
+        raise dub_ops.OpError("Cloning needs the customer's consent for voice cloning, which this order does not have.")
+    sample = _sample(order, job, speaker_id)
+    try:
+        voice_id = eleven_clones.create(f"Kauli {order['id'][:8]} {speaker_id}", sample)
+    except eleven_clones.CloneError as exc:
+        raise dub_ops.OpError(str(exc)) from exc
+    finally:
+        sample.unlink(missing_ok=True)
+    previous = job.speaker_clones.get(speaker_id)
+    if previous:
+        eleven_clones.delete(previous)
+    job.speaker_clones[speaker_id] = voice_id
+    job.speaker_voice_names[speaker_id] = PREFIX + voice_id
+    return voice_id
+
+
+def valid_choice(key: str) -> bool:
+    """Whether a voice id is one of the premade voices on offer."""
+    return bool(_VOICE_ID.fullmatch(key or "")) and any(v["id"] == key for v in A._premium_voices())

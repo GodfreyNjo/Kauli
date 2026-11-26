@@ -1,0 +1,57 @@
+// Keyboard shortcuts: one table drives both the keys that work and the list shown in the shortcuts panel, so they cannot drift.
+// Keys are matched by their physical position (event.code), so they work the same on any keyboard layout, Swahili, French or
+// otherwise; the panel shows the label for the key as it appears on a US keyboard.
+
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
+const KEY_NAMES = { Equal: '=', Minus: '-', Comma: ',', Period: '.', BracketLeft: '[', BracketRight: ']', Slash: '/', Space: 'Space',
+  ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓' };
+
+export const SHORTCUTS = [
+  { scope: 'global', id: 'play', label: 'Play or pause', combo: { code: 'Space' } },
+  { scope: 'global', id: 'undo', label: 'Undo', combo: { code: 'KeyZ', mod: true } },
+  { scope: 'global', id: 'redo', label: 'Redo', combo: { code: 'KeyZ', mod: true, shift: true } },
+  { scope: 'global', id: 'find', label: 'Find and replace', combo: { code: 'KeyF', mod: true }, typing: true },
+  { scope: 'global', id: 'volume', label: 'Volume mode on or off', combo: { code: 'KeyV', alt: true }, typing: true },
+  { scope: 'global', id: 'splitBg', label: 'Mark a background stretch (press twice)', combo: { code: 'KeyT', alt: true }, typing: true },
+  { scope: 'global', id: 'zoomIn', label: 'Zoom the timeline in', combo: { code: 'Equal', alt: true }, typing: true },
+  { scope: 'global', id: 'zoomOut', label: 'Zoom the timeline out', combo: { code: 'Minus', alt: true }, typing: true },
+  { scope: 'global', id: 'keys', label: 'Show these shortcuts', combo: { code: 'Slash', mod: true }, typing: true },
+  { scope: 'segment', id: 'resynth', label: 'Resynthesize audio', combo: { code: 'KeyR', alt: true }, typing: true },
+  { scope: 'segment', id: 'playSegment', label: 'Play this line', combo: { code: 'KeyP', alt: true }, typing: true },
+  { scope: 'segment', id: 'split', label: 'Split segment at cursor', combo: { code: 'Enter', mod: true }, typing: true },
+  { scope: 'segment', id: 'mergeNext', label: 'Merge next segment', combo: { code: 'Equal', mod: true }, typing: true },
+  { scope: 'segment', id: 'mergePrev', label: 'Merge previous segment', combo: { code: 'Equal', mod: true, shift: true }, typing: true },
+  { scope: 'segment', id: 'retain', label: 'Delete the dub, keep the original sound', combo: { code: 'Backspace', mod: true }, typing: true },
+  { scope: 'segment', id: 'createBelow', label: 'Create segment below', combo: { code: 'KeyI', alt: true, mod: true }, typing: true },
+  { scope: 'segment', id: 'createAbove', label: 'Create segment above', combo: { code: 'KeyI', alt: true, shift: true }, typing: true },
+  { scope: 'segment', id: 'next', label: 'Select next segment', combo: { code: 'Tab' }, typing: true, inLine: true },
+  { scope: 'segment', id: 'prev', label: 'Select previous segment', combo: { code: 'Tab', shift: true }, typing: true, inLine: true },
+  { scope: 'segment', id: 'toStart', label: 'Move playhead to the start of the segment', combo: { code: 'Comma', alt: true }, typing: true },
+  { scope: 'segment', id: 'toEnd', label: 'Move playhead to the end of the segment', combo: { code: 'Period', alt: true }, typing: true },
+  { scope: 'segment', id: 'nudgeFwd', label: 'Nudge segment forwards', combo: { code: 'ArrowRight', alt: true, shift: true }, typing: true },
+  { scope: 'segment', id: 'nudgeBack', label: 'Nudge segment backwards', combo: { code: 'ArrowLeft', alt: true, shift: true }, typing: true },
+  { scope: 'segment', id: 'trimFwd', label: 'Trim segment end forwards', combo: { code: 'BracketRight', alt: true }, typing: true },
+  { scope: 'segment', id: 'trimBack', label: 'Trim segment end backwards', combo: { code: 'BracketLeft', alt: true }, typing: true },
+];
+
+export function display(combo) {
+  const keys = [];
+  if (combo.mod) keys.push(IS_MAC ? '⌘' : 'Ctrl');
+  if (combo.alt) keys.push(IS_MAC ? '⌥' : 'Alt');
+  if (combo.shift) keys.push(IS_MAC ? '⇧' : 'Shift');
+  keys.push(KEY_NAMES[combo.code] || combo.code.replace(/^Key/, ''));
+  return keys;
+}
+
+const matches = (e, c) => e.code === c.code && !!c.mod === (IS_MAC ? e.metaKey : e.ctrlKey) && !!c.alt === e.altKey && !!c.shift === e.shiftKey;
+
+export function installShortcuts(actions) {
+  document.addEventListener('keydown', (e) => {
+    const target = e.target, typing = /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable;
+    const inLine = !!target.closest && !!target.closest('.kd-card-tgt textarea, .kd-card-tgt');
+    const hit = SHORTCUTS.find((s) => matches(e, s.combo) && (!typing || s.typing) && (!s.inLine || inLine));
+    if (!hit || !actions[hit.id]) return;
+    e.preventDefault();
+    actions[hit.id](e);
+  });
+}

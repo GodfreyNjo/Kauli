@@ -1,0 +1,208 @@
+// KeDApp: boots the editor and wires its parts together. The parts never import each other; they only receive what they need here.
+
+const V = new URL(import.meta.url).search;
+const load = (name) => import(`./${name}.js${V}`);
+
+(async function boot() {
+  const root = document.getElementById('kd-app');
+  const [coreMod, iconsMod, timelineMod, playerMod, cardsMod, popMod, keysMod] =
+    await Promise.all(['core', 'icons', 'timeline', 'player', 'cards', 'popovers', 'shortcuts'].map(load));
+  const core = coreMod.createCore(root.dataset.order);
+  Object.assign(core, { fmtStamp: coreMod.fmtStamp, icons: iconsMod });
+  const { store } = core;
+  const $ = (id) => document.getElementById(id);
+  iconsMod.apply(root);
+
+  // lines the editor has listened to, remembered in this browser so a break does not lose the count
+  const heardKey = `kedapp-heard-${store.orderId}`;
+  try { core.heard = new Set(JSON.parse(localStorage.getItem(heardKey) || '[]')); } catch (e) { core.heard = new Set(); }
+  const saveHeard = () => { try { localStorage.setItem(heardKey, JSON.stringify([...core.heard])); } catch (e) { /* private mode: the ticks just reset */ } };
+
+  let toastTimer = 0;
+  const toast = (text) => { const t = $('kd-toast'); t.textContent = text; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 4200); };
+  core.on('toast', toast);
+  core.on('status', ({ text, kind }) => { const s = $('kd-save'); s.textContent = text; s.className = 'kd-save ' + (kind || ''); });
+
+  // ---- the job
+  let state;
+  try { state = await core.request('state', undefined, 'GET'); } catch (err) { toast(err.message); $('kd-save').textContent = 'Could not load'; return; }
+  core.load(state);
+  $('kd-src-label').textContent = state.order.source_lang.toUpperCase();
+  $('kd-tgt-label').textContent = state.order.target_lang.toUpperCase();
+  $('kd-time-total').textContent = coreMod.fmtClock(state.order.duration_ms);
+  core.emit('status', { text: 'Saved', kind: '' });
+  if (!store.media.has_video) $('kd-work').classList.add('novideo');
+
+  // ---- parts
+  const setPlayIcon = (playing) => { $('kd-play').innerHTML = iconsMod.svg(playing ? 'pause' : 'play', 20); };
+  const hearNow = (ms) => {
+    const seg = store.segments.find((s) => s.type !== 'gap' && ms >= s.start && ms <= s.end);
+    if (seg && !core.heard.has(seg.id)) { core.heard.add(seg.id); cards.markHeard(seg.id); saveHeard(); }
+  };
+  const player = playerMod.createPlayer(core, $('kd-video'), $('kd-voices'), $('kd-bed'), {
+    onTime: (ms) => {
+      $('kd-time-now').textContent = coreMod.fmtClock(ms);
+      $('kd-progress-bar').style.width = (ms / Math.max(1, store.order.duration_ms) * 100) + '%';
+      timeline.draw(); timeline.ensureVisible(ms, true);
+      if (player.isPlaying()) hearNow(ms);
+    },
+    onState: setPlayIcon,
+    onDuration: (ms) => { if (!store.order.duration_ms) store.order.duration_ms = ms; },
+  });
+  const act = (path, body, opts) => core.act(path, body, opts);
+  const sel = () => store.selected && core.byId(store.selected);
+  const withSel = (fn) => () => { const s = sel(); if (s) return fn(s); toast('Click a line first.'); };
+
+  const actions = {
+    select(id, scroll) { store.selected = id; cards.select(id, scroll); timeline.draw(); },
+    textarea: (id) => cards.textarea(id),
+    saveText: (id, text) => act(`segment/${id}/text`, { text }),
+    async resynth(id) { await cards.flush(id); return act(`segment/${id}/resynth`, undefined, { audio: true }); },
+    async merge(id, direction) { await cards.flushAll(); return act(`segment/${id}/merge`, { direction }); },
+    async split(id) {
+      const ta = cards.textarea(id); if (!ta) return toast('Put the cursor where the line should split.');
+      await cards.flushAll(); return act(`segment/${id}/split`, { position: ta.selectionStart });
+    },
+    retain: (id) => act(`segment/${id}/retain`),
+    restore: (id) => act(`segment/${id}/restore`),
+    remove: (id) => act(`segment/${id}/delete`),
+    speaker: (id, speaker_id) => act(`segment/${id}/speaker`, { speaker_id }),
+    insert(id, tag) {
+      const ta = cards.textarea(id); if (!ta) return;
+      const at = ta.selectionStart, text = ta.value;
+      ta.value = `${text.slice(0, at).trimEnd()} ${tag} ${text.slice(at).trimStart()}`.replace(/\s+/g, ' ').trim();
+      ta.dataset.dirty = '1'; ta.dispatchEvent(new Event('input')); ta.focus();
+    },
+    replace: (body) => act('replace', body),
+    voice: (speaker, kind, key) => act(`speaker/${speaker}/voice`, { kind, key }),
+    clone: (speaker) => act(`speaker/${speaker}/clone`, undefined, { audio: true }),
+    async resynthStale(speaker) {                       // a batch at a time, until none are left
+      let reply;
+      do { reply = await act('resynth-stale', { speaker_id: speaker }, { audio: true }); } while (reply && reply.remaining > 0);
+      return reply;
+    },
+    level: async (level) => { await core.request('level', { level }); state = await core.request('state', undefined, 'GET'); core.load(state); },
+  };
+  const cards = cardsMod.createCards(core, $('kd-lines'), actions);
+  const timeline = timelineMod.createTimeline(core, $('kd-canvas'), {
+    onSeek: (ms) => player.seek(ms),
+    onSelect: (id) => { actions.select(id, true); },
+    onWindow: (id, start, end) => act(`segment/${id}/window`, { start_ms: start, end_ms: end }),
+    onRetain: (start, end) => act('retained', { start_ms: start, end_ms: end }),
+    onVolume: (id, db) => act(`segment/${id}/volume`, { db }, { audio: true }),
+    onBackground: (start, end, db) => act('background', { start_ms: start, end_ms: end, db }, { audio: true }),
+    onZoom: (v) => { $('kd-zoom').value = v; },
+  });
+  const pop = popMod.createPopovers(core, $('kd-pop'), actions, keysMod);
+
+  // ---- history, playback, panels
+  const history = async (kind) => { await cards.flushAll(); const r = await act(kind, undefined, { audio: true }); if (r) toast(`${kind === 'undo' ? 'Undid' : 'Redid'}: ${r.label}`); };
+  const refreshHistory = () => {
+    $('kd-undo').disabled = !store.history.can_undo; $('kd-redo').disabled = !store.history.can_redo;
+    $('kd-undo').title = store.history.can_undo ? `Undo: ${store.history.undo_label} (Ctrl+Z)` : 'Nothing to undo';
+    $('kd-redo').title = store.history.can_redo ? `Redo: ${store.history.redo_label} (Ctrl+Shift+Z)` : 'Nothing to redo';
+  };
+  core.on('history', refreshHistory);
+  core.on('segments', () => timeline.draw());
+  core.on('audio-changed', async () => { store.media.has_stems = true; player.reload(); await loadPeaks(['voices', 'bed']); });
+
+  async function loadPeaks(tracks) {
+    await Promise.all(tracks.map(async (t) => { try { timeline.setPeaks(t, await core.request(`peaks?track=${t}&bps=20`, undefined, 'GET')); } catch (e) { /* no waveform just means a plain block */ } }));
+  }
+
+  $('kd-play').addEventListener('click', () => player.toggle());
+  $('kd-progress').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * store.order.duration_ms); });
+  $('kd-undo').addEventListener('click', () => history('undo'));
+  $('kd-redo').addEventListener('click', () => history('redo'));
+  $('kd-zoom').addEventListener('input', (e) => timeline.setZoom(Number(e.target.value)));
+  $('kd-volume').addEventListener('click', () => toggleVolume());
+  document.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => pop.open(b.dataset.pop)));
+  document.querySelectorAll('[data-mute]').forEach((b) => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); player.mute(b.dataset.mute, on);
+    b.innerHTML = iconsMod.svg(on ? 'mute' : 'volume', 16);
+  }));
+  function toggleVolume() {
+    store.volumeMode = !store.volumeMode; $('kd-volume').setAttribute('aria-pressed', String(store.volumeMode));
+    toast(store.volumeMode ? 'Volume mode: drag a dub up or down, or drag across the background' : 'Volume mode off'); timeline.draw();
+  }
+  // Alt+T marks where a background level starts and ends: press once at the start, move the playhead, press again at the end
+  function markBackground() {
+    if (store.bgMark == null) { store.bgMark = store.playheadMs; toast('Start marked. Move on and press Alt+T again.'); timeline.draw(); return; }
+    const a = Math.round(Math.min(store.bgMark, store.playheadMs)), b = Math.round(Math.max(store.bgMark, store.playheadMs));
+    store.bgMark = null; timeline.draw();
+    if (b - a < 200) return toast('Too short. Mark again further on.');
+    if (!store.volumeMode) toggleVolume();
+    act('background', { start_ms: a, end_ms: b, db: -6 }, { audio: true });
+  }
+
+  // ---- the video sits beside the lines; drag its bar to float it anywhere, drag its corner to resize
+  (() => {
+    const box = $('kd-video-box'), bar = $('kd-video-handle');
+    bar.addEventListener('pointerdown', (e) => {
+      const r = box.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      box.classList.add('free'); box.style.width = r.width + 'px'; box.style.left = r.left + 'px'; box.style.top = r.top + 'px';
+      bar.setPointerCapture(e.pointerId);
+      const go = (ev) => { box.style.left = Math.max(0, ev.clientX - dx) + 'px'; box.style.top = Math.max(0, ev.clientY - dy) + 'px'; };
+      const stop = () => { bar.removeEventListener('pointermove', go); bar.removeEventListener('pointerup', stop); };
+      bar.addEventListener('pointermove', go); bar.addEventListener('pointerup', stop);
+    });
+  })();
+
+  // ---- return, finish and message (the same order routes Ereri uses)
+  document.querySelectorAll('[data-dialog]').forEach((b) => b.addEventListener('click', async () => {
+    if (b.dataset.dialog === 'kd-dlg-finish') await finishDialog();
+    $(b.dataset.dialog).showModal();
+  }));
+  document.querySelectorAll('.kd-dialog [data-close]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+  async function finishDialog() {
+    await cards.flushAll();
+    const lines = store.segments.filter((s) => s.type !== 'gap');
+    const need = lines.filter((s) => !s.retain && s.flags.some((f) => f.code === 'stale' || f.code === 'missing_audio')).length;
+    const unheard = lines.filter((s) => !s.retain && !core.heard.has(s.id)).length;
+    const warn = $('kd-finish-warn'), soft = $('kd-finish-heard'), row = $('kd-finish-force-row'), force = $('kd-finish-force');
+    warn.hidden = row.hidden = !need; force.checked = false;
+    warn.textContent = need ? `${need} line${need === 1 ? ' needs' : 's need'} resynthesis.` : '';
+    soft.hidden = !unheard; soft.textContent = unheard ? `${unheard} line${unheard === 1 ? '' : 's'} not played yet in this browser.` : '';
+    const lock = () => { $('kd-finish-go').disabled = $('kd-finish-next').disabled = !!need && !force.checked; };
+    force.onchange = lock; lock();
+  }
+  const returnForm = $('kd-return-form');
+  if (returnForm) returnForm.addEventListener('submit', () => {          // an urgent return also emails the team straight away
+    if ($('kd-return-urgent').checked) navigator.sendBeacon(`/staff/kedapp/${store.orderId}/api/urgent`,
+      new Blob([JSON.stringify({ text: $('kd-return-note').value })], { type: 'application/json' }));
+  });
+  $('kd-message-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const text = $('kd-message-body').value.trim(); if (!text) return;
+    const body = `[${$('kd-message-cat').value}] ${$('kd-message-subject').value.trim()}\n${text}`;
+    const res = await fetch(`/staff/orders/${store.orderId}/messages`, { method: 'POST', redirect: 'manual',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ body, visibility: 'internal' }) });
+    if (res.ok || res.type === 'opaqueredirect') {
+      if ($('kd-message-cat').value === 'Something stops me working') core.request('urgent', { text }).catch(() => {});
+      $('kd-message-body').value = ''; $('kd-dlg-message').close(); toast('Message sent to the team.');
+    } else toast('The message could not be sent. Try again.');
+  });
+
+  // ---- keyboard
+  const step = (delta) => { const ids = cards.order(), i = ids.indexOf(store.selected), id = ids[Math.max(0, Math.min(ids.length - 1, i + delta))]; if (id) { actions.select(id, true); cards.focus(id); } };
+  keysMod.installShortcuts({
+    play: () => player.toggle(), undo: () => history('undo'), redo: () => history('redo'),
+    find: () => pop.open('find', true), volume: toggleVolume, keys: () => pop.open('keys'), splitBg: markBackground,
+    zoomIn: () => timeline.setZoom(Math.min(100, Number($('kd-zoom').value) + 8)), zoomOut: () => timeline.setZoom(Math.max(0, Number($('kd-zoom').value) - 8)),
+    resynth: withSel((s) => actions.resynth(s.id)),
+    mergeNext: withSel((s) => actions.merge(s.id, 'next')), mergePrev: withSel((s) => actions.merge(s.id, 'previous')),
+    split: withSel((s) => actions.split(s.id)), retain: withSel((s) => actions.retain(s.id)),
+    playSegment: withSel((s) => player.playRange(s.start, s.end)),
+    createBelow: withSel((s) => act(`segment/${s.id}/create`, { below: true })), createAbove: withSel((s) => act(`segment/${s.id}/create`, { below: false })),
+    next: () => step(1), prev: () => step(-1),
+    toStart: withSel((s) => player.seek(s.start)), toEnd: withSel((s) => player.seek(s.end)),
+    nudgeFwd: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: 100 })), nudgeBack: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: -100 })),
+    trimFwd: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: 100 })), trimBack: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: -100 })),
+  });
+
+  // ---- go
+  setPlayIcon(false); cards.render(); refreshHistory(); player.attach(); timeline.resize(); timeline.setZoom(Number($('kd-zoom').value));
+  core.heard.forEach((id) => cards.markHeard(id));
+  await loadPeaks(['source', 'voices', 'bed']);
+  window.addEventListener('beforeunload', () => { cards.flushAll(); });
+})();

@@ -1,0 +1,236 @@
+// The timeline: a ruler, the background, the original voices (top) and the dubbed voices (bottom), drawn on one canvas.
+// The original is read-only; dubbed lines can be moved, stretched and levelled, exactly as an editor drags waveforms.
+
+const RULER = 22, BED = 34, LANE = 62, EDGE = 7;
+const STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
+const Y = { bed: RULER, source: RULER + BED, target: RULER + BED + LANE };
+
+export function createTimeline(core, canvas, hooks) {
+  const { store } = core;
+  const ctx = canvas.getContext('2d');
+  const css = getComputedStyle(document.documentElement);
+  const tone = (name) => css.getPropertyValue(name).trim() || '#999';
+  const peaks = { source: null, voices: null, bed: null };
+  let pps = 40, scrollMs = 0, width = 0, drag = null, hover = null, dpr = 1;
+
+  const msToX = (ms) => (ms - scrollMs) / 1000 * pps;
+  const xToMs = (x) => scrollMs + x / pps * 1000;
+  const totalMs = () => Math.max(store.order.duration_ms || 0, ...store.segments.map((s) => s.end), 1000);
+  const laneAt = (y) => (y < Y.bed ? 'ruler' : y < Y.source ? 'bed' : y < Y.target ? 'source' : y < Y.target + LANE ? 'target' : null);
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    width = rect.width;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+
+  function colors(seg) {
+    const c = seg.color % 6;
+    return { fill: tone(`--kd-c${c}-fill`), line: tone(`--kd-c${c}-line`), wave: tone(`--kd-c${c}-wave`) };
+  }
+
+  function drawRuler() {
+    ctx.fillStyle = tone('--kd-bg'); ctx.fillRect(0, 0, width, RULER);
+    const step = STEPS.find((s) => s * pps >= 80) || 3600;
+    ctx.fillStyle = tone('--kd-muted'); ctx.strokeStyle = tone('--kd-line'); ctx.font = '11px system-ui'; ctx.textBaseline = 'middle';
+    for (let t = Math.floor(scrollMs / 1000 / step) * step; msToX(t * 1000) < width; t += step) {
+      const x = msToX(t * 1000);
+      ctx.beginPath(); ctx.moveTo(x, RULER - 6); ctx.lineTo(x, RULER); ctx.stroke();
+      ctx.fillText(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, x + 3, RULER / 2);
+    }
+  }
+
+  function drawWave(data, y, h, from, to, color) {
+    if (!data || !data.peaks.length) return;
+    ctx.fillStyle = color;
+    const bars = data.peaks, bps = data.bps, mid = y + h / 2;
+    for (let x = Math.max(0, msToX(from)); x < Math.min(width, msToX(to)); x += 2) {
+      const i = Math.floor(xToMs(x) / 1000 * bps), v = bars[i] || 0, bh = Math.max(1, v * (h - 18));
+      ctx.fillRect(x, mid - bh / 2 + 4, 1.5, bh);
+    }
+  }
+
+  function block(seg, from, to, y, kind) {
+    const x = msToX(from), w = Math.max(3, msToX(to) - x), c = colors(seg);
+    if (x > width || x + w < 0) return;
+    const selected = store.selected === seg.id && kind === 'target';
+    ctx.fillStyle = seg.retain ? tone('--kd-bg') : c.fill; ctx.strokeStyle = selected ? tone('--kd-accent') : c.line;
+    ctx.lineWidth = selected ? 2.5 : 1; ctx.setLineDash(seg.retain ? [4, 3] : []);
+    ctx.beginPath(); ctx.roundRect(x, y + 3, w, LANE - 6, 5); ctx.fill(); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, LANE); ctx.clip();
+    drawWave(kind === 'source' ? peaks.source : peaks.voices, y, LANE, from, to, c.wave);
+    ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
+    ctx.fillText(seg.retain ? 'ORIGINAL' : seg.speaker, x + 4, y + 6);
+    if (w > 70) { ctx.font = '10px system-ui'; ctx.fillText((kind === 'source' ? seg.source_text : seg.written).slice(0, Math.floor(w / 5.5)), x + 4, y + LANE - 17); }
+    if (kind === 'target' && seg.flags.length) { ctx.fillStyle = tone('--kd-warn'); ctx.fillRect(x, y + 3, w, 3); }
+    if (kind === 'target' && store.volumeMode) volumeBar(seg, x, y, w);
+    ctx.restore();
+  }
+
+  function volumeBar(seg, x, y, w) {
+    const level = (seg.volume_db + 30) / 42, h = (LANE - 8) * level;
+    ctx.fillStyle = 'rgba(8,120,200,0.25)'; ctx.fillRect(x, y + LANE - 4 - h, w, h);
+    ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
+    ctx.fillText(`VOLUME: ${seg.volume_db}dB`, x + 4, y + 18);
+  }
+
+  function drawBed() {
+    ctx.fillStyle = tone('--kd-bg'); ctx.fillRect(0, Y.bed, width, BED);
+    drawWave(peaks.bed, Y.bed - 14, BED + 20, scrollMs, scrollMs + width / pps * 1000, 'rgba(232,119,46,0.55)');
+    for (const r of store.bg) {
+      const x = msToX(r.start_ms), w = msToX(r.end_ms) - x;
+      ctx.fillStyle = 'rgba(232,119,46,0.18)'; ctx.fillRect(x, Y.bed, w, BED);
+      ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
+      ctx.fillText(`${r.db}dB`, x + 4, Y.bed + 3);
+    }
+    if (drag && drag.kind === 'region') {
+      ctx.fillStyle = 'rgba(8,120,200,0.25)'; ctx.fillRect(msToX(Math.min(drag.a, drag.b)), Y.bed, Math.abs(msToX(drag.b) - msToX(drag.a)), BED);
+    }
+  }
+
+  function draw() {
+    if (!width) return;
+    ctx.clearRect(0, 0, width, canvas.height / dpr);
+    drawRuler(); drawBed();
+    ctx.fillStyle = tone('--kd-panel'); ctx.fillRect(0, Y.source, width, LANE * 2);
+    for (const seg of store.segments) {
+      if (seg.type === 'gap') continue;
+      block(seg, seg.source_start, seg.source_end, Y.source, 'source');
+      const d = drag && drag.id === seg.id ? drag : null;
+      block(seg, d ? d.start : seg.start, d ? d.end : seg.end, Y.target, 'target');
+    }
+    if (drag && drag.kind === 'retain') {
+      ctx.fillStyle = 'rgba(8,120,200,0.2)'; ctx.fillRect(msToX(Math.min(drag.a, drag.b)), Y.source, Math.abs(msToX(drag.b) - msToX(drag.a)), LANE);
+    }
+    if (hover && hover.lane === 'source' && !hover.seg && !drag) plusHint(hover.x);
+    if (store.bgMark != null) {
+      ctx.strokeStyle = tone('--kd-accent'); ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(msToX(store.bgMark), Y.bed); ctx.lineTo(msToX(store.bgMark), Y.source); ctx.stroke(); ctx.setLineDash([]);
+    }
+    const px = msToX(store.playheadMs);
+    ctx.strokeStyle = '#d6246e'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, Y.target + LANE); ctx.stroke();
+    thumb();
+  }
+
+  // the "+" that shows where a stretch of original sound can be added (double-click, or drag across the row)
+  function plusHint(x) {
+    const y = Y.source + LANE / 2;
+    ctx.fillStyle = tone('--kd-accent'); ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 5, y); ctx.lineTo(x + 5, y); ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 5); ctx.stroke();
+  }
+
+  function thumb() {
+    const el = document.getElementById('kd-tl-thumb'), track = document.getElementById('kd-tl-scroll');
+    if (!el || !track) return;
+    const total = totalMs(), view = width / pps * 1000, w = track.clientWidth;
+    const size = Math.max(30, Math.min(w, w * view / total));
+    el.style.width = size + 'px';
+    el.style.left = (view >= total ? 0 : (w - size) * Math.min(1, scrollMs / (total - view))) + 'px';
+  }
+
+  function hit(x, y) {
+    const lane = laneAt(y);
+    if (lane !== 'target') return { lane };
+    const ms = xToMs(x), seg = store.segments.find((s) => s.type !== 'gap' && ms >= s.start - EDGE / pps * 1000 && ms <= s.end + EDGE / pps * 1000);
+    if (!seg) return { lane };
+    const edge = Math.abs(x - msToX(seg.start)) <= EDGE ? 'left' : Math.abs(x - msToX(seg.end)) <= EDGE ? 'right' : 'body';
+    return { lane, seg, edge };
+  }
+
+  function localPoint(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  function down(e) {
+    const { x, y } = localPoint(e), h = hit(x, y), ms = xToMs(x);
+    canvas.setPointerCapture(e.pointerId);
+    if (h.seg) {
+      hooks.onSelect(h.seg.id);
+      drag = { kind: h.edge, id: h.seg.id, x0: x, start: h.seg.start, end: h.seg.end, db: h.seg.volume_db, y0: y, moved: false };
+      if (store.volumeMode) drag.kind = 'volume';
+    } else if (h.lane === 'source' && !store.volumeMode) drag = { kind: 'retain', a: ms, b: ms, x0: x, moved: false };
+    else if (h.lane === 'bed' && store.volumeMode) drag = { kind: 'region', a: ms, b: ms, x0: x, moved: false };
+    else { drag = { kind: 'seek', x0: x, moved: false }; hooks.onSeek(ms); }
+    draw();
+  }
+
+  function move(e) {
+    const { x, y } = localPoint(e);
+    if (!drag) { hover = { ...hit(x, y), x }; draw(); canvas.style.cursor = hover.edge === 'body' ? 'grab' : hover.edge ? 'ew-resize' : hover.lane === 'source' ? 'crosshair' : 'default'; return; }
+    if (Math.abs(x - drag.x0) > 3 || (drag.y0 !== undefined && Math.abs(y - drag.y0) > 3)) drag.moved = true;
+    const dms = (x - drag.x0) / pps * 1000;
+    if (drag.kind === 'body') { const seg = core.byId(drag.id); drag.start = seg.start + dms; drag.end = seg.end + dms; }
+    if (drag.kind === 'left') drag.start = Math.min(core.byId(drag.id).start + dms, drag.end - 200);
+    if (drag.kind === 'right') drag.end = Math.max(core.byId(drag.id).end + dms, drag.start + 200);
+    if (drag.kind === 'retain' || drag.kind === 'region') drag.b = xToMs(x);
+    if (drag.kind === 'volume') drag.db = Math.max(-30, Math.min(12, Math.round((core.byId(drag.id).volume_db - (y - drag.y0) * 0.2) * 2) / 2));
+    draw();
+  }
+
+  function up() {
+    const d = drag; drag = null;
+    if (!d || !d.moved) { draw(); return; }
+    const seg = d.id ? core.byId(d.id) : null;
+    if (['body', 'left', 'right'].includes(d.kind) && seg) hooks.onWindow(seg.id, Math.round(Math.max(0, d.start)), Math.round(d.end));
+    if (d.kind === 'volume' && seg) hooks.onVolume(seg.id, d.db);
+    if (d.kind === 'retain') hooks.onRetain(Math.round(Math.min(d.a, d.b)), Math.round(Math.max(d.a, d.b)));
+    if (d.kind === 'region') hooks.onBackground(Math.round(Math.min(d.a, d.b)), Math.round(Math.max(d.a, d.b)), -10);
+    draw();
+  }
+
+  function wheel(e) {
+    if (e.ctrlKey || e.metaKey) { e.preventDefault(); zoomAround(e.deltaY < 0 ? 1.2 : 1 / 1.2, localPoint(e).x); return; }
+    if (e.deltaX || e.shiftKey) { e.preventDefault(); scrollTo(scrollMs + (e.deltaX || e.deltaY) / pps * 1000); }
+  }
+
+  function zoomAround(factor, x) {
+    const anchor = xToMs(x);
+    pps = Math.max(6, Math.min(600, pps * factor));
+    scrollMs = Math.max(0, anchor - x / pps * 1000);
+    draw(); hooks.onZoom(zoomValue());
+  }
+
+  const zoomValue = () => Math.round(Math.log2(pps / 6) / Math.log2(100) * 100);
+  function setZoom(value) {
+    const center = scrollMs + width / pps * 500;
+    pps = 6 * Math.pow(100, value / 100);
+    scrollMs = Math.max(0, center - width / pps * 500);
+    draw();
+  }
+
+  function scrollTo(ms) { scrollMs = Math.max(0, Math.min(ms, totalMs() - width / pps * 1000 * 0.2)); draw(); }
+  function ensureVisible(ms, follow) {
+    const view = width / pps * 1000;
+    if (ms < scrollMs || ms > scrollMs + view * (follow ? 0.9 : 1)) scrollTo(ms - view * 0.2);
+  }
+
+  function dragThumb(e) {
+    const track = document.getElementById('kd-tl-scroll'), rect = track.getBoundingClientRect();
+    const place = (ev) => scrollTo((ev.clientX - rect.left) / rect.width * totalMs() - width / pps * 500);
+    place(e);
+    const stop = () => { window.removeEventListener('pointermove', place); window.removeEventListener('pointerup', stop); };
+    window.addEventListener('pointermove', place); window.addEventListener('pointerup', stop);
+  }
+
+  canvas.addEventListener('pointerdown', down);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('wheel', wheel, { passive: false });
+  canvas.addEventListener('pointerleave', () => { hover = null; draw(); });
+  canvas.addEventListener('dblclick', (e) => {
+    const { x, y } = localPoint(e), h = hit(x, y);
+    if (h.lane === 'source' && !store.volumeMode) hooks.onRetain(Math.round(xToMs(x)), Math.round(xToMs(x)) + 2000);
+  });
+  document.getElementById('kd-tl-scroll').addEventListener('pointerdown', dragThumb);
+  new ResizeObserver(resize).observe(canvas);
+
+  return {
+    draw, resize, setZoom, ensureVisible, zoomValue,
+    setPeaks(track, data) { peaks[track] = data; draw(); },
+  };
+}

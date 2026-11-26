@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block theme %}{{ theme }}{% endblock %}
+{% block title %}KeDApp dubbing guide{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="/static/kedapp/kedapp.css?v={{ static_version('kedapp/kedapp.css') }}">{% endblock %}
+{% block content %}
+<div class="kd-page kd-guide">
+  <p class="muted kd-crumb"><a href="/staff/jobs">&larr; Jobs</a></p>
+  <h1>KeDApp dubbing guide</h1>
+  <p class="muted">Everything a dubbing editor needs to take an AI dub and make it sound like a person said it, at the right moment. Keep this open beside your first jobs.
+     The <a href="/staff/guide">Editor guide</a> covers Ereri, the transcript editor; this one covers KeDApp.</p>
+
+  <details class="m-blog-toc" open>
+    <summary>Contents</summary>
+    <ol>
+      <li><a href="#job">The job in one minute</a></li>
+      <li><a href="#flow">How a dub is made</a></li>
+      <li><a href="#jobs">Opening, returning and finishing a job</a></li>
+      <li><a href="#layout">The editor, piece by piece</a></li>
+      <li><a href="#levels">The three levels of care</a></li>
+      <li><a href="#loop">The editing loop</a></li>
+      <li><a href="#speed">Fixing speed</a></li>
+      <li><a href="#timing">Fixing timing</a></li>
+      <li><a href="#audio">Fixing audio errors and voices</a></li>
+      <li><a href="#translation">Editing the translation</a></li>
+      <li><a href="#tags">Tags for pauses, pronunciation and emotion</a></li>
+      <li><a href="#tools">Other tools: keep the original, volume, find and replace, undo</a></li>
+      <li><a href="#keys">Keyboard shortcuts</a></li>
+      <li><a href="#limits">What KeDApp cannot do</a></li>
+      <li><a href="#finish">Before you finish</a></li>
+    </ol>
+  </details>
+
+  <section class="kd-panel" id="job">
+    <h2>The job in one minute</h2>
+    <p>An AI voice has already read the customer's translated script. Your job is to listen to <strong>every line</strong>, compare it with the original,
+       and fix anything that sounds wrong: speech that is too fast or too slow, a voice that starts or stops at the wrong moment, a name said badly, a voice that
+       does not match its speaker. You are the human in the loop; the customer is paying for a dub that sounds natural.</p>
+    <p>Work in this order: <strong>listen, judge, fix, resynthesize, listen again.</strong> Nothing you do changes the original; you only change the dub.</p>
+  </section>
+
+  <section class="kd-panel" id="flow">
+    <h2>How a dub reaches you</h2>
+    <ol>
+      <li>The customer uploads a recording and chooses a human-checked dub.</li>
+      <li>It is transcribed automatically. <strong>A person makes the transcript clean in Ereri</strong> and approves it. Everything after is built from those words.</li>
+      <li>Approving starts <strong>translation</strong> (Claude, Lara or Azure) and the <strong>AI voices</strong>. Both run by themselves; nobody has to do anything.</li>
+      <li><strong>The dub opens in KeDApp, and you check it.</strong></li>
+      <li>Finishing sends it to the customer.</li>
+    </ol>
+    <p>Instant AI dubs have no people in the middle: they are made and delivered automatically, labelled as AI.</p>
+  </section>
+
+  <section class="kd-panel" id="jobs">
+    <h2>Opening, returning and finishing a job</h2>
+    <h3>Open a job</h3>
+    <p>Dubbing jobs are in the same <strong>Jobs</strong> list as every other job. Open one the way you open a transcript job. A transcript opens in Ereri;
+       <strong>a dub opens in KeDApp</strong>. If you need to correct the words that were said (the transcript), the <em>Ereri</em> button in KeDApp's top bar
+       opens the transcript editor for the same job. Everything you change is saved at once, so you can close the tab and come back.</p>
+    <h3>The buttons in the top bar</h3>
+    <ul>
+      <li><strong>Finish job</strong> sends the dub to the customer. <strong>It cannot be undone.</strong> Do not press it until you are sure every edit is done.
+          If any line still needs resynthesis, KeDApp tells you how many and asks you to confirm.</li>
+      <li><strong>Return job</strong> sends the job to Ops. Only return a job when the audio or video clearly does not match the text. Always listen and look
+          before you start. Never finalize a job whose audio does not match its text, and never rewrite the whole translation to fit the audio. Choose the reason and
+          say exactly what is wrong.</li>
+      <li><strong>Message</strong> (the envelope) is for questions: a voice or audio problem, or something in the customer's instructions. Give the details; the team
+          reads it with the job number. A question is never a reason to return a job.</li>
+    </ul>
+    <p>The job's details, the customer's notes and all messages are on the job's own page, which you reach from the Jobs list as usual.</p>
+  </section>
+
+  <section class="kd-panel" id="layout">
+    <h2>The editor, piece by piece</h2>
+    <ul>
+      <li><strong>Top bar.</strong> Hover any icon for its name. The play button and progress bar are in the middle. The status beside <em>KeDApp</em> says <em>Saved</em>, <em>Saving</em> or <em>Resynthesizing</em>. On the right: undo, redo, volume mode, find and replace, speakers manager, review level, translation profile, keyboard shortcuts and <em>Finish job</em>.</li>
+      <li><strong>Timeline.</strong> Three rows. <em>Background</em> is the original sound that plays under the dub. <em>Original</em> (the language you hear in the video) is read-only. The bottom row is the <em>dub</em>, and its blocks are the ones you move and stretch. The speaker icon on each row mutes it, so you can listen to the dub alone or against the original. Drag the thin bar under the timeline to scroll, and use the zoom slider (or <kbd>Alt</kbd> + <kbd>=</kbd>) when you need to see timing closely. Click the ruler to jump to a moment.</li>
+      <li><strong>Video.</strong> It floats. Drag its bar to move it, and drag its corner to make it bigger so you can watch lips.</li>
+      <li><strong>Lines.</strong> The original is on the left; the dub is on the right, and it is where you type. Each speaker has their own colour on the timeline and on the lines. Click a line and its block is highlighted on the timeline, and the other way round.</li>
+      <li><strong>The signs beside a line.</strong> Hover any sign for its name. They are prompts to listen, not verdicts: a line that sounds right can keep its sign.
+        <ul>
+          <li><span class="kd-sign" data-sign="rabbit"></span> <strong>Rabbit</strong>: the voice is rushed (the number, such as 1.43&times;, is how much faster than natural it must play to fit).</li>
+          <li><span class="kd-sign" data-sign="turtle"></span> <strong>Turtle</strong>: the voice drags because its block is too long for the words.</li>
+          <li><span class="kd-sign" data-sign="ok"></span> A natural speed. <span class="kd-sign" data-sign="stale"></span> Changed since it was spoken: resynthesize. <span class="kd-sign" data-sign="missing"></span> No audio yet (after a merge, a split or a new line).</li>
+          <li><span class="kd-sign" data-sign="early"></span> The dub ends well before the original. <span class="kd-sign" data-sign="late"></span> It runs well past it. <span class="kd-sign" data-sign="nospace"></span> The voice runs into the next line.</li>
+          <li><span class="kd-sign" data-sign="heard"></span> You have listened to this line. Listen to every line before you finish.</li>
+        </ul></li>
+      <li><strong>Translation profile</strong> shows the customer's notes and glossary. Read it before you start; a customer may need a name said a certain way.</li>
+    </ul>
+  </section>
+
+  <section class="kd-panel" id="levels">
+    <h2>The three levels of care</h2>
+    <p>The customer chooses how much care a dub gets. The level is shown on the job and in the <em>Review level</em> panel. Most jobs you will do are <strong>Standard</strong>.</p>
+    <div class="kd-table-wrap"><table class="kd-table">
+      <thead><tr><th>What you do</th>{% for k in ['light', 'standard', 'premium'] %}<th>{{ labels[k] }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in levels %}<tr><td>{{ row.label }}</td>{% for k in ['light', 'standard', 'premium'] %}<td>{% if row.levels[k] is sameas true %}Yes{% elif row.levels[k] %}Only if unclear{% else %}No{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+    {% for k in ['light', 'standard', 'premium'] %}
+    <h3>{{ labels[k] }}</h3>
+    <ul>{% for c in checklists[k] %}<li>{{ c }}</li>{% endfor %}</ul>
+    {% endfor %}
+  </section>
+
+  <section class="kd-panel" id="loop">
+    <h2>The editing loop</h2>
+    <ol>
+      <li>Listen to the whole dub, line by line. Use <kbd>Alt</kbd> + <kbd>P</kbd> to play the selected line, and the speaker icons to compare the original with the dub.</li>
+      <li>Watch the video while you listen. If a speaker is on screen, their lips are your guide; if their back is to the camera, you only need it to sound natural.</li>
+      <li>When something is wrong, fix it with the smallest change that works: first the length of the block, then punctuation, then tags, and only last the words.</li>
+      <li><strong>Resynthesize</strong> with <kbd>Alt</kbd> + <kbd>R</kbd>. Every change to a block or to the text needs it, because the voice has to be made again. Listen again.</li>
+      <li>Move on when it sounds right.</li>
+    </ol>
+  </section>
+
+  <section class="kd-panel" id="speed">
+    <h2>Fixing speed</h2>
+    <p>The most common problem is a voice that is too fast to sound natural.</p>
+    <ul>
+      <li>Look at the dub row. A gap after a block is room you can use. Drag the block's right edge to lengthen it, so the voice has more time and slows down. Do not run into the next block.</li>
+      <li>Resynthesize and listen. If it now sounds a little slow, shorten the block a little and resynthesize again.</li>
+      <li>For <em>Too short</em> (a slow, echoey voice), shorten the block, resynthesize and listen.</li>
+      <li>If there is no room, see <a href="#timing">timing</a> and <a href="#translation">translation</a>.</li>
+    </ul>
+    <p>Only the dub can be changed. The original row is a guide for where speech starts and stops.</p>
+  </section>
+
+  <section class="kd-panel" id="timing">
+    <h2>Fixing timing</h2>
+    <ul>
+      <li><strong>Underrun.</strong> The dub ends before the lips stop. Even without a flag, a dub block much shorter than the original is the clue. Stretch it, resynthesize, listen.</li>
+      <li><strong>Overrun.</strong> The dub goes on after the lips stop. Shorten the block (do not move the whole block), resynthesize, and listen. Long gaps can then appear between sentences; change a full stop to a comma to close them.</li>
+      <li><strong>Pauses that should match.</strong> If the speaker pauses and the dub does not, add a full stop, a comma, an ellipsis, or a pause tag such as <code>&lt;pause /&gt;</code>. Take punctuation out to make a voice run on; put it in to make it breathe.</li>
+      <li><strong>Starting too early or too late.</strong> Drag the whole block left or right until it starts where the lips start (or nudge it with <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>&rarr;</kbd> / <kbd>&larr;</kbd>), resynthesize, and listen.</li>
+      <li><strong>Long pause in the middle of a line.</strong> Split the line at the pause with <kbd>Ctrl</kbd> + <kbd>Enter</kbd> and place each half where it belongs. Resynthesize both. Sometimes taking out a full stop is easier.</li>
+      <li><strong>The same speaker twice in a row, sounding rushed.</strong> Merge them with <kbd>Ctrl</kbd> + <kbd>=</kbd>. The text spreads out over one longer block. The line shows <em>Missing audio</em> until you resynthesize it.</li>
+    </ul>
+    <p>When two speakers talk over each other in the original, you may overlap their blocks. A single speaker's own blocks never play over each other.</p>
+  </section>
+
+  <section class="kd-panel" id="audio">
+    <h2>Fixing audio errors and voices</h2>
+    <p>AI voices are not always consistent. Typical problems and fixes:</p>
+    <ul>
+      <li><strong>Robotic, echoey or tinny voice.</strong> Resynthesize the line. This is often all it takes.</li>
+      <li><strong>A word said wrongly, such as a name or a number.</strong> Check the spelling matches the customer's glossary, then use a pronunciation tag, <code>{v:Mesa Verde|may-sa vair-dey}</code>. The words before the bar are what the text and subtitles show; the words after it are what the voice says. Use it for letters (<code>{v:ADA|A-D-A}</code>), numbers (<code>{v:23|twenty-three}</code>) and names. Use it the same way every time the word appears; find and replace helps.</li>
+      <li><strong>One short word sounding different from its neighbours.</strong> Merge it with the line next to it from the same speaker. If there is none, use a pronunciation tag.</li>
+      <li><strong>A line in the wrong voice.</strong> The line may have the wrong speaker. Click the speaker's name on the line and choose the right one, then resynthesize. If a whole speaker sounds wrong, open the <strong>Speakers manager</strong>, choose a different voice, and resynthesize that speaker's lines. A warning shows how many are stale.</li>
+      <li><strong>Anything about a voice you cannot fix here</strong> (a voice the customer must keep, or a clone that is not working): send the team a message with the envelope in the top bar.</li>
+    </ul>
+  </section>
+
+  <section class="kd-panel" id="translation">
+    <h2>Editing the translation</h2>
+    <p>Edit the words only when you have already tried the block length, punctuation and tags, and one of these is true: a name is still said wrongly, the line is far too long for its space, or there is a serious mistranslation.</p>
+    <ul>
+      <li>Keep the meaning. Remove filler such as a repeated subject or an optional adjective, rather than a fact.</li>
+      <li>Never translate a company or product name unless the glossary says to.</li>
+      <li>After a merge, you can often shorten a sentence slightly and make it sound much better.</li>
+      <li>If the customer asked for exact wording, do not change it. Send a message instead.</li>
+    </ul>
+    <p>At the Light level you only fix the translation where it is wrong. At Premium you may adapt it for sync and flow.</p>
+  </section>
+
+  <section class="kd-panel" id="tags">
+    <h2>Tags for pauses, pronunciation and emotion</h2>
+    <p>Tags are for you. They never appear in the customer's subtitles or text.</p>
+    <div class="kd-table-wrap"><table class="kd-table">
+      <thead><tr><th>Tag</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>&lt;pause /&gt;</code></td><td>A pause a little longer than a full stop.</td></tr>
+        <tr><td><code>&lt;break time /&gt;</code></td><td>A slightly shorter pause. You can say how long: <code>&lt;break time="0.8s" /&gt;</code>.</td></tr>
+        <tr><td><code>{p:0.5}</code></td><td>A pause of that many seconds.</td></tr>
+        <tr><td><code>{v:written|spoken}</code></td><td>Shows the written form and says the spoken form.</td></tr>
+        <tr><td><code>{e:urgently}</code></td><td>How the line should be delivered. <strong>Premium jobs only.</strong> Keep it simple (soft, scared, angry, happy). Only some voices can act it; on the others the line is read plainly and you are told. Emotion tends to speed a line up, so check the speed after.</td></tr>
+      </tbody>
+    </table></div>
+    <p>Use the buttons under a selected line to insert a tag at the cursor. A broken tag is shown under the line in orange.</p>
+  </section>
+
+  <section class="kd-panel" id="tools">
+    <h2>Other tools</h2>
+    <h3>Keep the original sound</h3>
+    <p>Sometimes the original should stay: a song, or a word taught in its own language in a lesson. Select the dub block and press <kbd>Ctrl</kbd> + <kbd>Backspace</kbd> (or <em>Keep original</em>). To keep original sound where there is no line, drag across the <em>Original</em> row or double-click it (a <strong>+</strong> shows where). <em>Add a voice</em> on such a line brings a dubbed voice back. Follow any instruction from the customer about this.</p>
+    <h3>Volume mode</h3>
+    <p>Rarely, a voice or the background is too loud or too quiet. <strong>0 dB is normal and is right almost always</strong>; only change it when the job instructions say so. Turn on volume mode with the speaker button (or <kbd>Alt</kbd> + <kbd>V</kbd>), drag a dub block up or down to change its level, or drag across the <em>Background</em> row, or press <kbd>Alt</kbd> + <kbd>T</kbd> at the start and again at the end, to level that stretch of the original sound. Turn volume mode off when you are done.</p>
+    <h3>Find and replace</h3>
+    <p><kbd>Ctrl</kbd> + <kbd>F</kbd> opens it. Find a word, step through the lines it appears in, and replace one or all. Replaced lines need resynthesis. It is the quickest way to give a name the same pronunciation tag everywhere.</p>
+    <h3>Undo and redo</h3>
+    <p><kbd>Ctrl</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> undo and redo the last sixty changes, including block changes, splits, merges and voice changes, and a message says what was undone. To undo typing inside a line, click out of the line first.</p>
+  </section>
+
+  <section class="kd-panel" id="keys">
+    <h2>Keyboard shortcuts</h2>
+    <p>Shortcuts use the physical position of the key on a US keyboard, so they work on any layout. On a Mac use <kbd>&#8984;</kbd> for <kbd>Ctrl</kbd> and <kbd>&#8997;</kbd> for <kbd>Alt</kbd>. The panel in the editor (<kbd>Ctrl</kbd> + <kbd>/</kbd>) shows the same list.</p>
+    <div class="kd-table-wrap"><table class="kd-table">
+      <thead><tr><th>Everywhere</th><th>Keys</th></tr></thead>
+      <tbody>
+        <tr><td>Play or pause</td><td><kbd>Space</kbd></td></tr>
+        <tr><td>Undo</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd></td></tr>
+        <tr><td>Redo</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></td></tr>
+        <tr><td>Find and replace</td><td><kbd>Ctrl</kbd> <kbd>F</kbd></td></tr>
+        <tr><td>Volume mode on or off</td><td><kbd>Alt</kbd> <kbd>V</kbd></td></tr>
+        <tr><td>Mark a background stretch (press twice)</td><td><kbd>Alt</kbd> <kbd>T</kbd></td></tr>
+        <tr><td>Zoom the timeline in</td><td><kbd>Alt</kbd> <kbd>=</kbd></td></tr>
+        <tr><td>Zoom the timeline out</td><td><kbd>Alt</kbd> <kbd>-</kbd></td></tr>
+        <tr><td>Show these shortcuts</td><td><kbd>Ctrl</kbd> <kbd>/</kbd></td></tr>
+      </tbody>
+    </table></div>
+    <div class="kd-table-wrap"><table class="kd-table">
+      <thead><tr><th>On the selected line</th><th>Keys</th></tr></thead>
+      <tbody>
+        <tr><td>Resynthesize audio</td><td><kbd>Alt</kbd> <kbd>R</kbd></td></tr>
+        <tr><td>Play this line</td><td><kbd>Alt</kbd> <kbd>P</kbd></td></tr>
+        <tr><td>Split segment at cursor</td><td><kbd>Ctrl</kbd> <kbd>Enter</kbd></td></tr>
+        <tr><td>Merge next segment</td><td><kbd>Ctrl</kbd> <kbd>=</kbd></td></tr>
+        <tr><td>Merge previous segment</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>=</kbd></td></tr>
+        <tr><td>Delete the dub, keep the original sound</td><td><kbd>Ctrl</kbd> <kbd>Backspace</kbd></td></tr>
+        <tr><td>Create segment below</td><td><kbd>Alt</kbd> <kbd>Ctrl</kbd> <kbd>I</kbd></td></tr>
+        <tr><td>Create segment above</td><td><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>I</kbd></td></tr>
+        <tr><td>Select next segment</td><td><kbd>Tab</kbd></td></tr>
+        <tr><td>Select previous segment</td><td><kbd>Shift</kbd> <kbd>Tab</kbd></td></tr>
+        <tr><td>Move playhead to the start of the segment</td><td><kbd>Alt</kbd> <kbd>,</kbd></td></tr>
+        <tr><td>Move playhead to the end of the segment</td><td><kbd>Alt</kbd> <kbd>.</kbd></td></tr>
+        <tr><td>Nudge segment forwards</td><td><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>&rarr;</kbd></td></tr>
+        <tr><td>Nudge segment backwards</td><td><kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>&larr;</kbd></td></tr>
+        <tr><td>Trim segment end forwards</td><td><kbd>Alt</kbd> <kbd>]</kbd></td></tr>
+        <tr><td>Trim segment end backwards</td><td><kbd>Alt</kbd> <kbd>[</kbd></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="kd-panel" id="limits">
+    <h2>What KeDApp cannot do</h2>
+    <ul>
+      <li><strong>Kikuyu.</strong> There is no synthetic Kikuyu voice. A Kikuyu video is dubbed into English or Swahili, and never into Kikuyu.</li>
+      <li><strong>Emotion.</strong> Only some voices can act an emotion tag. Where a voice cannot, KeDApp tells you and reads the line plainly.</li>
+      <li><strong>Background.</strong> The background row levels the original sound that plays under the dub: stretches you kept, and the music or applause in gaps. It does not separate music from speech inside a stretch that is being dubbed.</li>
+      <li><strong>Voice cloning.</strong> Changing a voice in the Speakers manager chooses another available voice. A speaker's voice can be cloned from the customer's own recording only when they agreed to voice cloning when they ordered, and only on Premium jobs (the clone icon in the Speakers panel). The clone is deleted when the dub is delivered.</li>
+    </ul>
+  </section>
+
+  <section class="kd-panel" id="finish">
+    <h2>Before you finish</h2>
+    <ul class="kd-checks">
+      <li>You listened to every line from start to end.</li>
+      <li>No line still says <em>Missing audio</em> or <em>Needs resynthesis</em>.</li>
+      <li>Names and terms match the customer's glossary.</li>
+      <li>Where the speaker is on screen, the dub starts and stops with their lips.</li>
+      <li>You did only what this level of care asks of you.</li>
+    </ul>
+    <p>Then press <strong>Finish job</strong>. If anything stops you, send a message or return the job with a clear reason.</p>
+  </section>
+</div>
+<script type="module">
+import { svg } from "/static/kedapp/icons.js?v={{ static_version('kedapp/icons.js') }}";
+document.querySelectorAll('[data-sign]').forEach((el) => { el.innerHTML = svg(el.dataset.sign, 18); });
+</script>
+{% endblock %}

@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12268 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12262 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -42,7 +42,9 @@ docstring instead, then run the script.
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
+| `dub_flow.py` | 123 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
+| `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `email_prefs.py` | 103 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
 | `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
@@ -61,6 +63,14 @@ docstring instead, then run the script.
 | `ip_intel.py` | 99 | Real, free datacenter/hosting-IP detection - a legitimate, honest signal that a signup or login is coming from a cloud server rather than a residential connection, without a paid IP-reputation API/Red... |
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
+| `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
+| `kedapp_api.py` | 305 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
+| `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
+| `kedapp_media.py` | 78 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
+| `kedapp_render.py` | 149 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_state.py` | 112 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
+| `kedapp_voices.py` | 171 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
@@ -135,7 +145,7 @@ docstring instead, then run the script.
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
-| `worker.py` | 310 | Runs the real kauli pipeline in a background thread and syncs order status |
+| `worker.py` | 312 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
@@ -146,9 +156,13 @@ docstring instead, then run the script.
 |---|---:|---|
 | `caption_formats.py` | 317 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
+| `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
+| `dub_markup.py` | 150 | The small markup a dubbing editor types into a translated line to steer the voice |
+| `dub_mix.py` | 122 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
+| `dub_ops.py` | 333 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 150 | Lay rendered segments onto a single timeline |
-| `models.py` | 348 | Core data model |
-| `pipeline.py` | 914 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
+| `models.py` | 388 | Core data model |
+| `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |

@@ -1,0 +1,112 @@
+"""What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review
+    level,
+the customer's notes and glossary, and what undo can do. Built fresh from the saved job on every request, so the page
+never
+holds a second copy of the truth.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from kauli import dub_levels, dub_markup, dub_ops
+
+from . import account_hub, kedapp_history, kedapp_jobs, kedapp_render, kedapp_voices
+
+A = None
+COLORS = 6                       # speaker colours the stylesheet defines; more speakers reuse them in turn
+
+
+def register(app_module) -> None:
+    global A
+    A = app_module
+
+
+def speaker_ids(job) -> list[str]:
+    seen: list[str] = []
+    for seg in job.segments:
+        if seg.segment_type != "gap" and (seg.speaker_id or "SPEAKER") not in seen:
+            seen.append(seg.speaker_id or "SPEAKER")
+    return seen or ["SPEAKER"]
+
+
+def segment_view(seg, ids: list[str]) -> dict:
+    sid = seg.speaker_id or "SPEAKER"
+    return {
+        "id": seg.segment_id, "type": seg.segment_type, "speaker": sid,
+        "color": ids.index(sid) % COLORS if sid in ids else 0,
+        "source_start": seg.start_ms, "source_end": seg.end_ms, "source_text": seg.source_final_text,
+        "start": seg.slot_start_ms, "end": seg.slot_end_ms, "text": seg.final_text, "written": seg.written_text,
+        "rate": dub_ops.speech_rate(seg), "flags": dub_ops.flags(seg), "retain": seg.retain_original,
+        "volume_db": seg.volume_db, "stale": seg.audio_stale, "has_audio": bool(seg.audio_path),
+        "markup": kedapp_render.markup_problems(seg),
+    }
+
+
+def segments(job) -> list[dict]:
+    ids = speaker_ids(job)
+    return [segment_view(s, ids) for s in job.segments]
+
+
+def _voice_options(order, level: str) -> list[dict]:
+    options = []
+    for key, info in A.PIPER_VOICES.items():
+        if (A.PROJECT_ROOT / info["path"]).exists():
+            options.append({"kind": "piper", "key": key, "label": info["label"]})
+    if order["tts"] == "azure":
+        options += [{"kind": "azure", "key": k, "label": v} for k, v in A._AZURE_VOICE_LABELS.items()]
+    return options + kedapp_voices.options(order, level)
+
+
+def _voice_label(job, sid: str) -> str:
+    if sid in job.speaker_clones and job.speaker_voice_names.get(sid) == kedapp_voices.PREFIX + job.speaker_clones[sid]:
+        return "Cloned voice"
+    if job.speaker_voice_names.get(sid, "").startswith(kedapp_voices.PREFIX):
+        return kedapp_voices.label(job.speaker_voice_names[sid])
+    if sid in job.speaker_voice_names:
+        return A._AZURE_VOICE_LABELS.get(job.speaker_voice_names[sid], job.speaker_voice_names[sid])
+    path = job.speaker_voices.get(sid)
+    for info in A.PIPER_VOICES.values():
+        if path and path.endswith(info["path"]):
+            return info["label"]
+    return "Default voice"
+
+
+def speakers(job, order) -> list[dict]:
+    level = kedapp_jobs.level_for(order)
+    options, can_clone = _voice_options(order, level), kedapp_voices.can_clone(order, level)
+    out = []
+    for n, sid in enumerate(speaker_ids(job)):
+        theirs = [s for s in job.segments if (s.speaker_id or "SPEAKER") == sid]
+        stale = sum(1 for s in theirs if s.audio_stale and not s.retain_original)
+        out.append({"id": sid, "color": n % COLORS, "voice": _voice_label(job, sid), "stale": stale,
+                    "options": options, "cloned": sid in job.speaker_clones, "can_clone": can_clone})
+    return out
+
+
+def profile(order) -> dict:
+    """The translation profile: the customer's notes and glossary for this job."""
+    terms = [{"term": r["term"], "variants": r["variants"] or ""} for r in account_hub.list_vocab(order["client_id"])]
+    return {"notes": order["instr_notes"] or "", "glossary": terms}
+
+
+def media_urls(order, job) -> dict:
+    base = f"/staff/kedapp/{order['id']}/media"
+    stems = kedapp_render.stem_paths(order)
+    return {"video": f"{base}/video", "mix": f"{base}/mix", "voices": f"{base}/voices", "bed": f"{base}/bed",
+            "has_stems": stems["voices"].exists(), "has_video": Path(order["audio_path"] or "").suffix.lower() in
+            (".mp4", ".mov", ".webm", ".m4v", ".mkv")}
+
+
+def build(order, job) -> dict:
+    level = kedapp_jobs.level_for(order)
+    return {
+        "order": {"id": order["id"], "source_lang": order["source_lang"], "target_lang": order["target_lang"],
+                  "duration_ms": job.source_duration_ms, "status": order["status"],
+                  "deadline_at": order["deadline_at"]},
+        "level": {"key": level, "label": dub_levels.LABELS[level], "checklist": dub_levels.CHECKLISTS[level],
+                  "emotion": dub_levels.allows(level, "emotion"), "abilities": dub_levels.table()},
+        "segments": segments(job), "speakers": speakers(job, order),
+        "bg_regions": job.bg_regions, "profile": profile(order), "media": media_urls(order, job),
+        "history": kedapp_history.status(order["outdir"]),
+        "tags": {"pause": dub_markup.PAUSE_MS, "break": dub_markup.SHORT_BREAK_MS},
+    }

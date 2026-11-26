@@ -65,7 +65,7 @@ def closes_caption(text: str) -> bool:
 def _display_end_ms(seg) -> int:
     """The editor's view of one segment's caption window: a closed caption ends with its speech, one the editor has not closed stays its
     full 6 seconds; never more than 6 seconds from the start."""
-    text = getattr(seg, "final_text", "") or ""
+    text = getattr(seg, "written_text", "") or ""
     if closes_caption(text):
         return min(seg.end_ms, seg.start_ms + MAX_CAPTION_DISPLAY_MS)
     return seg.start_ms + MAX_CAPTION_DISPLAY_MS
@@ -248,11 +248,11 @@ def timed_cues(job: Job, source: bool = False) -> list[tuple[int, int, str, list
     raw: list[list] = []
     included = [seg for seg in job.segments if _speaker_included(job, seg)]
     for n, seg in enumerate(included):
-        text = (seg.source_final_text if source else seg.final_text).strip()
+        text = (seg.source_final_text if source else seg.written_text).strip()
         if not text:
             continue
         # a paragraph break the editor put after this text (inside it, or right before the next segment) closes its caption
-        following = next((o for o in included[n + 1:] if (o.source_final_text if source else o.final_text).strip()), None)
+        following = next((o for o in included[n + 1:] if (o.source_final_text if source else o.written_text).strip()), None)
         break_after = bool(following is not None and getattr(following, "para_start_source" if source else "para_start_target", False))
         paragraphs = [p for p in re.split(r"\n\n+", text) if p.strip()]
         pieces = _pieces(paragraphs, break_after)

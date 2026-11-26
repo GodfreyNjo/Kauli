@@ -578,6 +578,7 @@ def run(
     label_speakers: bool = False,
     on_stage=None,
     fix_text=None,
+    stop_after: str | None = None,
 ) -> Job:
     out = Path(outdir)
     (out / "segments").mkdir(parents=True, exist_ok=True)
@@ -715,6 +716,9 @@ def run(
         apply_speaker_paragraphs(job.segments)
         job.speaker_paragraphs_applied = True
     job.save(out / "manifest.json")
+    if stop_after == "transcribe":          # a person checks the transcript first; the rest runs when they approve
+        job.status = "transcribed"
+        return job
 
     # ---------- 2. Translate + fit ----------
     stage("translate")
@@ -734,21 +738,9 @@ def run(
         if seg.spoken or seg.edited_text:
             continue  # resumed with a real translation already, or a person has written this line: it is final, and a retry never re-spends an MT call either
         translate_segment(seg, mt_provider, source_lang, target_lang, cps, all_segments=job.segments)
-        # Real cost bug this closes: translation used to only ever get
-        # saved to the manifest ONCE, after every segment in the whole job
-        # finished - a crash, timeout, worker restart, or a deploy
-        # restarting the container partway through a long job (hundreds of
-        # segments, real minutes of real paid API calls) lost every
-        # translation done so far, with nothing to resume from - exactly
-        # what resume=True above exists to prevent, just one save point
-        # too late. A real order hit this: stuck on manifest status
-        # "transcribing" with every segment's translation empty despite a
-        # completed-looking dub file, because the interrupted attempt that
-        # produced it never got past this loop's old single end-of-loop
-        # save. Checkpointing periodically means an interruption only ever
-        # costs the segments translated since the last checkpoint, not the
-        # whole job - the next resume attempt picks up from real spend, not
-        # from zero.
+        # Checkpoint the manifest every 10 lines: a crash, restart or deploy partway through a long job (hundreds of
+        # paid translation calls) used to lose every translation done so far, with nothing for resume=True to pick
+        # up. Now an interruption only costs the lines since the last checkpoint.
         if (i + 1) % 10 == 0:
             job.cost_usd = resumed_cost_usd + getattr(mt_provider, "total_cost_usd", 0.0)
             job.save(out / "manifest.json")

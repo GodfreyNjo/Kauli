@@ -161,7 +161,8 @@
       </details>
     {% endif %}
 
-    <p><a class="btn" href="/staff/orders/{{ order['id'] }}/editor">Open Ereri →</a></p>
+    {% if dub_stage(order) %}<p class="muted"><strong>{{ dub_stage_label(order) }}.</strong> {{ 'A person makes the transcript clean; translation and voices then run by themselves.' if dub_stage(order) == 'transcript' else 'Translated and voiced automatically. Check the dub, then finish.' }}</p>{% endif %}
+    <p><a class="btn" href="/staff/orders/{{ order['id'] }}/editor">Open {{ 'KeDApp' if order['service_level'] == 'dub' and dub_stage(order) != 'transcript' else 'Ereri' }} →</a></p>
     {% if order['status'] != 'ready_for_delivery' and order['status'] != 'delivered' %}
     <form method="post" action="/staff/orders/{{ order['id'] }}/approve">
       <button type="submit" class="approve"

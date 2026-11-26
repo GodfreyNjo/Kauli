@@ -1,0 +1,305 @@
+"""KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made.
+
+Each change follows one path (see `_apply`): open the job, make the change in memory, remember the job for undo, speak
+again the lines that need it, save, and rebuild the mixed dub. The reply carries only what changed (the lines touched,
+the lines gone, the speakers and the undo state), so the page stays quick on a long job. Nothing here decides what a
+change means; that is kauli/dub_ops.py. Nothing is ever lost: undo (kedapp_history) can bring back any of the last
+sixty changes.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi.responses import JSONResponse
+
+from kauli import dub_ops
+
+from . import kedapp_history as history
+from . import kedapp_jobs, kedapp_render, kedapp_state, kedapp_voices, notifications
+
+router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
+A = None
+WAITING = ("awaiting_review", "editor_returned")      # a dub still being checked: its mix is made on first open
+BATCH = 12                                            # lines spoken per request when resynthesizing many at once
+
+
+def register(app_module) -> None:
+    global A
+    A = app_module
+    app_module.app.include_router(router)
+
+
+def open_job(request: Request, order_id: str):
+    """(user, order) for a staff member working a dub, or an HTTP error."""
+    user = A.current_user(request)
+    if not user or user["role"] != "staff":
+        raise HTTPException(401, "Sign in as staff.")
+    order = A.db.get_order(order_id)
+    if not order or not kedapp_jobs.is_dub(order):
+        raise HTTPException(404, "That dub job does not exist.")
+    return user, order
+
+
+def _manifest(order) -> str:
+    return str(Path(order["outdir"]) / "manifest.json")
+
+
+def _load(order):
+    job = A._load_job(order)
+    if job is None:
+        raise HTTPException(404, "This job has not finished processing yet.")
+    return job
+
+
+def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> dict:
+    ids_now = {s.segment_id: s for s in job.segments}
+    speakers = kedapp_state.speaker_ids(job)
+    return {
+        "ok": True, "notices": notices,
+        "segments": [kedapp_state.segment_view(ids_now[i], speakers) for i in dict.fromkeys(ids) if i in ids_now],
+        "removed": sorted(before - set(ids_now)), "speakers": kedapp_state.speakers(job, order),
+        "bg_regions": job.bg_regions, "history": history.status(order["outdir"]),
+    }
+
+
+def _apply(request: Request, order_id: str, label: str, operate, remake: bool = False, remix: bool = True):
+    """The one path for a change: operate on the job, remake audio that needs it, remember it for undo, save, remix."""
+    _user, order = open_job(request, order_id)
+    with history.lock_for(order_id):
+        job = _load(order)
+        before = {s.segment_id for s in job.segments}
+        notices: list[str] = []
+        try:
+            ids = operate(job)
+            for sid in ids if remake else []:
+                seg = next((s for s in job.segments if s.segment_id == sid), None)
+                if seg and seg.audio_stale and not seg.retain_original and seg.segment_type != "gap":
+                    notices += kedapp_render.resynthesize(order, job, seg, kedapp_jobs.level_for(order))
+        except dub_ops.OpError as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        history.checkpoint(order["outdir"], label)           # the saved job is still as it was: undo returns to it
+        job.save(_manifest(order))
+        if remix:
+            kedapp_render.rebuild_mix(order, job)
+        return _reply(order, job, before, ids, notices)
+
+
+@router.get("/state")
+def state(request: Request, order_id: str):
+    """Everything the editor needs. A job still being checked gets its mixed dub and stems made on first open."""
+    _user, order = open_job(request, order_id)
+    with history.lock_for(order_id):
+        job = _load(order)
+        missing = not kedapp_render.stem_paths(order)["voices"].exists()
+        if order["status"] in WAITING and missing and any(s.audio_path for s in job.segments):
+            kedapp_render.rebuild_mix(order, job)
+        return kedapp_state.build(order, job)
+
+
+@router.post("/segment/{segment_id}/text")
+def set_text(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Edit text", lambda job: dub_ops.set_text(job, segment_id, body.get("text", "")),
+                  remake=bool(body.get("resynth")), remix=bool(body.get("resynth")))
+
+
+@router.post("/segment/{segment_id}/window")
+def set_window(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Change a waveform", lambda job: dub_ops.set_window(
+        job, segment_id, int(body["start_ms"]), int(body["end_ms"])), remix=False)
+
+
+@router.post("/segment/{segment_id}/nudge")
+def nudge(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Nudge a line",
+                  lambda job: dub_ops.nudge(job, segment_id, int(body.get("delta_ms", 0))), remix=False)
+
+
+@router.post("/segment/{segment_id}/trim")
+def trim(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Trim a line",
+                  lambda job: dub_ops.trim_end(job, segment_id, int(body.get("delta_ms", 0))), remix=False)
+
+
+@router.post("/segment/{segment_id}/resynth")
+def resynth(request: Request, order_id: str, segment_id: str):
+    def force(job):
+        dub_ops.mark_stale(dub_ops.find(job, segment_id)[1])
+        return [segment_id]
+    return _apply(request, order_id, "Resynthesize", force, remake=True)
+
+
+@router.post("/segment/{segment_id}/merge")
+def merge(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    join = dub_ops.merge_with_previous if body.get("direction") == "previous" else dub_ops.merge_with_next
+    return _apply(request, order_id, "Merge lines", lambda job: join(job, segment_id), remix=True)
+
+
+@router.post("/segment/{segment_id}/split")
+def split(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Split a line",
+                  lambda job: dub_ops.split_at(job, segment_id, int(body.get("position", 0))), remix=True)
+
+
+@router.post("/segment/{segment_id}/create")
+def create(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Add a line",
+                  lambda job: dub_ops.create_beside(job, segment_id, bool(body.get("below", True))), remix=False)
+
+
+@router.post("/segment/{segment_id}/retain")
+def retain(request: Request, order_id: str, segment_id: str):
+    return _apply(request, order_id, "Keep the original sound", lambda job: dub_ops.retain_original(job, segment_id))
+
+
+@router.post("/segment/{segment_id}/restore")
+def restore(request: Request, order_id: str, segment_id: str):
+    return _apply(request, order_id, "Add a voice back", lambda job: dub_ops.restore_voice(job, segment_id))
+
+
+@router.post("/segment/{segment_id}/delete")
+def delete(request: Request, order_id: str, segment_id: str):
+    return _apply(request, order_id, "Delete a line", lambda job: dub_ops.delete_segment(job, segment_id))
+
+
+@router.post("/segment/{segment_id}/speaker")
+def speaker(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Change the speaker",
+                  lambda job: dub_ops.set_speaker(job, segment_id, str(body.get("speaker_id", ""))), remix=False)
+
+
+@router.post("/segment/{segment_id}/volume")
+def volume(request: Request, order_id: str, segment_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Change the volume",
+                  lambda job: dub_ops.set_volume(job, segment_id, float(body.get("db", 0))))
+
+
+@router.post("/retained")
+def retained(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    return _apply(request, order_id, "Keep original sound here", lambda job: dub_ops.add_retained(
+        job, int(body["start_ms"]), int(body["end_ms"]), body.get("speaker_id")))
+
+
+@router.post("/background")
+def background(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    def level(job):
+        dub_ops.set_background(job, int(body["start_ms"]), int(body["end_ms"]), float(body.get("db", 0)))
+        return []
+    return _apply(request, order_id, "Level the background", level)
+
+
+@router.post("/speaker/{speaker_id}/voice")
+def speaker_voice(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
+    """Give a speaker another voice. Their lines become stale until they are resynthesized, as the training
+    describes."""
+    _user, order = open_job(request, order_id)
+    level = kedapp_jobs.level_for(order)
+
+    def assign(job):
+        kind, key = body.get("kind"), body.get("key")
+        if kind == "elevenlabs" and kedapp_voices.allowed(order, level) and kedapp_voices.valid_choice(key):
+            job.speaker_voice_names[speaker_id] = kedapp_voices.PREFIX + key
+        elif kind == "piper" and key in A.PIPER_VOICES and (A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"]).exists():
+            job.speaker_voices[speaker_id] = str(A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"])
+        elif kind == "azure" and key in A._AZURE_VOICE_LABELS:
+            job.speaker_voice_names[speaker_id] = key
+        else:
+            raise dub_ops.OpError("That voice is not available on this job.")
+        ids = [s.segment_id for s in job.segments
+               if (s.speaker_id or "SPEAKER") == speaker_id and s.segment_type != "gap"]
+        for s in job.segments:
+            if s.segment_id in ids and not s.retain_original:
+                dub_ops.mark_stale(s)
+        return ids
+    return _apply(request, order_id, "Change a voice", assign, remix=False)
+
+
+@router.post("/resynth-stale")
+def resynth_stale(request: Request, order_id: str, body: Annotated[dict | None, Body()] = None):
+    """Speak the lines that are out of date, a batch at a time so a long job never waits on one request. `remaining`
+    says how many are left; the page asks again until there are none."""
+    only = (body or {}).get("speaker_id")
+    left: list[int] = [0]
+
+    def batch(job):
+        stale = [s.segment_id for s in job.segments if s.audio_stale and not s.retain_original
+                 and s.segment_type != "gap" and (not only or (s.speaker_id or "SPEAKER") == only)]
+        left[0] = max(0, len(stale) - BATCH)
+        return stale[:BATCH]
+    reply = _apply(request, order_id, "Resynthesize the lines that need it", batch, remake=True)
+    if isinstance(reply, dict):
+        reply["remaining"] = left[0]
+    return reply
+
+
+@router.post("/speaker/{speaker_id}/clone")
+def clone(request: Request, order_id: str, speaker_id: str):
+    """Make this speaker's voice from the customer's own recording (only with the customer's consent)."""
+    _user, order = open_job(request, order_id)
+    level = kedapp_jobs.level_for(order)
+
+    def make(job):
+        kedapp_voices.clone_speaker(order, job, speaker_id, level)
+        ids = [s.segment_id for s in job.segments
+               if (s.speaker_id or "SPEAKER") == speaker_id and s.segment_type != "gap"]
+        for s in job.segments:
+            if s.segment_id in ids and not s.retain_original:
+                dub_ops.mark_stale(s)
+        return ids
+    return _apply(request, order_id, "Clone a voice", make, remix=False)
+
+
+@router.post("/urgent")
+def urgent(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    """An editor who cannot carry on tells the team straight away (by email), as well as returning or messaging."""
+    user, order = open_job(request, order_id)
+    notifications.notify_staff(f"KeDApp: job {order_id[:8]} is blocked",
+                               f"{user['email']} cannot carry on with dub job {order_id}.\n\n"
+                               f"{str(body.get('text', ''))[:1000]}")
+    return {"ok": True}
+
+
+@router.post("/find")
+def find(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    _user, order = open_job(request, order_id)
+    hits = dub_ops.find_matches(_load(order), body.get("query", ""), bool(body.get("case")), bool(body.get("whole")))
+    return {"ok": True, "matches": hits}
+
+
+@router.post("/replace")
+def replace(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    def swap(job):
+        return dub_ops.replace_in(job, body.get("query", ""), body.get("new", ""), bool(body.get("case")),
+                                  bool(body.get("whole")), body.get("only"))
+    return _apply(request, order_id, "Find and replace", swap, remix=False)
+
+
+def _travel(request: Request, order_id: str, step) -> dict:
+    _user, order = open_job(request, order_id)
+    with history.lock_for(order_id):
+        before = {s.segment_id for s in _load(order).segments}
+        label = step(order["outdir"])
+        if label is None:
+            return {"ok": False, "error": "There is nothing to go back to."}
+        job = _load(order)
+        kedapp_render.rebuild_mix(order, job)
+        reply = _reply(order, job, before, [s.segment_id for s in job.segments], [])
+        reply["label"] = label
+        return reply
+
+
+@router.post("/undo")
+def undo(request: Request, order_id: str):
+    return _travel(request, order_id, history.undo)
+
+
+@router.post("/redo")
+def redo(request: Request, order_id: str):
+    return _travel(request, order_id, history.redo)
+
+
+@router.post("/level")
+def level(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    _user, order = open_job(request, order_id)
+    return {"ok": True, "level": kedapp_jobs.set_level(order_id, body.get("level", ""))}

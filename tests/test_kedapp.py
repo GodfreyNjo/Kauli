@@ -1,0 +1,362 @@
+"""KeDApp end to end: dubbing jobs open in it from the ordinary Jobs routes, its editing API (text, windows, merge,
+    split, retain,
+volume, voices, find and replace), undo and redo, the media and waveforms, and the guide."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent))
+from test_order_flow import env, wav_bytes  # noqa: E402,F401
+from kauli.models import Job, Segment  # noqa: E402
+from webapp import kedapp_jobs, kedapp_render  # noqa: E402
+
+LINES = [("Hola a todos.", 0, 3000), ("Bienvenidos al programa de hoy.", 3500, 7000),
+         ("Gracias por escuchar.", 9000, 12000)]
+
+
+def _staff(env, uid="s1"):
+    env.db.get_or_create_user(uid, f"{uid}@example.com", "staff")
+    user = {**dict(env.db.get_user(uid)), "client_scope_id": uid, "role": "staff"}
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: user)
+    return user
+
+
+@pytest.fixture
+def dub(env, wav_bytes):
+    """A finished dub waiting for a person: three lines with audio made by the stand-in voice."""
+    order = env.order_from(env.place(wav_bytes))
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET service_level = 'dub', review_tier = 'human', status = 'awaiting_review', "
+                 "tts = 'stub', target_lang = 'es', status_changed_at = strftime('%s','now'), "
+                 "updated_at = strftime('%s','now') "
+                 "WHERE id = ?", (order["id"],))
+    conn.commit()
+    conn.close()
+    order = env.db.get_order(order["id"])
+    kedapp_render.register(env.app)
+    segs = [Segment(segment_id=f"s{i}", index=i, start_ms=a, end_ms=b, speaker_id="A" if i < 2 else "B",
+                    edited_text=text, source_transcript=f"original {i}", budget_ms=b - a)
+            for i, (text, a, b) in enumerate(LINES)]
+    job = Job(segments=segs, source_duration_ms=15000, providers={"asr": "x", "mt": "x", "tts": "stub"},
+              source_language="en", target_language="es")
+    Path(order["outdir"]).mkdir(parents=True, exist_ok=True)
+    for seg in job.segments:
+        kedapp_render.resynthesize(order, job, seg, "standard")
+    job.save(str(Path(order["outdir"]) / "manifest.json"))
+    return order
+
+
+def _api(env, order, path, body=None):
+    return env.client.post(f"/staff/kedapp/{order['id']}/api/{path}", json=body or {})
+
+
+def _state(env, order):
+    return env.client.get(f"/staff/kedapp/{order['id']}/api/state").json()
+
+
+def test_a_dub_opens_in_kedapp_from_the_ordinary_editor_route_and_a_transcript_does_not(env, dub, wav_bytes):
+    transcript = env.order_from(env.place(wav_bytes + b"\x00" * 4))      # placed as the customer, before staff sign in
+    _staff(env)
+    r = env.client.get(f"/staff/orders/{dub['id']}/editor", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/staff/kedapp/{dub['id']}/editor"
+    bypass = env.client.get(f"/staff/orders/{dub['id']}/editor?app=ereri", follow_redirects=False)
+    assert bypass.status_code != 303 or "kedapp" not in bypass.headers["location"]
+    r = env.client.get(f"/staff/orders/{transcript['id']}/editor", follow_redirects=False)
+    assert "kedapp" not in r.headers.get("location", "")
+    assert "Open KeDApp" in env.client.get(f"/staff/orders/{dub['id']}").text
+
+
+def test_kedapp_has_no_tab_of_its_own_only_a_guide_beside_the_editor_guide(env, dub):
+    _staff(env)
+    page = env.client.get("/staff").text
+    assert 'href="/staff/kedapp"' not in page and "KeDApp dubbing" not in page
+    assert 'href="/staff/kedapp/guide"' in page and 'href="/staff/guide"' in page
+    assert env.client.get("/staff/kedapp").status_code == 404
+
+
+def test_the_editor_page_has_the_same_return_finish_and_message_actions_as_ereri(env, dub):
+    _staff(env)
+    page = env.client.get(f"/staff/kedapp/{dub['id']}/editor").text
+    assert 'id="kd-app"' in page and "/static/kedapp/main.js" in page and "kedapp.css" in page
+    assert f'action="/staff/orders/{dub["id"]}/return"' in page and 'value="wrong_language"' in page
+    assert f'action="/staff/orders/{dub["id"]}/approve"' in page and "cannot be undone" in page
+    assert f"/staff/orders/{dub['id']}/editor?app=ereri" in page
+    for name in ("main", "core", "timeline", "player", "cards", "popovers", "shortcuts"):
+        assert env.client.get(f"/static/kedapp/{name}.js").status_code == 200, name
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET status = 'ready_for_delivery' WHERE id = ?", (dub["id"],))
+    conn.commit()
+    conn.close()
+    finished = env.client.get(f"/staff/kedapp/{dub['id']}/editor").text
+    assert 'id="kd-dlg-finish"' not in finished and 'id="kd-dlg-return"' not in finished   # nothing left to do
+
+
+def test_only_staff_can_use_the_api_and_only_for_a_dub(env, dub, wav_bytes):
+    transcript = env.order_from(env.place(wav_bytes + b"\x00" * 4))
+    _staff(env)
+    assert _state(env, dub)["order"]["id"] == dub["id"]
+    assert env.client.get(f"/staff/kedapp/{transcript['id']}/api/state").status_code == 404
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
+    assert env.client.get(f"/staff/kedapp/{dub['id']}/api/state").status_code == 401
+
+
+def test_state_describes_the_lines_speakers_level_and_makes_the_stems(env, dub):
+    _staff(env)
+    state = _state(env, dub)
+    assert [s["text"] for s in state["segments"]] == [t for t, _, _ in LINES]
+    assert [s["id"] for s in state["speakers"]] == ["A", "B"] and state["level"]["key"] == "standard"
+    assert state["level"]["checklist"] and state["level"]["abilities"] and not state["level"]["emotion"]
+    assert kedapp_render.stem_paths(dub)["voices"].exists() and state["segments"][0]["rate"] is not None
+
+
+def test_the_review_level_can_be_changed_and_premium_allows_emotion(env, dub):
+    _staff(env)
+    assert _api(env, dub, "level", {"level": "premium"}).json()["level"] == "premium"
+    assert kedapp_jobs.level_for(env.db.get_order(dub["id"])) == "premium"
+    assert _state(env, dub)["level"]["emotion"] is True
+
+
+def test_text_window_and_resynthesis_flow_and_the_flags_follow_them(env, dub):
+    _staff(env)
+    r = _api(env, dub, "segment/s0/text", {"text": "Hola a todos y a todas, bienvenidos.", "resynth": False}).json()
+    assert r["segments"][0]["stale"] and r["history"]["can_undo"]
+    seg = _api(env, dub, "segment/s0/resynth").json()["segments"][0]
+    assert not seg["stale"] and seg["has_audio"] and seg["rate"]
+    seg = _api(env, dub, "segment/s0/window", {"start_ms": 0, "end_ms": 6000}).json()["segments"][0]
+    assert seg["end"] == 6000 and seg["stale"] and [f["code"] for f in seg["flags"]] == ["stale"]
+    assert _api(env, dub, "segment/s0/window", {"start_ms": 0, "end_ms": 50}).status_code == 400
+
+
+def test_merge_split_retain_volume_and_background(env, dub):
+    _staff(env)
+    r = _api(env, dub, "segment/s0/merge", {"direction": "next"}).json()
+    assert r["removed"] == ["s1"] and "Hola a todos. Bienvenidos" in r["segments"][0]["text"]
+    assert [f["code"] for f in r["segments"][0]["flags"]] == ["missing_audio"]
+    assert _api(env, dub, "segment/s0/merge", {"direction": "next"}).status_code == 400      # another speaker next
+    assert len(_api(env, dub, "segment/s0/split", {"position": len("Hola a todos.")}).json()["segments"]) == 2
+    kept = _api(env, dub, "segment/s2/retain").json()["segments"][0]
+    assert kept["retain"] and not kept["flags"]
+    assert _api(env, dub, "segment/s2/volume", {"db": -6}).json()["segments"][0]["volume_db"] == -6.0
+    bg = _api(env, dub, "background", {"start_ms": 1000, "end_ms": 4000, "db": -12}).json()["bg_regions"]
+    assert bg == [{"start_ms": 1000, "end_ms": 4000, "db": -12.0}]
+    assert _api(env, dub, "retained", {"start_ms": 12500, "end_ms": 14000}).json()["segments"][0]["retain"]
+    voice = _api(env, dub, "segment/s2/restore").json()["segments"][0]
+    assert not voice["retain"] and voice["flags"][0]["code"] == "missing_audio"
+
+
+def test_undo_and_redo_bring_back_lines_and_the_audio_they_had(env, dub):
+    _staff(env)
+    _api(env, dub, "segment/s0/merge", {"direction": "next"})
+    assert len(_state(env, dub)["segments"]) == 2
+    back = _api(env, dub, "undo").json()
+    assert back["label"] == "Merge lines" and len(_state(env, dub)["segments"]) == 3 and back["history"]["can_redo"]
+    assert _api(env, dub, "redo").json()["ok"] and len(_state(env, dub)["segments"]) == 2
+    assert _api(env, dub, "undo").json()["ok"] and _api(env, dub, "undo").json()["ok"] is False
+
+
+def test_find_and_replace_marks_changed_lines_for_resynthesis(env, dub):
+    _staff(env)
+    assert _api(env, dub, "find", {"query": "gracias"}).json()["matches"] == [{"segment_id": "s2", "count": 1}]
+    body = {"query": "Gracias", "new": "{v:Gracias|grasias}", "case": True}
+    seg = _api(env, dub, "replace", body).json()["segments"][0]
+    assert seg["id"] == "s2" and seg["stale"] and seg["written"] == "Gracias por escuchar."
+
+
+def test_changing_a_speakers_voice_marks_their_lines_stale_and_unknown_voices_are_refused(env, dub):
+    _staff(env)
+    assert _api(env, dub, "speaker/A/voice", {"kind": "piper", "key": "nope"}).status_code == 400
+    env.monkeypatch.setitem(env.app.PIPER_VOICES, "tmp", {"label": "Test voice", "path": "pyproject.toml"})
+    r = _api(env, dub, "speaker/A/voice", {"kind": "piper", "key": "tmp"}).json()
+    assert {s["id"] for s in r["segments"]} == {"s0", "s1"} and all(s["stale"] for s in r["segments"])
+    assert next(sp for sp in r["speakers"] if sp["id"] == "A")["stale"] == 2
+    done = _api(env, dub, "resynth-stale", {"speaker_id": "A"}).json()
+    assert {s["id"] for s in done["segments"]} == {"s0", "s1"} and not any(s["stale"] for s in done["segments"])
+
+
+def test_media_and_waveforms_are_served(env, dub):
+    _staff(env)
+    _state(env, dub)
+    for stem in ("mix", "voices", "bed", "video"):
+        assert env.client.get(f"/staff/kedapp/{dub['id']}/media/{stem}").status_code == 200, stem
+    bars = env.client.get(f"/staff/kedapp/{dub['id']}/api/peaks?track=voices&bps=20").json()
+    assert bars["bps"] == 20 and bars["peaks"]
+    assert env.client.get(f"/staff/kedapp/{dub['id']}/api/peaks?track=source&bps=20").json()["peaks"]
+
+
+def test_finishing_and_returning_use_the_same_order_routes_as_ereri(env, dub):
+    _staff(env)
+    _api(env, dub, "segment/s0/text", {"text": "Hola de nuevo.", "resynth": True})
+    r = env.client.post(f"/staff/orders/{dub['id']}/return", data={"reason": "wrong_language", "note": "It is French."},
+                        follow_redirects=False)
+    assert r.status_code == 303 and env.db.get_order(dub["id"])["status"] == "editor_returned"
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET status = 'awaiting_review' WHERE id = ?", (dub["id"],))
+    conn.commit()
+    conn.close()
+    kedapp_render.rebuild_mix(env.db.get_order(dub["id"]), env.app._load_job(env.db.get_order(dub["id"])))
+    env.client.post(f"/staff/orders/{dub['id']}/approve", data={"next": ""}, follow_redirects=False)
+    assert env.db.get_order(dub["id"])["status"] == "ready_for_delivery"
+    assert kedapp_render.stem_paths(dub)["mix"].exists()
+
+
+def test_the_guide_lists_every_shortcut_the_editor_has_and_says_how_jobs_open(env):
+    _staff(env)
+    page = env.client.get("/staff/kedapp/guide").text
+    assert "KeDApp dubbing guide" in page and "Light review" in page and "Premium review" in page
+    assert "a dub opens in KeDApp" in page and "Claim" not in page
+    js = (Path(__file__).parent.parent / "webapp" / "static" / "kedapp" / "shortcuts.js").read_text(encoding="utf-8")
+    labels = re.findall(r"label: '([^']+)'", js)
+    assert len(labels) >= 20
+    for label in labels:
+        assert label in page, label
+
+
+# ------------------------------------------------------------------ ElevenLabs, where it is needed
+VOICE = "ABCDEFGHIJ1234"
+
+
+@pytest.fixture
+def eleven(env, monkeypatch):
+    """ElevenLabs switched on with credits, and every request it receives recorded."""
+    import httpx
+    kedapp_render.register(env.app)
+    monkeypatch.setenv("ELEVENLABS_DEFAULT_VOICE", "DEFAULTVOICE01")
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "test-key")
+    monkeypatch.setattr(env.app, "_elevenlabs_configured", lambda: True)
+    monkeypatch.setattr(env.app, "_elevenlabs_remaining_chars", lambda: 50000)
+    monkeypatch.setattr(env.app, "_studio_languages", lambda: {"en", "sw", "es"})
+    monkeypatch.setattr(env.app, "_premium_voices",
+                        lambda force=False: [{"id": VOICE, "name": "Rachel", "description": "female"}])
+    sent = []
+
+    class Reply:
+        status_code, content = 200, b"\x00\x00" * 12000
+
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: sent.append((url, kw["json"])) or Reply())
+    return sent
+
+
+def test_a_premium_job_has_emotion_lines_acted_by_elevenlabs_with_audio_tags(env, dub, eleven):
+    _staff(env)
+    _api(env, dub, "level", {"level": "premium"})
+    _api(env, dub, "segment/s0/text", {"text": "Hola {e:soft} a todos.", "resynth": False})
+    r = _api(env, dub, "segment/s0/resynth").json()
+    assert r["ok"] and not r["segments"][0]["stale"]
+    url, body = eleven[-1]
+    assert url.endswith("/v1/text-to-speech/DEFAULTVOICE01") and body["model_id"] == "eleven_v3"
+    assert "[soft]" in body["text"] and "{e:" not in body["text"]
+
+
+def test_a_standard_job_never_calls_elevenlabs_and_says_why_the_emotion_was_ignored(env, dub, eleven):
+    _staff(env)
+    _api(env, dub, "segment/s0/text", {"text": "Hola {e:soft} a todos.", "resynth": False})
+    r = _api(env, dub, "segment/s0/resynth").json()
+    assert eleven == [] and any("only for Premium" in n for n in r["notices"])
+    assert r["segments"][0]["has_audio"] and not r["segments"][0]["stale"]
+
+
+def test_when_elevenlabs_has_no_credits_the_standard_voice_speaks_and_the_editor_is_told(env, dub, eleven, monkeypatch):
+    _staff(env)
+    _api(env, dub, "level", {"level": "premium"})
+    monkeypatch.setattr(env.app, "_elevenlabs_remaining_chars", lambda: 3)
+    _api(env, dub, "segment/s0/text", {"text": "Hola {e:soft} a todos.", "resynth": False})
+    r = _api(env, dub, "segment/s0/resynth").json()
+    assert eleven == [] and any("no credits left" in n and "standard voice" in n for n in r["notices"])
+    assert r["segments"][0]["has_audio"] and not r["segments"][0]["stale"]
+
+
+def test_elevenlabs_voices_can_be_given_to_a_speaker_on_a_premium_job_only(env, dub, eleven):
+    _staff(env)
+    state = _state(env, dub)
+    assert not [o for sp in state["speakers"] for o in sp["options"] if o["kind"] == "elevenlabs"]
+    assert _api(env, dub, "speaker/A/voice", {"kind": "elevenlabs", "key": VOICE}).status_code == 400
+    _api(env, dub, "level", {"level": "premium"})
+    options = _state(env, dub)["speakers"][0]["options"]
+    assert {"kind": "elevenlabs", "key": VOICE, "label": "Rachel (ElevenLabs, female)"} in options
+    assert _api(env, dub, "speaker/A/voice", {"kind": "elevenlabs", "key": "NOTAVOICE0000"}).status_code == 400
+    r = _api(env, dub, "speaker/A/voice", {"kind": "elevenlabs", "key": VOICE}).json()
+    assert all(s["stale"] for s in r["segments"]) and next(sp for sp in r["speakers"] if sp["id"] == "A")["voice"] == (
+        "Rachel (ElevenLabs)")
+    _api(env, dub, "resynth-stale", {"speaker_id": "A"})
+    assert eleven and all(url.endswith(f"/v1/text-to-speech/{VOICE}") for url, _ in eleven)
+
+
+def test_a_premium_voice_order_is_never_quietly_spoken_by_another_voice(env, dub, eleven, monkeypatch):
+    _staff(env)
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET tts = 'elevenlabs', dub_voice = ? WHERE id = ?", (f"elevenlabs:{VOICE}", dub["id"]))
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(env.app, "_elevenlabs_remaining_chars", lambda: 3)
+    _api(env, dub, "segment/s0/text", {"text": "Hola a todos.", "resynth": False})
+    r = _api(env, dub, "segment/s0/resynth")
+    assert r.status_code == 400 and "premium voice" in r.json()["error"]
+
+
+# ------------------------------------------------- the rest of what the training shows
+def test_lines_much_shorter_or_longer_than_the_original_get_an_early_or_late_hint(env, dub):
+    _staff(env)
+    short = _api(env, dub, "segment/s1/window", {"start_ms": 3500, "end_ms": 4300}).json()["segments"][0]
+    _api(env, dub, "segment/s1/resynth")
+    seg = next(s for s in _state(env, dub)["segments"] if s["id"] == "s1")
+    assert short["stale"] and "ends_early" in [f["code"] for f in seg["flags"]]
+    _api(env, dub, "segment/s0/window", {"start_ms": 0, "end_ms": 9000})
+    _api(env, dub, "segment/s0/resynth")
+    assert "runs_long" in [f["code"] for f in next(s for s in _state(env, dub)["segments"] if s["id"] == "s0")["flags"]]
+
+
+def test_a_long_job_is_resynthesized_a_batch_at_a_time(env, dub, monkeypatch):
+    from webapp import kedapp_api
+    monkeypatch.setattr(kedapp_api, "BATCH", 2)
+    _staff(env)
+    for sid in ("s0", "s1", "s2"):
+        _api(env, dub, f"segment/{sid}/text", {"text": f"Nueva linea {sid}.", "resynth": False})
+    first = _api(env, dub, "resynth-stale").json()
+    assert len(first["segments"]) == 2 and first["remaining"] == 1
+    last = _api(env, dub, "resynth-stale").json()
+    assert len(last["segments"]) == 1 and last["remaining"] == 0
+    assert not any(s["stale"] for s in _state(env, dub)["segments"])
+
+
+def test_an_editor_who_is_blocked_can_tell_the_team_by_email(env, dub, monkeypatch):
+    _staff(env)
+    sent = []
+    from webapp import kedapp_api
+    monkeypatch.setattr(kedapp_api.notifications, "notify_staff",
+                        lambda subject, body, **kw: sent.append((subject, body)))
+    assert _api(env, dub, "urgent", {"text": "The video will not play."}).json()["ok"]
+    assert dub["id"][:8] in sent[0][0] and "will not play" in sent[0][1]
+
+
+def test_a_voice_is_cloned_only_with_the_customers_consent_and_removed_at_delivery(env, dub, eleven, monkeypatch):
+    import httpx
+    from webapp import dub_flow, eleven_clones, kedapp_voices
+    _staff(env)
+    _api(env, dub, "level", {"level": "premium"})
+    refused = _api(env, dub, "speaker/A/clone")
+    assert refused.status_code == 400 and "consent" in refused.json()["error"]
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET voice_clone_consent_given_at = 1 WHERE id = ?", (dub["id"],))
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(kedapp_voices, "MIN_SAMPLE_MS", 1000)               # the demo clip is short
+    made, deleted = [], []
+
+    class Added:
+        status_code = 200
+        def json(self): return {"voice_id": f"CLONE{len(made):06d}ABCD"}               # noqa: E704
+
+    monkeypatch.setattr(eleven_clones.httpx, "post", lambda url, **kw: made.append(url) or Added())
+    gone = type("Gone", (), {"status_code": 200})
+    monkeypatch.setattr(eleven_clones.httpx, "delete", lambda url, **kw: deleted.append(url) or gone())
+    monkeypatch.setattr(httpx, "get", lambda *a, **k: None, raising=False)
+    first = _api(env, dub, "speaker/A/clone").json()
+    sp = next(s for s in first["speakers"] if s["id"] == "A")
+    assert sp["voice"] == "Cloned voice" and sp["cloned"] and all(s["stale"] for s in first["segments"])
+    _api(env, dub, "speaker/A/clone")
+    assert len(made) == 2 and len(deleted) == 1                                    # the replaced clone was removed
+    assert dub_flow.release_clones(env.db.get_order(dub["id"])) == 1 and len(deleted) == 2
+    assert next(s for s in _state(env, dub)["speakers"] if s["id"] == "A")["cloned"] is False
