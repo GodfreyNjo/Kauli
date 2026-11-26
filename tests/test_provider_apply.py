@@ -133,3 +133,15 @@ def test_cloning_is_refused_without_the_customers_consent_and_the_order_is_not_c
     assert env.db.get_order(dub["id"])["tts"] == "azure"
     page = env.client.get(f"/staff/orders/{dub['id']}").text
     assert "pf-ask-voices" in page and "consent for voice cloning" in page
+
+
+def test_a_standard_dub_can_be_moved_to_elevenlabs_but_new_orders_are_not_all_sent_there(env, dub, monkeypatch):
+    monkeypatch.setenv("ELEVENLABS_API_KEY", "sk_test")
+    _use_azure(env, dub)
+    order = env.db.get_order(dub["id"])
+    assert provider_health.valid_switch(order, "tts", "elevenlabs") is None       # staff may choose it for an order
+    stand_in = {"source_lang": "en", "target_lang": "en", "asr": None, "mt": None, "tts": None}
+    names = [a["name"] for a in provider_health.alternatives(stand_in, "tts")]
+    assert "elevenlabs" not in names                                    # nor the default for every new order
+    monkeypatch.setattr(provider_health, "_elevenlabs_languages", lambda: {"en", "sw"})
+    assert provider_health.valid_switch(order, "tts", "elevenlabs") == "ElevenLabs cannot take this language pair."

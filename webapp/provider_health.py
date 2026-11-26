@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -374,6 +375,15 @@ def diagnose_error(order, error: str, stage: str = "") -> dict:
     return {"kind": kind, "stage": stage, "provider": provider, "named": bool(named), "reason": _quota_reason(error), "error": error}
 
 
+def _elevenlabs_languages() -> set[str]:
+    """The languages ElevenLabs speaks for us (the app's own list; English and Swahili if the app is not loaded)."""
+    app = sys.modules.get("webapp.app")
+    try:
+        return set(app._studio_languages())
+    except Exception:  # noqa: BLE001 - a missing list must not take the provider choice away
+        return {"en", "sw"}
+
+
 def alternatives(order, kind: str) -> list[dict]:
     """Every provider that could take this step for this order, with whether it is connected and whether it fits the languages."""
     src, tgt = order["source_lang"], order["target_lang"]
@@ -406,6 +416,8 @@ def alternatives(order, kind: str) -> list[dict]:
         add("piper", fits=tgt == "en", note="English only")
         if current == "elevenlabs":
             add("elevenlabs", note="The premium voice this order was sold with")
+        elif not isinstance(order, dict):         # a real order, not the stand-in the defaults are checked against
+            add("elevenlabs", fits=tgt in _elevenlabs_languages(), note="Realistic voices; uses ElevenLabs credits")
     return [r for r in rows if r["name"] != "stub"]
 
 
