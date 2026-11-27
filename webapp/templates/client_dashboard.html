@@ -14,7 +14,7 @@
   </div>
 
 
-<div class="card ds-card wizard-card" id="new-project"{% if error or request.query_params.get('prepaid') or request.query_params.get('exception_requested') %} data-ow-error="1"{% endif %}>
+<div class="card ds-card wizard-card ow-wide" id="new-project"{% if error or request.query_params.get('prepaid') or request.query_params.get('exception_requested') %} data-ow-error="1"{% endif %}>
   {# The order window: when a person starts an order it fills the screen so they can focus (the form on one side, a picture of what
      they are doing on the other). This line runs before the page is drawn, so the window is there from the first frame. Without
      scripts the form simply stays on the page as it always was. #}
