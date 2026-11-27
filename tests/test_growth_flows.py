@@ -1,4 +1,4 @@
-"""Try before signing up, magic-link sign-in, "Not ready? Tell us why", free-minute prompts, "a plan would have cost less", and the Monday numbers."""
+"""Try before signing up, magic-link sign-in, "Unsure? Ask Kauli assistant", free-minute prompts, "a plan would have cost less", and the Monday numbers."""
 import calendar
 import shutil
 import sys
@@ -125,9 +125,10 @@ def test_the_sign_in_page_offers_a_link_by_email_and_never_reveals_which_address
     assert last.status_code == 429
 
 
-# ------------------------------------------------------------------------------------------------------- "Not ready? Tell us why"
-def test_the_review_step_has_the_prompt_and_the_answers_are_kept(env):
-    assert "Not ready? Tell us why" in env.client.get("/account").text
+# ------------------------------------------------------------------------------------------------------- "Unsure? Ask Kauli assistant"
+def test_the_review_step_offers_the_assistant_and_the_answers_that_were_sent_are_kept(env):
+    page = env.client.get("/account").text
+    assert "Unsure? Ask Kauli assistant" in page and "Not ready? Tell us why" not in page
     ok = env.client.post("/account/exit-reason", json={"reason": "price", "note": "Too much for one file", "step": "review"})
     assert ok.status_code == 200 and ok.json() == {"ok": True}
     assert env.client.post("/account/exit-reason", json={"reason": "bogus"}).status_code == 400
@@ -227,3 +228,8 @@ def test_it_is_sent_once_on_monday_to_the_chosen_address_and_staff_can_send_it_n
     r = env.client.post("/staff/analytics/kpi/send", follow_redirects=False)
     assert r.status_code == 303 and len(mails) == 2
 
+
+
+def test_someone_who_stops_to_ask_the_assistant_is_counted_for_staff(env):
+    assert env.client.post("/account/exit-reason", json={"reason": "unsure", "step": "review"}).json() == {"ok": True}
+    assert env.db.exit_reason_counts(0) == [{"reason": "unsure", "n": 1}]

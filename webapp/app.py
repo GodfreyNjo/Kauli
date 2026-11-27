@@ -3916,7 +3916,8 @@ def guest_save(request: Request, email: str = Form(...), next: str = Form("/acco
 
 @app.post("/account/exit-reason")
 async def exit_reason(request: Request):
-    """The review step's "Not ready? Tell us why": one tap, optional note. It explains the drop-off between review and submit."""
+    """The review step's "Unsure? Ask Kauli assistant": a quiet note that someone stopped to ask, plus the older reasons that were
+    sent from the list this link used to open. It explains the drop-off between review and submit."""
     user = current_user(request)
     if not user or user["role"] != "client":
         return JSONResponse({"error": "Please sign in."}, status_code=401)
@@ -3925,7 +3926,7 @@ async def exit_reason(request: Request):
     except Exception:  # noqa: BLE001
         return JSONResponse({"error": "Bad request."}, status_code=400)
     reason = str(body.get("reason") or "")[:40]
-    if reason not in ("price", "accuracy", "language", "speed", "just_looking", "other"):
+    if reason not in ("price", "accuracy", "language", "speed", "just_looking", "other", "unsure"):
         return JSONResponse({"error": "Choose one of the reasons."}, status_code=400)
     db.add_exit_reason(user["id"], str(body.get("step") or "review")[:20], reason, str(body.get("note") or "").strip()[:500])
     return JSONResponse({"ok": True})

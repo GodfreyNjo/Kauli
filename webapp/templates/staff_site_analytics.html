@@ -213,10 +213,10 @@
 
   <div class="sx-row sx-row-2">
     <section class="sa-card" aria-labelledby="sx-exit-h">
-      <header class="sa-card-head"><div><h2 id="sx-exit-h">Why people stop at the review step</h2><p>From "Not ready? Tell us why" on the last step before submitting.</p></div></header>
+      <header class="sa-card-head"><div><h2 id="sx-exit-h">Why people stop at the review step</h2><p>From "Unsure? Ask Kauli assistant" on the last step before submitting.</p></div></header>
       {% if d.exit_reasons %}
       {% set top_n = d.exit_reasons[0].n %}
-      <ul class="sa-bars sa-bars-wide">{% for r in d.exit_reasons %}<li><span>{{ {'price': 'The price', 'accuracy': 'Not sure it is accurate enough', 'language': 'Needs another language or service', 'speed': 'Needs it faster', 'just_looking': 'Only looking', 'other': 'Something else'}.get(r.reason, r.reason) }}</span><em class="muted">{{ r.n }}</em><i><u style="width: {{ 100 * r.n / top_n }}%"></u></i><b></b></li>{% endfor %}</ul>
+      <ul class="sa-bars sa-bars-wide">{% for r in d.exit_reasons %}<li><span>{{ {'price': 'The price', 'accuracy': 'Not sure it is accurate enough', 'language': 'Needs another language or service', 'speed': 'Needs it faster', 'just_looking': 'Only looking', 'other': 'Something else', 'unsure': 'Stopped to ask the assistant'}.get(r.reason, r.reason) }}</span><em class="muted">{{ r.n }}</em><i><u style="width: {{ 100 * r.n / top_n }}%"></u></i><b></b></li>{% endfor %}</ul>
       {% if d.exit_notes %}<h4>In their words</h4><ul class="sx-bullets">{% for n in d.exit_notes %}<li>{{ n.note }}</li>{% endfor %}</ul>{% endif %}
       {% else %}<p class="muted">No answers yet. They appear here as people use the prompt.</p>{% endif %}
     </section>
