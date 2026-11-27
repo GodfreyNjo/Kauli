@@ -38,6 +38,7 @@ def test_choosing_this_order_moves_it_to_the_provider_and_makes_every_voice_line
     monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: seen.setdefault("mixed", True))
     reply = _apply(env, dub)
     assert reply.status_code == 303 and "notice=" in reply.headers["location"]
+    assert "working=Piper" in reply.headers["location"]            # the page then asks whether this tab is still needed
     provider_apply.wait(dub["id"])
     assert env.db.get_order(dub["id"])["tts"] == "piper"                      # the order keeps the new provider
     assert seen["order_provider"] == "piper" and seen["stale"] == ["s0", "s1", "s2"] and seen["mixed"]
@@ -57,6 +58,7 @@ def test_the_order_page_asks_this_order_or_next_orders_and_the_models_page_does_
     _staff(env)
     page = env.client.get(f"/staff/orders/{dub['id']}").text
     assert 'id="pf-ask"' in page and "This order" in page and "Next orders" in page
+    assert 'id="pf-working"' in page and "Close this tab" in page
     assert f"/staff/orders/{dub['id']}/apply-provider" in page
     assert 'id="pf-ask"' not in env.client.get("/staff/models").text
 

@@ -36,6 +36,14 @@
     <button type="button" id="pf-ask-cancel" class="secondary">Cancel</button>
   </div>
 </dialog>
+<dialog class="pf-ask" id="pf-working" aria-labelledby="pf-working-title">
+  <h3 id="pf-working-title">Now working with <span id="pf-working-name"></span></h3>
+  <p class="muted" id="pf-working-text">The order carries on in the background without you, so you can close this tab if you like.</p>
+  <div class="pf-ask-actions">
+    <button type="button" id="pf-working-close">Close this tab</button>
+    <button type="button" id="pf-working-stay" class="secondary">Stay here</button>
+  </div>
+</dialog>
 <form method="post" action="/staff/orders/{{ switch_order }}/apply-provider" id="pf-apply" hidden>
   <input type="hidden" name="kind"><input type="hidden" name="provider"><input type="hidden" name="clone">
 </form>
@@ -65,6 +73,27 @@
   document.getElementById('pf-ask-cancel').addEventListener('click', function () { close(false); });
   dialog.addEventListener('cancel', function () { close(false); });
   document.getElementById('pf-ask-next').addEventListener('click', function () { pending.select.form.submit(); });
+  // A switch the system accepted brings the page back here with ?working=<provider>: it is working with it now, so ask whether this
+  // tab is still needed. The address is cleaned afterwards, so a reload does not ask again.
+  var working = new URLSearchParams(location.search).get('working');
+  if (working) {
+    var asked = document.getElementById('pf-working');
+    document.getElementById('pf-working-name').textContent = working;
+    try {
+      var cleaned = new URL(location.href); cleaned.searchParams.delete('working');
+      history.replaceState(null, '', cleaned.pathname + cleaned.search + cleaned.hash);
+    } catch (e) { /* an address we may not change */ }
+    document.getElementById('pf-working-stay').addEventListener('click', function () { asked.close(); });
+    document.getElementById('pf-working-close').addEventListener('click', function () {
+      window.close();                                              // only a tab a script opened will close; any other stays
+      setTimeout(function () {
+        document.getElementById('pf-working-text').textContent = 'This browser will not let a page close itself. Close the tab yourself: the order carries on without you.';
+        document.getElementById('pf-working-close').hidden = true;
+        document.getElementById('pf-working-stay').textContent = 'OK';
+      }, 350);
+    });
+    asked.showModal();
+  }
   document.getElementById('pf-ask-this').addEventListener('click', function () {
     var form = document.getElementById('pf-apply');
     var asked = document.querySelector('input[name="pf-voice"]:checked');

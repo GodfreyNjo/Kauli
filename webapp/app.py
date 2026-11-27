@@ -10985,7 +10985,9 @@ def staff_switch_provider(request: Request, order_id: str, kind: str = Form(...)
                       f"{provider_health.NAMES.get(provider, provider)} and retried"
                       + (" from the audio: the earlier transcript was kept as a backup file." if redo else "."))
     worker.submit_job(order_id, resume=not redo)
-    return RedirectResponse(f"/staff/orders/{order_id}?notice={quote('Switched to ' + provider_health.NAMES.get(provider, provider) + ' and retrying.')}", status_code=303)
+    said = provider_health.NAMES.get(provider, provider)
+    notice = quote("Switched to " + said + " and retrying.")
+    return RedirectResponse(f"/staff/orders/{order_id}?notice={notice}&working={quote(said)}", status_code=303)
 
 
 @app.post("/staff/orders/{order_id}/apply-provider")
@@ -11015,7 +11017,7 @@ def staff_apply_provider(request: Request, order_id: str, kind: str = Form(...),
     provider_apply.start_revoice(order, user, provider, clone=wants_clone)
     said = provider_health.NAMES.get(provider, provider)
     notice = quote("Switched to " + said + ". Preparing the voice lines now.")
-    return RedirectResponse(f"/staff/orders/{order_id}?notice={notice}",
+    return RedirectResponse(f"/staff/orders/{order_id}?notice={notice}&working={quote(said)}",
                             status_code=303)
 
 
