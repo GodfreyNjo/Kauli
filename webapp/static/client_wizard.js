@@ -1206,6 +1206,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           const pre = new FormData();
           pre.append("filename", f.name);
           pre.append("content_type", f.type || "application/octet-stream");
+          pre.append("size", String(f.size));              // the storage link is signed for exactly this many bytes; without it the server refuses
           const px = await send("POST", "/account/orders/presign-upload", pre);
           let data = null;
           try { data = JSON.parse(px.responseText); } catch (err) { data = null; }
