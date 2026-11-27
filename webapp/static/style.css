@@ -11222,3 +11222,30 @@ html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, 
   .lh-trust { grid-template-columns: repeat(4, 1fr); }
   .lh-guides { grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---- The "your file is being set up" window: quiet, classic and premium. Smaller circles drawn with fine lines, generous space,
+   a hairline of gold under the title, and no heavy fills (static/order_follow.js paints the steps; static/ring.js the circle) ---- */
+.wup { background: rgba(6, 12, 26, 0.68); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.wup .wup-window { width: min(500px, 100%); padding: 42px 46px 36px; border-radius: 18px; border: 1px solid rgba(150, 170, 205, 0.22);
+  box-shadow: 0 50px 100px -40px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.wup .wup-window h2 { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: 0.02em; }
+.wup .wup-window h2::after { content: ""; display: block; width: 44px; height: 1px; margin: 14px auto 0; background: linear-gradient(90deg, transparent, #c9ab62, transparent); }
+.wup .wup-sub { margin: 10px 0 0; font-size: 0.92rem; }
+.wup .wup-ringbox { margin: 22px 0 4px; }
+.wup .kp-ring { --ring: 56px; }
+.wup .kp-ring .kr-track { stroke: rgba(130, 150, 185, 0.26); stroke-width: 2; }
+.wup .kp-ring .kr-arc { stroke-width: 2.5; }
+.wup .wizard-steps { margin: 26px auto 0; max-width: 340px; gap: 2px; text-align: left; }
+.wup .wizard-steps li { padding: 8px 0 8px 34px; font-size: 0.94rem; font-weight: 500; letter-spacing: 0.01em; line-height: 1.4; color: var(--muted); }
+.wup .wizard-steps li::before { width: 16px; height: 16px; top: 10px; left: 1px; border: 1.5px solid rgba(150, 170, 205, 0.5); background: none; }
+.wup .wizard-steps li.is-done { color: var(--heading-ink); }
+.wup .wizard-steps li.is-done::before { background: #3b6fd4; border-color: #3b6fd4; }
+.wup .wizard-steps li.is-done::after { left: 6.5px; top: 14px; width: 3.5px; height: 7px; border-width: 0 1.5px 1.5px 0; }
+.wup .wizard-steps li.is-current { color: var(--heading-ink); font-weight: 600; }
+.wup .wizard-steps li.is-current::before { -webkit-mask: none; mask: none; background: none; border: 1.5px solid rgba(150, 170, 205, 0.3);
+  border-top-color: #5b93f0; border-radius: 50%; animation: kp-throb 0.9s linear infinite; }
+.wup .wup-close { top: 14px; right: 16px; width: 30px; height: 30px; font-size: 1.25rem; opacity: 0.7; }
+.wup .wup-close:hover { opacity: 1; }
+.wup .kp-ring .kr-arc, .wup .kp-ring[data-mode="spin"] .kr-arc, .wup .kp-ring--blue[data-mode="spin"] .kr-arc { stroke: #5b93f0; }
+.wup .kp-ring[data-mode="done"] .kr-arc { stroke: #c9ab62; }
+.wup .kp-ring .kr-check { stroke: #c9ab62; stroke-width: 2.2; }
