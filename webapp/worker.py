@@ -27,7 +27,7 @@ from kauli.pipeline import run as kauli_run  # noqa: E402
 from kauli.models import Job  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from kauli.subtitles import to_vtt  # noqa: E402
-from . import account_hub, db, lifecycle, logging_setup, mailer, notifications, provider_health  # noqa: E402
+from . import account_hub, db, logging_setup, mailer, notifications, provider_health  # noqa: E402
 from . import dub_flow, transcript_alerts, transcript_reuse  # noqa: E402
 from . import order_emails  # noqa: E402
 
@@ -187,11 +187,6 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
     db.update_order_status(order_id, "processing")
     db.set_processing_stage(order_id, "prepare")
     log.info("job started", extra={"job_id": order_id, "user_id": order["client_id"], "is_retry": is_retry})
-    if not is_retry:
-        try:
-            lifecycle.order_received(order)                       # "we have your order", from Kauli Orders
-        except Exception:  # noqa: BLE001 - an email must never hold up the work
-            log.warning("order confirmation failed", extra={"job_id": order_id}, exc_info=True)
     resume = is_retry
     if not is_retry and "reuse_of" in order.keys() and order["reuse_of"]:
         try:

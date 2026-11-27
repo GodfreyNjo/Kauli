@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12297 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12315 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -81,7 +81,7 @@ docstring instead, then run the script.
 | `lead_playbook.py` | 527 | Real, ready-to-use outreach content for the CRM's bulk-researched leads (NGOs, media houses, and future categories) - staff_lead_detail.html shows whichever stage matches the lead's own real pipeline ... |
 | `legacy_orders.py` | 33 | Old orders that were parked for a staff sign-off nobody asked for |
 | `legacy_paths.py` | 44 | Old addresses that still work: they send the visitor to the new one |
-| `lifecycle.py` | 508 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
+| `lifecycle.py` | 558 | The messages that follow a sale, each sent from the person a customer would expect to hear from: |
 | `live_progress.py` | 23 | The words the order page shows while an order is being made: what it is doing right now, in one word |
 | `locales.py` | 553 | Translated marketing-landing copy for the localized pages (/es, /zh, /ar ...) |
 | `locations.py` | 60 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
@@ -149,7 +149,7 @@ docstring instead, then run the script.
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
-| `worker.py` | 312 | Runs the real kauli pipeline in a background thread and syncs order status |
+| `worker.py` | 307 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |

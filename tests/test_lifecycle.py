@@ -47,19 +47,74 @@ def test_each_kind_of_email_comes_from_the_person_a_customer_would_expect(env, m
     assert sent[-1]["to"] == client["email"] and sent[-1]["sender_name"] == "Kauli Orders" and sent[-1]["subject"] == "Your order is ready: Call.mp3"
 
 
-def test_a_customer_is_told_when_work_on_their_order_starts_once_and_only_for_their_own_orders(env, wav_bytes, monkeypatch):
+def _unpaid(env, order_id, minutes_ago, cost=4.2):
+    """The order is at the payment stage, unpaid, and has been for `minutes_ago` minutes."""
+    then = time.time() - minutes_ago * 60
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET status = 'pending_payment', cost_usd = ?, status_changed_at = ?, created_at = ? "
+                 "WHERE id = ?", (cost, then, then, order_id))
+    conn.commit()
+    conn.close()
+    return env.db.get_order(order_id)
+
+
+def _set(env, sql, *args):
+    conn = env.db.get_conn()
+    conn.execute(sql, args)
+    conn.commit()
+    conn.close()
+
+
+def test_we_have_your_order_goes_to_someone_with_no_plan_unpaid_over_ten_minutes(env, wav_bytes, monkeypatch):
     sent = _mail(monkeypatch)
-    order = _order(env, wav_bytes)
-    assert lifecycle.order_received(order) is True and len(sent) == 1
-    assert sent[0]["sender_name"] == "Kauli Orders" and sent[0]["subject"].startswith("We have your order") and f"/account/orders/{order['id']}" in sent[0]["html"]
-    assert "Stop these emails" not in sent[0]["html"]                                          # a confirmation is not marketing
-    assert lifecycle.order_received(order) is False and len(sent) == 1                         # never twice
-    other = _order(env, wav_bytes)
-    _deliver(env, other["id"], 1, notes="Recorded by Kauli in an online meeting.")
-    assert lifecycle.order_received(env.db.get_order(other["id"])) is False                    # an order Kauli placed itself
+    waiting = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=11)
+    assert lifecycle.sweep_payment_nudge() == 1 and len(sent) == 1
+    mail = sent[0]
+    assert mail["sender_name"] == "Kauli Orders" and mail["subject"].startswith("We have your order")
+    assert f"/account/orders/{waiting['id']}/pay" in mail["html"] and "$4.20" in mail["text"]
+    assert lifecycle.sweep_payment_nudge() == 0 and len(sent) == 1                  # never twice for one order
+
+
+def test_it_waits_ten_minutes_gives_up_after_days_and_needs_an_unpaid_order(env, wav_bytes, monkeypatch):
+    sent = _mail(monkeypatch)
+    _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=9)                       # not yet ten minutes
+    _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=60 * 24 * 4)             # four days: too late to say it
+    started = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=30)
+    _set(env, "UPDATE orders SET status = 'processing' WHERE id = ?", started["id"])   # paid and under way
+    free = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=30, cost=0)      # nothing to pay
+    assert lifecycle.order_received(free) is False
+    assert lifecycle.sweep_payment_nudge() == 0 and sent == []
+
+
+def test_it_skips_a_plan_holder_someone_paying_now_and_a_switch_that_is_off(env, wav_bytes, monkeypatch):
+    sent = _mail(monkeypatch)
+    order = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=15)
+    env.db.set_subscription_plan("u1", "pro", 30)                                   # now on a plan
+    assert lifecycle.order_received(order) is False and sent == []
+    _set(env, "UPDATE subscriptions SET status = 'cancelled' WHERE user_id = 'u1'")  # the plan has ended
+    _set(env, "INSERT INTO payments (id, user_id, plan, order_id, amount_usd, currency, provider, status, created_at) "
+              "VALUES ('p1', 'u1', 'free', ?, 4.2, 'USD', 'paystack', 'pending', ?)", order["id"], time.time() - 120)
+    assert lifecycle.order_received(order) is False and sent == []                  # a payment began two minutes ago
+    _set(env, "UPDATE payments SET created_at = ? WHERE id = 'p1'", time.time() - 3600)   # abandoned an hour ago
     env.db.set_flag("lifecycle_confirm", "0")
-    third = _order(env, wav_bytes)
-    assert lifecycle.order_received(third) is False and len(sent) == 1                         # switched off by staff
+    assert lifecycle.order_received(order) is False and sent == []                  # switched off by staff
+    env.db.set_flag("lifecycle_confirm", "1")
+    assert lifecycle.order_received(order) is True and len(sent) == 1
+
+
+def test_kaulis_own_orders_and_unsubscribed_customers_are_left_alone(env, wav_bytes, monkeypatch):
+    sent = _mail(monkeypatch)
+    ours = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=20)
+    _set(env, "UPDATE orders SET instr_notes = 'Recorded by Kauli in a meeting.' WHERE id = ?", ours["id"])
+    assert lifecycle.order_received(env.db.get_order(ours["id"])) is False
+    mine = _unpaid(env, _order(env, wav_bytes)["id"], minutes_ago=20)
+    _set(env, "UPDATE users SET marketing_consent = 0, marketing_consent_at = ? WHERE id = 'u1'", time.time())
+    assert lifecycle.order_received(mine) is False and sent == []
+
+
+def test_starting_work_on_an_order_no_longer_sends_we_have_your_order():
+    import inspect
+    assert "order_received" not in inspect.getsource(worker)
 
 
 def test_review_requests_go_by_timing_alone_to_everyone_delivered_to_and_never_twice(env, wav_bytes, monkeypatch):

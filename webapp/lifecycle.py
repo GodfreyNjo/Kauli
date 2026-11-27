@@ -1,6 +1,8 @@
 """The messages that follow a sale, each sent from the person a customer would expect to hear from:
 
-  - "We have your order" (Kauli Orders): the moment work on an order starts. Transactional; on unless staff switch it off.
+  - "We have your order" (Kauli Orders): only to a customer who is not on a plan and whose order has sat at the payment stage,
+    unpaid, for more than ten minutes. It says the order is set up and links to payment. It is not sent when work starts,
+    and not to anyone on a plan or anyone who is paying right now. On unless staff switch it off.
   - "How did it go?" (Kauli Customer Success): a few days after a delivery, asking for an honest review on Trustpilot. Everyone who got
     work delivered is asked on the same neutral terms (when their order was delivered), never picked by how happy they seem: Trustpilot's
     rules forbid inviting only the pleased customers, and the same email always carries a private way to tell us what went wrong.
@@ -39,9 +41,12 @@ REBOOK_REPEAT_DAYS = 60
 REBOOK_STALE_DAYS = 180                # after this it is win-back territory
 VIP_ORDERS, VIP_WINDOW_DAYS = 5, 180
 MAX_SENDS_PER_SWEEP = 25
+NUDGE_AFTER_S = 10 * 60                # an order this long at the payment stage, unpaid, gets "we have your order"...
+NUDGE_UNTIL_S = 3 * DAY                # ...and not at all once it is older than this
 DEFAULT_TRUSTPILOT = "https://www.trustpilot.com/evaluate/kauli-forgemedia.com"
 AUTOMATIONS = {
-    "confirm": ("Order confirmation", "Emails the customer when work on their order starts.", True),
+    "confirm": ("We have your order",
+                "Emails a customer with no plan whose order has waited unpaid at the payment stage for 10 minutes.", True),
     "review": ("Review requests", "Asks customers for a Trustpilot review a few days after delivery.", False),
     "rebook": ("Come-back reminders", "Nudges a customer when their usual time between orders has passed.", False),
     "vip": ("Regulars", "Thanks customers with many orders and tells them what that means.", False),
@@ -136,20 +141,63 @@ def _automated(order) -> bool:
     return notes.startswith(AUTOMATED_NOTES)
 
 
-def order_received(order) -> bool:
-    """Called as work on a customer's order starts."""
-    if not enabled("confirm") or _automated(order):
+def _on_a_plan(client) -> bool:
+    """Whether this customer (or the team they belong to) has a plan in force, as opposed to paying per order."""
+    from . import billing
+    scope = db.get_team_owner_for_member(client["id"]) or client["id"]
+    return billing.effective_plan(client, db.get_subscription_current(scope)) != "free"
+
+
+def _paying_now(user_id: str, now: float) -> bool:
+    """A payment started in the last few minutes: they are at the payment page this moment, so they are left alone."""
+    conn = db.get_conn()
+    try:
+        row = conn.execute("SELECT 1 FROM payments WHERE user_id = ? AND status = 'pending' AND created_at > ? LIMIT 1",
+                           (user_id, now - NUDGE_AFTER_S)).fetchone()
+    finally:
+        conn.close()
+    return bool(row)
+
+
+def order_received(order, now: float | None = None) -> bool:
+    """"We have your order", for one order: only when its customer is not on a plan and it has sat unpaid at the payment
+    stage for more than ten minutes (and not for days), they are not paying this moment, and they have not asked for no
+    email. Once per order."""
+    now = now or time.time()
+    if not enabled("confirm") or _automated(order) or order["status"] != "pending_payment" or not (order["cost_usd"] or 0) > 0:
+        return False
+    waiting = now - (order["status_changed_at"] or order["created_at"] or now)
+    if not NUDGE_AFTER_S < waiting <= NUDGE_UNTIL_S:
         return False
     client = db.get_user(order["client_id"])
-    if not client or client["role"] != "client":
+    if pay_reminder.skip_reason(client) or _on_a_plan(client) or _paying_now(client["id"], now):
         return False
     if not _record(client["id"], "order_received", order["id"]):
         return False
-    human = (order["review_tier"] or "ai") != "ai"
-    when = ("A person reviews every human-reviewed order, so it takes a little longer. The expected delivery time is on your order page, and we email you again the moment it is ready."
-            if human else "Instant AI orders usually finish within minutes, and we email you again the moment yours is ready.")
-    return _email("orders", client, f"We have your order: {order['original_filename']}", [f"Thanks. We have started work on {order['original_filename']}.", when],
-                  "Follow your order", f"{_base()}/account/orders/{order['id']}", unsubscribe=False)
+    lines = ["Thanks. We have your order, and it is all set up."] + pay_reminder.lines_for(dict(order))
+    return _email("orders", client, f"We have your order: {order['original_filename']}", lines, "Finish and start my order",
+                  f"{_base()}/account/orders/{order['id']}/pay", unsubscribe=True)
+
+
+def sweep_payment_nudge(base_url: str = "") -> int:
+    """Run every few minutes: send "we have your order" to the orders that have just passed ten minutes unpaid."""
+    if not enabled("confirm"):
+        return 0
+    now = time.time()
+    conn = db.get_conn()
+    try:
+        rows = conn.execute("SELECT * FROM orders WHERE status = 'pending_payment' AND COALESCE(cost_usd, 0) > 0 "
+                            "AND COALESCE(status_changed_at, created_at) BETWEEN ? AND ? "
+                            "ORDER BY COALESCE(status_changed_at, created_at) LIMIT ?",
+                            (now - NUDGE_UNTIL_S, now - NUDGE_AFTER_S, MAX_SENDS_PER_SWEEP * 4)).fetchall()
+    finally:
+        conn.close()
+    sent = 0
+    for order in rows:
+        if sent >= MAX_SENDS_PER_SWEEP:
+            break
+        sent += 1 if order_received(order, now) else 0
+    return sent
 
 
 # ------------------------------------------------------------------------------------------------ 2. how did it go
@@ -460,8 +508,10 @@ def staff_test(request: Request, kind: str = Form("review")):
         ok = _email("success", me, "You are one of our regulars", ["You have had 5 projects delivered by Kauli in the last few months, and we noticed. Thank you.",
                                                                   "From now on your messages to us are read first, and we will tell you about new things before we tell everyone else."], "Open my account", f"{_base()}/account/home", unsubscribe=True)
     else:
-        ok = _email("orders", me, f"We have your order: {sample['filename']}", [f"Thanks. We have started work on {sample['filename']}.", "Instant AI orders usually finish within minutes, and we email you again the moment yours is ready."],
-                    "Follow your order", f"{_base()}/account", unsubscribe=False)
+        order = {"id": "sample", "original_filename": sample["filename"], "cost_usd": 4.2}
+        ok = _email("orders", me, f"We have your order: {sample['filename']}",
+                    ["Thanks. We have your order, and it is all set up."] + pay_reminder.lines_for(order),
+                    "Finish and start my order", f"{_base()}/account", unsubscribe=True)
     return _back("notice" if ok else "error", f"A sample was sent to {user['email']}." if ok else "The sample could not be sent. Check that email is set up.")
 
 

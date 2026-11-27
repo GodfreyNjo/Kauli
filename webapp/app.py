@@ -12233,6 +12233,24 @@ def _activation_nudge_loop() -> None:
 threading.Thread(target=_activation_nudge_loop, daemon=True).start()
 
 
+# ---------------------------------------------------- "we have your order" ----
+# An order that has sat unpaid at the payment stage for ten minutes gets one email (lifecycle.order_received), so
+# they are looked for every few minutes, not hourly like the sweeps above.
+PAYMENT_NUDGE_INTERVAL_S = 5 * 60
+
+
+def _payment_nudge_loop() -> None:
+    while True:
+        time.sleep(PAYMENT_NUDGE_INTERVAL_S)
+        try:
+            lifecycle.sweep_payment_nudge()
+        except Exception as exc:  # noqa: BLE001 - one bad sweep must not kill the loop forever
+            api_log.warning("payment nudge sweep failed", extra={"error": str(exc)})
+
+
+threading.Thread(target=_payment_nudge_loop, daemon=True).start()
+
+
 def _winback_loop() -> None:
     """Once a day: take back finished free months, and (only when KAULI_WINBACK_AUTOSEND is switched on) offer a new one to
     customers who paid and went quiet. Sleeps first, like the loops above."""
