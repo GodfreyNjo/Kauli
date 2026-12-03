@@ -160,7 +160,7 @@ docstring instead, then run the script.
 |---|---:|---|
 | `caption_formats.py` | 317 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
-| `directions.py` | 49 | Notes to the voice that an editor writes into a line, in brackets |
+| `directions.py` | 52 | Notes to the voice that an editor writes into a line, in brackets |
 | `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
 | `dub_markup.py` | 152 | The small markup a dubbing editor types into a translated line to steer the voice |
 | `dub_mix.py` | 154 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
