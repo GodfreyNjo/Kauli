@@ -58,8 +58,12 @@ def start_plan(request: Request, plan: str, interval: str = "month"):
 
 
 def order_prefill(request: Request) -> dict:
-    """Form values the order window starts with because of where the visitor came from (/start/human)."""
-    return {"review_tier": "human"} if request.query_params.get("start") == "human" else {}
+    """Form values the order window starts with because of where the visitor came from: /start/human, or the
+    home page's Dubbing card."""
+    chosen = {"review_tier": "human"} if request.query_params.get("start") == "human" else {}
+    if request.query_params.get("service") == "dub":
+        chosen["service_level"] = "dub"
+    return chosen
 
 
 # ------------------------------------------------------------------------------------- the one-click plan checkout

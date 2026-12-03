@@ -11310,4 +11310,6 @@ html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, 
 .pay-suggestion { font-weight: 600; margin: 8px 0; }
 .demo-checks { border: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 16px; margin: 0 0 12px; }
 .demo-version { margin: 16px 0; } .demo-version video { width: 100%; max-height: 420px; background: #000; border-radius: 10px; margin-bottom: 10px; }
-.dub-start { max-width: 420px; margin: 0 auto; }
+.dub-start { max-width: 420px; margin: 28px auto 0; }
+.hm-card-two { display: flex; flex-direction: column; min-width: 0; }
+.hm-card-two small { font-size: .78rem; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

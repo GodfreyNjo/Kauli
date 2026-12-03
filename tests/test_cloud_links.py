@@ -153,6 +153,6 @@ def test_the_upload_step_always_offers_the_link_box_and_a_recorder_with_a_meter_
 def test_every_language_has_the_five_card_names():
     from webapp import ui_text
     for code, catalog in ui_text.CATALOG.items():
-        for key in ("act_upload_t", "act_rec_t", "act_yt_t", "act_meet_t", "act_cloud_t"):
+        for key in ("act_upload_t", "act_rec_t", "act_yt_t", "act_meet_t", "act_cloud_t", "act_dub_t", "act_dub_s"):
             assert catalog.get(key), (code, key)
     assert re.search(r"process", ui_text.EN["act_cloud_t"], re.I)

@@ -153,7 +153,7 @@ docstring instead, then run the script.
 | `solution_sectors.py` | 221 | The look and words of five sector pages: NGOs, media and broadcast, call centers, courses and training, interviews |
 | `staff_decks.py` | 76 | The slide decks staff can download from Staff > Resources: one each for customers, investors, impact partners and recruiting language experts, as PowerPoint (to edit and present) and PDF (to send and ... |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
-| `start_intents.py` | 84 | From a button on the pricing page to the account, with the choice already made |
+| `start_intents.py` | 88 | From a button on the pricing page to the account, with the choice already made |
 | `studio_pack.py` | 190 | The studio pack: a dub laid out the way a film or broadcast post-production team takes it |
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |
@@ -164,7 +164,8 @@ docstring instead, then run the script.
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 138 | Nothing is transcribed twice |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
-| `ui_text.py` | 1817 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
+| `ui_text.py` | 1821 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
+| `ui_text_cards.py` | 15 | Words for account home cards added after the main catalog (which may not grow): (title, hint) by language |
 | `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |
 | `ui_text_pay.py` | 101 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `unlock_payments.py` | 22 | Paying to open one transcript |

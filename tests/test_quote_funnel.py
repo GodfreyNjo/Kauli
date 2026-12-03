@@ -30,6 +30,7 @@ def _leads(env) -> list:
 def test_only_the_email_is_asked_for_first(env):
     page = env.client.get("/dubbing/quote").text
     assert 'action="/dubbing/quote/start"' in page and 'name="target_langs"' not in page
+    assert "Work Email<input" in page and ">Submit</button>" in page and "Start with your email" not in page
 
 
 def test_an_address_we_cannot_reach_is_not_saved(env):

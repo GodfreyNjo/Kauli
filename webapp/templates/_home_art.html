@@ -102,6 +102,20 @@
 </svg>
 {%- endmacro %}
 
+{#- Dubbing: a video with a voice waveform, and a cloud-link badge. -#}
+{% macro art_dub() -%}
+<svg viewBox="0 0 200 130" role="img" aria-hidden="true" class="hm-art">
+  <ellipse cx="96" cy="112" rx="60" ry="7" fill="#0878c8" fill-opacity=".14"/>
+  <rect x="34" y="24" width="118" height="80" rx="16" fill="#0878c8"/>
+  <path d="M82 42l30 15-30 15z" fill="#fff"/>
+  <g stroke="#fff" stroke-width="3.2" stroke-linecap="round"><path d="M50 86v6M60 82v14M70 87v4M80 80v18M90 85v8M100 81v16M110 86v6M120 83v12M130 88v2"/></g>
+  <circle cx="150" cy="30" r="21" fill="#fff" stroke="#dbe6fb" stroke-width="3"/>
+  <g stroke="#0878c8" stroke-width="4" stroke-linecap="round" fill="none">
+    <path d="M146 34a7 7 0 0 0 10 0l5-5a7 7 0 0 0-10-10l-2 2"/><path d="M154 26a7 7 0 0 0-10 0l-5 5a7 7 0 0 0 10 10l2-2"/>
+  </g>
+</svg>
+{%- endmacro %}
+
 {#- The upload card on the new-project page: a media file with a waveform and an upload badge. -#}
 {% macro art_media() -%}
 <svg viewBox="0 0 200 130" role="img" aria-hidden="true" class="hm-art">

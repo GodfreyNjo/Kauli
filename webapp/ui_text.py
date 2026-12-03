@@ -10,6 +10,8 @@ the word, so no language needs plural forms.
 """
 from __future__ import annotations
 
+from .ui_text_cards import DUB_CARD
+
 LANGS = ("en", "es", "zh", "ar", "fr", "pt", "de", "hi", "ja", "ko", "sw")
 RTL = {"ar"}
 NATIVE = {"en": "English", "es": "Español", "zh": "中文", "ar": "العربية", "fr": "Français", "pt": "Português", "de": "Deutsch",
@@ -1776,6 +1778,8 @@ issue_review = Timu yetu inaikagua
 """)
 
 CATALOG = {"es": _ES, "zh": _ZH, "ar": _AR, "fr": _FR, "pt": _PT, "de": _DE, "hi": _HI, "ja": _JA, "ko": _KO, "sw": _SW}
+for _lang, (_title, _hint) in DUB_CARD.items():          # the home page's Dubbing card
+    (EN if _lang == "en" else CATALOG[_lang]).update(act_dub_t=_title, act_dub_s=_hint)
 from .ui_text_pay import KEYS as _PAY_KEYS, TEXT as _PAY_TEXT  # noqa: E402
 for _lang, _words in _PAY_TEXT.items():                        # the payment page's words
     (EN if _lang == "en" else CATALOG[_lang]).update(zip(_PAY_KEYS, _words, strict=True))

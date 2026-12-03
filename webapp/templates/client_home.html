@@ -5,7 +5,7 @@
 {% include "_nudges.html" %}
 {% from "_ds.html" import ico, file_ic, status_pill, svc_cell, langs_cell with context %}
 {% from "_pager.html" import pager %}
-{% from "_home_art.html" import art_upload, art_youtube, art_sample, art_tools, art_record, art_meeting, art_cloud, stat_icon %}
+{% from "_home_art.html" import art_upload, art_youtube, art_sample, art_tools, art_record, art_meeting, art_cloud, art_dub, stat_icon %}
 
 <div class="ds-page hm-page">
   {% if request.query_params.get("deleted") %}<p class="ok" role="status">Order deleted. Its recording and files are no longer in your account.</p>{% endif %}
@@ -29,6 +29,10 @@
     <a class="hm-card primary" href="/account#order-form">
       <span class="hm-art-wrap">{{ art_upload() }}</span>
       <span class="hm-card-foot"><strong>{{ t('act_upload_t') }}</strong><span class="go">{{ ico('arrow', 18) }}</span></span>
+    </a>
+    <a class="hm-card" href="/account?source=cloud&amp;service=dub#order-form" id="home-dubbing">
+      <span class="hm-art-wrap">{{ art_dub() }}</span>
+      <span class="hm-card-foot"><span class="hm-card-two"><strong>{{ t('act_dub_t') }}</strong><small>{{ t('act_dub_s') }}</small></span><span class="go">{{ ico('arrow', 18) }}</span></span>
     </a>
     <a class="hm-card" href="/account?source=record#order-form">
       <span class="hm-art-wrap">{{ art_record() }}</span>

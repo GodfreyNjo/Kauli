@@ -1,4 +1,4 @@
-"""The account home's seven action cards, the in-browser recorder, and the other pieces added to the order pages."""
+"""The account home's eight action cards, the in-browser recorder, and the other pieces added to the order pages."""
 import re
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ def _hrefs(page):
     return set(re.findall(r'<a class="hm-card[^"]*" href="([^"]+)"', page))
 
 
-def test_home_has_the_seven_action_cards_with_the_right_destinations(env):
+def test_home_has_the_action_cards_with_the_right_destinations(env):
     env.monkeypatch.setenv("RECALL_API_KEY", "test-key")           # the meeting card links only when it is on
     page = env.client.get("/account/home").text
     hrefs = _hrefs(page)
@@ -25,6 +25,15 @@ def test_home_has_the_seven_action_cards_with_the_right_destinations(env):
     for label in ("Upload &amp; Process", "Record &amp; Process", "Process from YouTube", "Process Meeting",
                   "Process from Cloud", "See sample", "Connect tools"):
         assert f"<strong>{label}</strong>" in page, label
+
+
+def test_the_dubbing_card_opens_a_cloud_link_order_with_dubbing_chosen(env):
+    page = env.client.get("/account/home").text
+    assert "/account?source=cloud&amp;service=dub#order-form" in _hrefs(page) and "Paste a cloud link" in page
+    order = env.client.get("/account?source=cloud&service=dub").text
+    chosen = re.search(r'name="service_level" value="dub"[^>]*checked', order, re.S)
+    assert chosen and "Dub a video from the cloud" in order
+    assert "Dub a video from the cloud" not in env.client.get("/account?source=cloud").text
 
 
 def test_the_cloud_card_needs_no_setup_because_pasting_a_share_link_works_without_keys(env):

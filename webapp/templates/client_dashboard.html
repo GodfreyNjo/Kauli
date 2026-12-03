@@ -32,7 +32,7 @@
     <h2 class="ow-title" id="ow-title" data-for="upload">Upload &amp; Process</h2>
     <h2 class="ow-title" data-for="youtube">Process from a Video Link</h2>
     <h2 class="ow-title" data-for="record">Record &amp; Process</h2>
-    <h2 class="ow-title" data-for="cloud">Process from Cloud</h2>
+    <h2 class="ow-title" data-for="cloud">{{ 'Dubbing' if request.query_params.get('service') == 'dub' else 'Process from Cloud' }}</h2>
   </div>
   <p class="ow-sub">Audio or video &middot; AI or human review</p>
   <div class="mk-title">
@@ -597,8 +597,13 @@
       <p>Paste the link of a YouTube, Vimeo, TikTok, Twitch, Dailymotion, SoundCloud, Loom or Rumble video you have the rights to, and get a transcript, subtitles or a translation without downloading anything.</p></div>
     <div class="ow-side-v" data-for="record"><h3>Record in your browser</h3><div class="ow-art">{{ art_record() }}</div>
       <p>Record your voice, or the sound of another tab such as a call, then process it like any other file.</p></div>
+    {% if request.query_params.get('service') == 'dub' %}
+    <div class="ow-side-v" data-for="cloud"><h3>Dub a video from the cloud</h3><div class="ow-art">{{ art_cloud() }}</div>
+      <p>Paste the share link of your video from Google Drive, OneDrive or Dropbox, then choose the language to dub into. Nothing to download first.</p></div>
+    {% else %}
     <div class="ow-side-v" data-for="cloud"><h3>Process from the cloud</h3><div class="ow-art">{{ art_cloud() }}</div>
       <p>Paste a share link from Google Drive, OneDrive or Dropbox. No sign-in to those services is needed.</p></div>
+    {% endif %}
   </aside>
   </div>
 </div>
