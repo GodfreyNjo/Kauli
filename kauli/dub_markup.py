@@ -16,6 +16,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from .directions import without_notes
+
 PAUSE_MS = 600
 SHORT_BREAK_MS = 300
 MAX_PAUSE_MS = 5000
@@ -71,7 +73,7 @@ def written_text(text: str) -> str:
         if m.group("kind") == "v":
             return m.group("body").split("|", 1)[0]
         return ""
-    return _clean(_TAG.sub(show, text or ""))
+    return without_notes(_clean(_TAG.sub(show, text or "")))
 
 
 def spoken_text(text: str) -> str:

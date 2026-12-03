@@ -47,9 +47,10 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from . import web_security  # noqa: E402
 from . import billing, db, supabase_auth, worker, upload_security, logging_setup, rate_limit, medium_publish, devto_publish, blog_ai_assist, order_ai_assist, youtube_poll, mailer, notifications, tat, r2_uploads, ip_intel, ga_events, nav_icons, youtube_captions, lead_playbook, charts, transcript_export, mcp_server, notion_export, video_links, order_memory, pricing_engine, unlock_payments, locked_preview  # noqa: E402
 from kauli import caption_formats, timing  # noqa: E402
-from kauli.models import Job, Segment, Word, apply_speaker_paragraphs, label_speakers, split_off_speaker_tag  # noqa: E402
-from kauli.mixer import build_timeline, write_wav_mono, extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
-from kauli.pipeline import drop_stray_final_words, split_gap_span, translate_segment, translate_gap_tag, apply_stretch_fit, resolve_voice_for_segment, _insert_non_speech_segments, spell_out_text, render_gap_audio, strip_bracket_tags_for_tts  # noqa: E402
+from kauli.models import (Job, Segment, Word, apply_speaker_paragraphs, carry_paragraphs, label_speakers,  # noqa: E402
+                          set_italic, split_off_speaker_tag, wholly_italic)
+from kauli.mixer import extract_reference_clip, extract_audio_window, time_stretch  # noqa: E402
+from kauli.pipeline import drop_stray_final_words, split_gap_span, translate_segment, translate_gap_tag, apply_stretch_fit, resolve_voice_for_segment, _insert_non_speech_segments, render_gap_audio  # noqa: E402
 from kauli.providers import get_asr, get_mt, get_tts  # noqa: E402
 from kauli.providers.tts import PIPER_VOICES  # noqa: E402
 from kauli.providers.asr import TRANSKRIPTOR_LANGUAGES  # noqa: E402
@@ -57,7 +58,7 @@ from kauli.providers import asr_kikuyu_draft  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, dub_flow, provider_apply, draft_audio  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -1091,6 +1092,19 @@ def _drop_stray_ending(job: Job, order) -> bool:
     return True
 
 
+def _settle_paragraphs(job: Job) -> bool:
+    """Done once per job, after which breaks are the editor's call: every new speaker starts a new paragraph, and (for
+    jobs from before breaks followed into the translation) every break in the transcript is put on the translation."""
+    changed = False
+    if not job.speaker_paragraphs_applied:
+        apply_speaker_paragraphs(job.segments)
+        job.speaker_paragraphs_applied = changed = True
+    if not job.paragraphs_carried:
+        carry_paragraphs(job.segments)
+        job.paragraphs_carried = changed = True
+    return changed
+
+
 def _split_long_gaps(job: Job) -> bool:
     """Cut every non-speech segment longer than two seconds into one-second cells (see kauli.pipeline.split_gap_span) so each second can carry its
     own sound tag. A tag already typed stays on the first second. A silence that already has rendered dub audio is left alone: its audio belongs to
@@ -1250,6 +1264,14 @@ def _build_target_cells(seg) -> list[dict]:
     return cells
 
 
+def _line_voice(order, job: Job, seg, text: str, tts_provider, voice_id):
+    """(provider, voice) for one line: the voice chosen for its speaker in the dubbing editor, else the dub's own."""
+    if kedapp_voices.voice_of(job, seg.speaker_id):
+        speaker = kedapp_voices.route(order, job, seg, kedapp_jobs.level_for(order), text)
+        return speaker.provider, speaker.voice
+    return tts_provider, resolve_voice_for_segment(job, seg, voice_id, tts_provider.name)
+
+
 def _render_segment_audio(order, job: Job, seg, tts_provider, voice_id) -> None:
     """Synthesizes ONE segment's audio and applies the real time-stretch-
     fit logic (the same kauli.pipeline.run's own TTS loop uses) - mutates
@@ -1278,22 +1300,14 @@ def _render_segment_audio(order, job: Job, seg, tts_provider, voice_id) -> None:
         # pipeline run already does.
         render_gap_audio(seg, order["audio_path"], Path(order["outdir"]) / "segments", tts_provider.sample_rate)
         return
-    # A leading speaker tag ("RIGATHI GACHAGUA:") is caption metadata, not
-    # a line to speak aloud - see kauli.pipeline.run's identical stripping
-    # in the main pipeline's own TTS loop. subs_*.srt/vtt still caption the
-    # full text, tag included - only what's actually synthesized changes.
-    _tag, text = split_off_speaker_tag(seg.final_text.strip())
-    text = text.strip()
-    # Same reasoning, for an inline [Applause]/[MUZIKI YACHEZA] sound tag
-    # typed into an otherwise-spoken segment's text - the voice reads the
-    # real words, never the bracket tag itself.
-    text = strip_bracket_tags_for_tts(text)
+    # What the voice says, by the dubbing editor's own rules, so both editors voice a line alike: the speaker's name and
+    # sound captions are left out, directions in brackets are performed, spell-out is applied.
+    text = kedapp_render.spoken_words(seg)
     if not text:
         return
-    if seg.spell_out:
-        text = spell_out_text(text)
     raw = Path(order["outdir"]) / "segments" / f"{seg.segment_id}.wav"
-    seg_voice_id = resolve_voice_for_segment(job, seg, voice_id, tts_provider.name)
+    tts_provider, seg_voice_id = _line_voice(order, job, seg, text, tts_provider, voice_id)
+    tts_provider, text = kedapp_voices.performed(order, kedapp_jobs.level_for(order), tts_provider, text)
     rendered = tts_provider.synthesize(text, str(raw), voice_id=seg_voice_id)
 
     seg.time_stretch_pct = 0.0
@@ -1304,7 +1318,7 @@ def _render_segment_audio(order, job: Job, seg, tts_provider, voice_id) -> None:
     # already did - same time_stretch (pitch-preserving ffmpeg atempo) tool,
     # just a second pass. Deliberately does NOT try to re-fit back into
     # budget_ms afterward: an editor asking for "20% slower" is explicitly
-    # choosing to run past the original slot, and mixer.build_timeline's own
+    # choosing to run past the original slot, and the mix's own
     # non-overlap guarantee (hard-clip at the next segment's start) is what
     # keeps that from ever audibly colliding with what comes after.
     if seg.manual_pace_pct:
@@ -1319,7 +1333,7 @@ def _render_segment_audio(order, job: Job, seg, tts_provider, voice_id) -> None:
 
     seg.audio_path = str(raw)
     seg.rendered_duration_ms = rendered
-    seg.voice_id = seg_voice_id or tts_provider.name
+    seg.voice_id, seg.audio_stale = seg_voice_id or tts_provider.name, False
 
 
 def _resynthesize_full_dub(order, job: Job, tts_name: str, voice_id: str | None,
@@ -1343,13 +1357,7 @@ def _resynthesize_full_dub(order, job: Job, tts_name: str, voice_id: str | None,
             continue
         _render_segment_audio(order, job, seg, tts_provider, voice_id)
 
-    sr = tts_provider.sample_rate
-    track = build_timeline(
-        [(s.start_ms, s.audio_path) for s in job.segments],
-        job.source_duration_ms or (job.segments[-1].end_ms if job.segments else 0),
-        sample_rate=sr,
-    )
-    write_wav_mono(str(Path(order["outdir"]) / f"dub_{order['target_lang']}.wav"), track, sr)
+    kedapp_render.rebuild_mix(order, job)                     # the same mix as the dubbing editor: windows and background
     (Path(order["outdir"]) / f"subs_{order['target_lang']}.srt").write_text(to_srt(job), encoding="utf-8")
     (Path(order["outdir"]) / f"subs_{order['target_lang']}.vtt").write_text(to_vtt(job), encoding="utf-8")
     job.save(str(Path(order["outdir"]) / "manifest.json"))
@@ -1430,21 +1438,17 @@ def _resynthesize_one_segment(order, job: Job, seg) -> None:
     tts_name, voice_id = _current_tts_route(order)
     tts_provider = get_tts(tts_name)
     _render_segment_audio(order, job, seg, tts_provider, voice_id)
-
-    sr = tts_provider.sample_rate
-    track = build_timeline(
-        [(s.start_ms, s.audio_path) for s in job.segments],
-        job.source_duration_ms or (job.segments[-1].end_ms if job.segments else 0),
-        sample_rate=sr,
-    )
-    write_wav_mono(str(Path(order["outdir"]) / f"dub_{order['target_lang']}.wav"), track, sr)
+    kedapp_render.rebuild_mix(order, job)
 
 
 def _apply_segment_edit(order, job: Job, seg, text: str, resynthesize: bool) -> None:
     """Shared by the plain-form review screen and the JS editor's save calls -
     one place that knows how to correct a segment, optionally re-render its
     audio, and rebuild the deliverables that depend on it."""
+    spoken_before = kedapp_render.spoken_words(seg)
     seg.edited_text = text.strip() or None
+    if seg.audio_path and kedapp_render.spoken_words(seg) != spoken_before:
+        seg.audio_stale = True                               # cleared again if it is voiced below
     seg.approved = True
     seg.translation_stale = False  # a human just hand-edited this English text themselves -
     # whether or not they clicked Re-translate, they've now dealt with it directly
@@ -6647,6 +6651,20 @@ def _rewrite_caption_files(order, job) -> None:
     (out / f"transcript_{order['source_lang']}.srt").write_text(to_srt(job, source=True), encoding="utf-8")
 
 
+def _tidy_edit(text: str) -> str:
+    """Typed text with the spaces tidied and its paragraph breaks kept."""
+    paragraphs = [" ".join(p.split()) for p in re.split(r"\n\s*\n", text)]
+    return "\n\n".join(p for p in paragraphs if p)
+
+
+def _note_edit(seg, before: tuple[str, str, str]) -> bool:
+    """After a text edit, given (source, translation, spoken words) as they were: audio that no longer says the line is
+    marked to be voiced again. True when the text changed."""
+    if seg.audio_path and kedapp_render.spoken_words(seg) != before[2]:
+        seg.audio_stale = True
+    return (seg.source_final_text, seg.final_text) != before[:2]
+
+
 @app.post("/account/orders/{order_id}/transcript")
 def client_edit_transcript(request: Request, order_id: str, body: dict = Body(...)):
     """A client corrects their own Instant AI transcript. Edits are stored beside the original text (never over it), the caption
@@ -6682,8 +6700,8 @@ def client_edit_transcript(request: Request, order_id: str, body: dict = Body(..
             if field in e:
                 if not isinstance(e[field], str) or len(e[field]) > MAX_EDIT_CHARS:
                     return JSONResponse({"error": "a line is too long to save"}, status_code=400)
-                texts[field] = " ".join(e[field].split())
-        before = (seg.source_final_text, seg.final_text)
+                texts[field] = _tidy_edit(e[field])
+        before = (seg.source_final_text, seg.final_text, kedapp_render.spoken_words(seg))
         if same_language and texts:
             text = texts.get("source", texts.get("target"))
             seg.source_edited_transcript = text or None
@@ -6696,8 +6714,7 @@ def client_edit_transcript(request: Request, order_id: str, body: dict = Body(..
             if "target" in texts:
                 seg.edited_text = texts["target"] or None
                 seg.translation_stale = False
-        if (seg.source_final_text, seg.final_text) != before:
-            changed += 1
+        changed += _note_edit(seg, before)
     if changed:
         _rewrite_caption_files(order, job)
         job.save(str(Path(order["outdir"]) / "manifest.json"))
@@ -11182,10 +11199,7 @@ def staff_editor(request: Request, order_id: str, notice: str | None = None, app
             "Job hasn't finished processing yet - nothing to edit.", status_code=404)
     opened_changes = _drop_stray_ending(job, order)                                     # a word invented over the closing music is removed
     opened_changes = _split_long_gaps(job) | _repair_leaked_translations(job) | opened_changes   # silences cut into seconds; leaked commentary cleaned
-    if not job.speaker_paragraphs_applied:                                              # every new speaker starts a new paragraph, once: after that it is the editor's call
-        apply_speaker_paragraphs(job.segments)
-        job.speaker_paragraphs_applied = True
-        opened_changes = True
+    opened_changes = _settle_paragraphs(job) | opened_changes
     if opened_changes:
         job.save(str(Path(order["outdir"]) / "manifest.json"))
 
@@ -11425,6 +11439,18 @@ def _retranslate_and_resync(order, job: Job, seg, mt_provider=None) -> None:
         _resynthesize_one_segment(order, job, seg)
 
 
+def _save_source_text(seg, text: str, paragraph: bool) -> None:
+    """Keep a corrected transcript line. A paragraph break before it, and a line set wholly in italics, are the
+    translation's layout too, including a translation a person has written."""
+    was_paragraph, was_italic = seg.para_start_source, wholly_italic(seg.source_final_text)
+    seg.source_edited_transcript = text or None
+    seg.para_start_source = paragraph                    # a paragraph break right before this segment's first word
+    if paragraph != was_paragraph:
+        seg.para_start_target = paragraph
+    if seg.edited_text and wholly_italic(seg.source_final_text) != was_italic:
+        seg.edited_text = set_italic(seg.edited_text, not was_italic)
+
+
 @app.post("/staff/orders/{order_id}/segments/{segment_id}/source")
 def editor_save_source(request: Request, order_id: str, segment_id: str, body: dict = Body(...)):
     """Step 1 of the editor's workflow: correct the Swahili ASR transcript
@@ -11452,8 +11478,7 @@ def editor_save_source(request: Request, order_id: str, segment_id: str, body: d
 
     text = body.get("text", "").strip()
     changed = (text or None) != seg.source_final_text
-    seg.source_edited_transcript = text or None
-    seg.para_start_source = bool(body.get("para_start"))              # a paragraph break right before this segment's first word
+    _save_source_text(seg, text, bool(body.get("para_start")))
     auto_retranslated = False
     retranslate_error = None
     if changed:
@@ -11589,9 +11614,7 @@ def editor_redub(request: Request, order_id: str, body: dict = Body(...)):
                 continue
             _render_segment_audio(order, job, seg, tts_provider, voice_id)
             redone += 1
-        track = build_timeline([(s.start_ms, s.audio_path) for s in job.segments],
-                               job.source_duration_ms or (job.segments[-1].end_ms if job.segments else 0), sample_rate=tts_provider.sample_rate)
-        write_wav_mono(str(Path(order["outdir"]) / f"dub_{order['target_lang']}.wav"), track, tts_provider.sample_rate)
+        kedapp_render.rebuild_mix(order, job)
     except Exception as exc:  # noqa: BLE001 - a real provider failure comes back as a message the editor can show
         traceback.print_exc()
         return JSONResponse({"error": f"{tts_name} provider failed: {exc}"}, status_code=502)

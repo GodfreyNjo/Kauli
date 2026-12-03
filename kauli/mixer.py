@@ -68,7 +68,7 @@ def extract_reference_clip(source_path: str, start_ms: int, end_ms: int,
 
 
 def extract_audio_window(source_path: str, start_ms: int, end_ms: int,
-                          out_path: str, sample_rate: int = 22050) -> bool:
+                          out_path: str, sample_rate: int = 22050, jump: bool = False) -> bool:
     """Cuts an exact window of the SOURCE audio, resampled to sample_rate,
     mono - used to carry the real music/applause/laughter/instrument-break
     bed through a non-speech gap in the dub (see
@@ -76,13 +76,15 @@ def extract_audio_window(source_path: str, start_ms: int, end_ms: int,
     there. Same ffmpeg operation extract_reference_clip already does for
     XTTS's cloning reference - kept as its own function so a call site
     reads for what it's actually doing, not "grabbing a voice sample".
+    `jump` seeks straight to the window instead of decoding up to it: much quicker late in a long recording, for a
+    use (listening for a speaker's pitch) where a few milliseconds do not matter.
     Returns False if ffmpeg is unavailable or the window is empty/invalid."""
     if not has_ffmpeg() or end_ms <= start_ms:
         return False
+    window = ["-ss", f"{start_ms / 1000:.3f}", "-to", f"{end_ms / 1000:.3f}"]
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error",
-         "-i", source_path,
-         "-ss", f"{start_ms / 1000:.3f}", "-to", f"{end_ms / 1000:.3f}",
+         *(window if jump else []), "-i", source_path, *([] if jump else window),
          "-ar", str(sample_rate), "-ac", "1",
          out_path],
         check=True, timeout=180,  # a real music/applause gap can run much longer than a 6-20s voice reference

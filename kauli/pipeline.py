@@ -482,7 +482,7 @@ def translate_segment(seg, mt_provider, source_lang: str, target_lang: str, cps:
     translation that's merely a little too long for its own slot gets a
     real chance to fit into a directly-following silent gap instead of
     being flagged or clipped unnecessarily (see _borrowed_budget_ms)."""
-    seg.target_language = target_lang
+    seg.target_language, seg.para_start_target = target_lang, seg.para_start_target or seg.para_start_source
     seg.budget_ms = _borrowed_budget_ms(seg, all_segments)
     target_chars = max(10, int(seg.budget_ms / 1000 * cps))
 

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from kauli import dub_levels, dub_markup, dub_mix, dub_ops
+from kauli import directions, dub_markup, dub_mix, dub_ops
 from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
 from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
@@ -45,8 +45,13 @@ def _speakable(seg) -> str:
     """The text a voice reads for this line, still carrying the dubbing tags. It is what the editor sees in the line's
     box: a speaker's name in front of the words is shown apart from the box and is not read, anything else is."""
     _tag, text = split_off_name_tag(seg.final_text.strip())
-    text = strip_bracket_tags_for_tts(text.strip()).strip()
-    return spell_out_text(text) if seg.spell_out else text
+    text = strip_bracket_tags_for_tts(directions.as_tags(text)).strip()     # directions kept as tags, captions dropped
+    return spell_out_text(dub_markup.spoken_text(text)) if seg.spell_out else text
+
+
+def spoken_words(seg) -> str:
+    """The words a voice would read for this line now: when they change, the line's audio is out of date."""
+    return _speakable(seg)
 
 
 def audio_fingerprint(job, seg) -> str:
@@ -82,7 +87,7 @@ def resynthesize(order, job, seg, level: str) -> list[str]:
     text = _speakable(seg)
     speaker = kedapp_voices.route(order, job, seg, level, text)
     provider, voice = speaker.provider, speaker.voice
-    plan = dub_markup.plan(text, provider.name, dub_levels.allows(level, "emotion"))
+    plan = dub_markup.plan(text, provider.name, kedapp_voices.may_act(order, level))
     if not plan.chunks:
         seg.audio_path, seg.natural_ms, seg.rendered_duration_ms, seg.audio_stale = None, None, None, False
         return speaker.notices + plan.problems

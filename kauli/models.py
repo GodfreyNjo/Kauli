@@ -118,6 +118,33 @@ def apply_speaker_paragraphs(segments) -> bool:
     return changed
 
 
+def carry_paragraphs(segments) -> bool:
+    """A paragraph break in the transcript is a paragraph break in the translation: put on the translation every
+    break the source has and it lacks. True when any was added."""
+    missing = [s for s in segments if s.para_start_source and not s.para_start_target]
+    for seg in missing:
+        seg.para_start_target = True
+    return bool(missing)
+
+
+_ITALIC_RUN = re.compile(r"<i>.*?</i>", re.I | re.S)
+
+
+def wholly_italic(text: str) -> bool:
+    """Whether every word of a line (its speaker's name aside) is set in italics."""
+    _tag, rest = split_off_speaker_tag((text or "").strip())
+    return "<i>" in rest.lower() and not re.search(r"\w", _ITALIC_RUN.sub("", rest))
+
+
+def set_italic(text: str, on: bool) -> str:
+    """The line with its words (not its speaker's name) in italics, or with none."""
+    tag, rest = split_off_speaker_tag((text or "").strip())
+    rest = re.sub(r"</?i>", "", rest, flags=re.I).strip()
+    if on and rest:
+        rest = f"<i>{rest}</i>"
+    return f"{tag} {rest}".strip() if tag else rest
+
+
 @dataclass
 class Word:
     text: str
@@ -315,6 +342,7 @@ class Job:
     # Whether "every new speaker starts a new paragraph" has been applied to this job (see apply_speaker_paragraphs). It runs once, when the job
     # is made or first opened, so a paragraph break an editor later takes away stays away.
     speaker_paragraphs_applied: bool = False
+    paragraphs_carried: bool = False      # the source's paragraph breaks were once put on the translation too
 
     # The dubbing workstation: how the original sound under the dub is levelled (regions of {start_ms, end_ms, db}) and
     # how much care the customer asked for (light, standard or premium).

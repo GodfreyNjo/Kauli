@@ -14,13 +14,14 @@ speaker's own voice is only done with the customer's consent for voice cloning, 
 """
 from __future__ import annotations
 
+import copy
 import os
 import re
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from pathlib import Path
 
-from kauli import dub_levels, dub_ops, speaker_gender, voice_match
+from kauli import dub_levels, dub_markup, dub_ops, speaker_gender, voice_match
 from kauli.pipeline import resolve_voice_for_segment
 from kauli.providers import get_tts
 from kauli.providers.tts import ElevenLabsTTS
@@ -49,6 +50,21 @@ class Route:
 def allowed(order, level: str) -> bool:
     """ElevenLabs is for Premium jobs and for orders bought with the premium voice."""
     return level == "premium" or order["tts"] == "elevenlabs" or db.order_has_addon(order, "premium_voice")
+
+
+def may_act(order, level: str) -> bool:
+    """Whether directions to the voice are performed: on Premium jobs, and on orders bought with ElevenLabs' voice."""
+    return dub_levels.allows(level, "emotion") or order["tts"] == "elevenlabs"
+
+
+def performed(order, level: str, provider, text: str):
+    """(provider, text) for a voice given one line in one piece: directions become the tags it acts, on the model that
+    understands them (a copy of the provider, so the next line is not changed too), and are dropped otherwise."""
+    plan = dub_markup.plan(text, provider.name, may_act(order, level))
+    if plan.emotions:
+        provider = copy.copy(provider)
+        provider.model = os.environ.get("ELEVENLABS_MODEL_EMOTION", EMOTION_MODEL)
+    return provider, " ".join(chunk for chunk, _pause in plan.chunks)
 
 
 def voice_of(job, speaker_id: str | None) -> str | None:
@@ -83,7 +99,7 @@ def route(order, job, seg, level: str, text: str) -> Route:
     """Choose who speaks this line: ElevenLabs where it is needed and possible, otherwise the order's own voice."""
     base_name, base_voice = A._current_tts_route(order)
     picked = voice_of(job, seg.speaker_id) if allowed(order, level) else None
-    acts = dub_levels.allows(level, "emotion") and "{e:" in text
+    acts = may_act(order, level) and "{e:" in text
     if base_name == "elevenlabs" or picked or acts:
         why = problem(order, level, len(text))
         if why is None:
@@ -204,6 +220,12 @@ def _traits(order, job, speaker_ids: list[str]) -> list[dict]:
     return out
 
 
+def _gender_in(label: str) -> str:
+    """The gender a voice's own label states ("Amy - US English (female)"), or ""."""
+    found = re.search(r"\b(female|male)\b", label.lower())
+    return found.group(1) if found else ""
+
+
 def available(order, job, level: str) -> tuple[str, list[dict], str]:
     """The best voices this order can really use: (kind, voices, a note when the premium ones are not available)."""
     chars = sum(len(s.final_text) for s in job.segments if s.segment_type != "gap" and not s.retain_original)
@@ -214,10 +236,10 @@ def available(order, job, level: str) -> tuple[str, list[dict], str]:
             return "elevenlabs", premium, ""
         why = "ElevenLabs' voices could not be listed just now."
     if order["tts"] == "azure":
-        voices = [{"id": key, "name": label, "gender": "female" if "female" in label else "male"}
+        voices = [{"id": key, "name": label, "gender": _gender_in(label)}
                   for key, label in A._AZURE_VOICE_LABELS.items()]
         return "azure", voices, why
-    voices = [{"id": key, "name": info["label"], "gender": str(info.get("gender") or "")}
+    voices = [{"id": key, "name": info["label"], "gender": _gender_in(info["label"])}
               for key, info in A.PIPER_VOICES.items() if (A.PROJECT_ROOT / info["path"]).exists()]
     return "piper", voices, why
 

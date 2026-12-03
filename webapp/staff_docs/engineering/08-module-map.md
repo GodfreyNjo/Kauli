@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12318 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12341 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -70,10 +70,10 @@ docstring instead, then run the script.
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 171 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 176 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 150 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
-| `kedapp_voices.py` | 287 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
+| `kedapp_voices.py` | 309 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
@@ -160,12 +160,13 @@ docstring instead, then run the script.
 |---|---:|---|
 | `caption_formats.py` | 317 | More ways to deliver the same captions (kauli/subtitles.py decides what the captions are; this only writes them out): |
 | `cli.py` | 93 | Run the processing pipeline from the command line, without the website: `python -m kauli.cli run ...` |
+| `directions.py` | 49 | Notes to the voice that an editor writes into a line, in brackets |
 | `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
-| `dub_markup.py` | 150 | The small markup a dubbing editor types into a translated line to steer the voice |
+| `dub_markup.py` | 152 | The small markup a dubbing editor types into a translated line to steer the voice |
 | `dub_mix.py` | 154 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
 | `dub_ops.py` | 371 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
-| `mixer.py` | 150 | Lay rendered segments onto a single timeline |
-| `models.py` | 411 | Core data model |
+| `mixer.py` | 152 | Lay rendered segments onto a single timeline |
+| `models.py` | 439 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |
@@ -174,13 +175,13 @@ docstring instead, then run the script.
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
 | `providers/mt.py` | 648 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
-| `providers/separate.py` | 157 | Splitting a recording into the voices and everything else (music, applause, street noise) |
+| `providers/separate.py` | 165 | Splitting a recording into the voices and everything else (music, applause, street noise) |
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
-| `speaker_gender.py` | 145 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
+| `speaker_gender.py` | 147 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
 | `subtitles.py` | 305 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
-| `voice_match.py` | 99 | Choosing the most fitting ready-made voice for each speaker of a dub |
+| `voice_match.py` | 98 | Choosing the most fitting ready-made voice for each speaker of a dub |
 | `word_sync.py` | 84 | Where the speech really is, so words are timed to it |
 
 ## Command-line tools (`scripts/`)

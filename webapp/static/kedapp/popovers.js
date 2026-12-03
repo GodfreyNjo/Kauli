@@ -56,7 +56,9 @@ export function createPopovers(core, host, actions, shortcuts) {
     if (reply.note) box.append(make('p', 'kd-small', reply.note));
     reply.items.forEach((item) => {
       const line = make('div', 'kd-rec');
-      line.append(make('strong', '', `${item.name || item.speaker}: ${item.voice}${item.changes ? '' : ' (already in use)'}`),
+      const known = store.speakers.find((sp) => sp.id === item.speaker);
+      const who = (known && known.name) || item.name || item.speaker;
+      line.append(make('strong', '', `${who}: ${item.voice}${item.changes ? '' : ' (already in use)'}`),
         make('span', 'kd-small', item.reason));
       box.append(line);
     });

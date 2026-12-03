@@ -38,3 +38,9 @@ def test_two_labels_with_one_name_are_one_person_with_one_voice():
 
 def test_with_no_voices_there_is_nothing_to_recommend():
     assert recommend([_speaker("A", "male", 120.0)], [], "en") == []
+
+
+def test_a_standard_voices_gender_is_read_from_its_label():
+    from webapp.kedapp_voices import _gender_in
+    assert _gender_in("Amy - US English (female)") == "female" and _gender_in("Alan - British English (male)") == "male"
+    assert _gender_in("Rafiki (male)") == "male" and _gender_in("Default voice") == ""

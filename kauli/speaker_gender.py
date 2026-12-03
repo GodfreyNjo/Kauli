@@ -30,6 +30,7 @@ from .mixer import extract_audio_window
 _MALE_FEMALE_CROSSOVER_HZ = 165.0
 _MIN_VOICED_HZ = 70.0   # below this is almost certainly not a real voiced pitch (rumble/noise)
 _MAX_VOICED_HZ = 400.0  # above this is almost certainly a harmonic, not the fundamental
+_PITCH_SAMPLE_MS = 6000  # how much of a line is listened to: plenty for a pitch, and quick on any length of job
 
 # Azure's actual two Kiswahili neural voices (kauli/providers/tts.py) - the
 # only two real options this can map a detected gender onto today.
@@ -119,7 +120,8 @@ def estimate_speaker_pitches(job, source_audio_path: str, sample_clips_per_speak
         f0s: list[float] = []
         for seg in segs:
             with _temp_clip() as clip_path:
-                if not extract_audio_window(source_audio_path, seg.start_ms, seg.end_ms, clip_path, sample_rate=16000):
+                end_ms = min(seg.end_ms, seg.start_ms + _PITCH_SAMPLE_MS)
+                if not extract_audio_window(source_audio_path, seg.start_ms, end_ms, clip_path, 16000, jump=True):
                     continue
                 f0 = estimate_f0_hz(clip_path)
                 if f0 is not None:
