@@ -81,6 +81,7 @@ const load = (name) => import(`./${name}.js${V}`);
     },
     replace: (body) => act('replace', body),
     voice: (speaker, kind, key) => act(`speaker/${speaker}/voice`, { kind, key }),
+    voices: (items) => act('voice-recommendations', { items }),
     clone: (speaker) => act(`speaker/${speaker}/clone`, undefined, { audio: true }),
     async resynthStale(speaker) {                       // a batch at a time, until none are left
       let reply;

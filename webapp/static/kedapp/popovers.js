@@ -46,8 +46,38 @@ export function createPopovers(core, host, actions, shortcuts) {
   }
 
   // ---- speakers and their voices
+  // Kauli's recommendation: show who would get which voice and why, and change nothing until the editor says yes.
+  async function recommend(box, ask) {
+    ask.disabled = true; box.textContent = 'Listening to the speakers…';
+    let reply = null;
+    try { reply = await core.request('voice-recommendations', undefined, 'GET'); } catch { reply = null; }
+    ask.disabled = false; box.textContent = '';
+    if (!reply || !reply.items) { box.textContent = 'No recommendation could be made just now. Try again.'; return; }
+    if (reply.note) box.append(make('p', 'kd-small', reply.note));
+    reply.items.forEach((item) => {
+      const line = make('div', 'kd-rec');
+      line.append(make('strong', '', `${item.name || item.speaker}: ${item.voice}${item.changes ? '' : ' (already in use)'}`),
+        make('span', 'kd-small', item.reason));
+      box.append(line);
+    });
+    const changes = reply.items.filter((item) => item.changes);
+    if (!changes.length) { box.append(make('p', '', 'Every speaker already has the recommended voice.')); return; }
+    const row = make('div', 'kd-pop-actions');
+    box.append(make('p', 'kd-rec-ask', "Apply Kauli's voice recommendations?"), row);
+    row.append(button('Yes, apply', async () => {
+      if (await actions.voices(changes.map(({ speaker, kind, key }) => ({ speaker, kind, key })))) speakers.reopen();
+    }, 'kd-btn primary'), button('No, keep mine', () => { box.textContent = ''; }));
+  }
+
   function speakers() {
     host.append(heading('Speakers'));
+    const box = make('div', 'kd-recs');
+    const ask = button("Kauli's voice recommendations", () => recommend(box, ask));
+    host.append(ask, box);
+    const stale = store.speakers.reduce((n, sp) => n + (sp.stale || 0), 0);
+    if (stale) {
+      host.append(button(`Voice the ${stale} lines that changed`, async () => { await actions.resynthStale(); speakers.reopen(); }));
+    }
     store.speakers.forEach((sp) => {
       const row = make('div', 'kd-speaker'), dot = make('span', 'kd-dot'); dot.style.background = `var(--kd-c${sp.color}-line)`;
       const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.name || sp.id), make('span', 'kd-small', sp.voice));

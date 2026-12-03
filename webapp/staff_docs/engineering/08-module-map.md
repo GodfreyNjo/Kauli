@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12315 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12318 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -65,7 +65,7 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 362 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 385 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
@@ -73,7 +73,7 @@ docstring instead, then run the script.
 | `kedapp_render.py` | 171 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 150 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
-| `kedapp_voices.py` | 209 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
+| `kedapp_voices.py` | 287 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
@@ -112,7 +112,7 @@ docstring instead, then run the script.
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
-| `provider_health.py` | 549 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
+| `provider_health.py` | 571 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
@@ -149,7 +149,7 @@ docstring instead, then run the script.
 | `web_security.py` | 95 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
-| `worker.py` | 307 | Runs the real kauli pipeline in a background thread and syncs order status |
+| `worker.py` | 309 | Runs the real kauli pipeline in a background thread and syncs order status |
 | `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
@@ -172,15 +172,15 @@ docstring instead, then run the script.
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
 | `providers/asr_kikuyu_draft.py` | 122 | A machine draft of Kikuyu speech, for a person to correct |
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
-| `providers/mt.py` | 633 | Translation providers |
+| `providers/mt.py` | 648 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
-| `providers/separate.py` | 134 | Splitting a recording into the voices and everything else (music, applause, street noise) |
+| `providers/separate.py` | 157 | Splitting a recording into the voices and everything else (music, applause, street noise) |
 | `providers/tts.py` | 465 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
-| `speaker_gender.py` | 143 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
+| `speaker_gender.py` | 145 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
 | `subtitles.py` | 305 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
-| `voice_match.py` | 50 | Choosing the most fitting ready-made voice for each speaker of a dub |
+| `voice_match.py` | 99 | Choosing the most fitting ready-made voice for each speaker of a dub |
 | `word_sync.py` | 84 | Where the speech really is, so words are timed to it |
 
 ## Command-line tools (`scripts/`)

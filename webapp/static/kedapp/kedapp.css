@@ -159,6 +159,9 @@ html[data-theme="dark"] .kd-line .kd-card { background: var(--kd-panel); }
 .kd-dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
 .kd-speaker-body { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .kd-speaker-body select { flex: 1 1 140px; min-width: 0; }
+.kd-recs { margin: 6px 0; }
+.kd-rec { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--kd-line); }
+.kd-rec-ask { margin: 10px 0 0; font-weight: 600; }
 .kd-stale { color: var(--kd-warn); font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }
 .kd-dialog { border: 1px solid var(--kd-line); border-radius: 14px; padding: 20px; max-width: 460px; width: calc(100% - 32px); color: var(--kd-ink); background: var(--kd-panel); }
 .kd-dialog::backdrop { background: rgba(8, 24, 48, 0.45); }

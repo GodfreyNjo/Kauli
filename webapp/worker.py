@@ -27,7 +27,7 @@ from kauli.pipeline import run as kauli_run  # noqa: E402
 from kauli.models import Job  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from kauli.subtitles import to_vtt  # noqa: E402
-from . import account_hub, db, logging_setup, mailer, notifications, provider_health  # noqa: E402
+from . import account_hub, db, kedapp_separate, logging_setup, mailer, notifications, provider_health  # noqa: E402
 from . import dub_flow, transcript_alerts, transcript_reuse  # noqa: E402
 from . import order_emails  # noqa: E402
 
@@ -195,6 +195,8 @@ def _run_job(order_id: str, is_retry: bool = False) -> None:
                 log.info("transcript reused", extra={"job_id": order_id, "from_order": order["reuse_of"]})
         except Exception:  # noqa: BLE001 - if the earlier transcript cannot be used, the order simply runs in full
             log.warning("transcript reuse failed, running in full", extra={"job_id": order_id}, exc_info=True)
+    if order["service_level"] == "dub":
+        kedapp_separate.ensure(order)      # voices and background are told apart alongside, ready for the dub check
     try:
         dub_flow.staged(order, kauli_run)(
             audio_path=order["audio_path"],

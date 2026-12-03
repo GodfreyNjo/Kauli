@@ -549,61 +549,77 @@ _REGISTRY = {
 
 
 class ResilientMT(MTProvider):
-    """Same 'use X first, fall back to Y automatically' pattern
-    kauli.providers.asr.TranskriptorASR already uses for ASR (see that
-    class's own docstring) - here for MT. get_mt() returns one of these
-    instead of the bare named provider whenever a real, already-configured
-    fallback exists (see FALLBACK_CHAIN/_fallback_configured below), so a
-    caller selecting mt="claude" gets "Claude, and if it's actually down
-    fall back to Azure Translator" as ONE resolved behavior, not two
-    providers it has to orchestrate itself. fallback_used/fallback_reason
-    mirror TranskriptorASR's exact attribute names on purpose - callers
-    that already know to check an ASR provider for these can check an MT
-    provider the same way."""
-    def __init__(self, primary: MTProvider, fallback: MTProvider, fallback_name: str):
+    """The chosen translator, with every other connected one behind it.
+
+    When one fails, the next is tried on the same line, and so on down the list, so an order only fails when no
+    translator at all can take it. The one that answers is kept for the rest of the job: going back to a flaky
+    provider line by line would stitch two models' style and terms into one delivered order. fallback_used,
+    fallback_name and fallback_reason say what happened (the same names the speech-to-text and voice wrappers use);
+    fallback_notes has one line for each provider that failed."""
+
+    def __init__(self, primary: MTProvider, backups: list[MTProvider]):
         self.primary = primary
-        self.fallback = fallback
-        self.fallback_name = fallback_name
+        self.backups = backups
         self.name = primary.name
+        self.fallback_name = backups[0].name
         self.fallback_used = False
         self.fallback_reason: str | None = None
+        self.fallback_notes: list[str] = []
+        self._at = 0                                         # position in [primary, *backups] of the translator in use
 
     @property
     def total_cost_usd(self) -> float:
-        # Real cost from BOTH providers, summed - a mid-job switch means
-        # the primary genuinely already spent real money on whatever
-        # segments it completed before failing; reporting only whichever
-        # provider is "current" would silently drop that from
-        # ops_ai_spend_today (webapp/db.py) the moment a fallback fires.
-        return getattr(self.primary, "total_cost_usd", 0.0) + getattr(self.fallback, "total_cost_usd", 0.0)
+        # Every provider's real cost: whatever one spent before failing is still spent.
+        return sum(getattr(p, "total_cost_usd", 0.0) for p in (self.primary, *self.backups))
 
     def translate(self, text: str, target_chars: int, source_lang="sw", target_lang="en") -> dict:
-        # Once the primary has shown it's down, stay on the fallback for
-        # the rest of THIS job rather than re-trying (and possibly
-        # succeeding on) the primary per segment - a flaky primary
-        # otherwise produces a translation stitched from two different
-        # models' style/terminology choices within one delivered order,
-        # which is worse than a consistent fallback throughout.
-        if not self.fallback_used:
+        chain = [self.primary, *self.backups]
+        failed: list[tuple[str, Exception]] = []
+        for at in range(self._at, len(chain)):
+            provider = chain[at]
+            if at and not _takes_pair(provider.name, source_lang, target_lang):
+                continue
             try:
-                return self.primary.translate(text, target_chars, source_lang, target_lang)
-            except Exception as exc:  # noqa: BLE001 - any primary failure means "fall back", not "fail the order"
-                self.fallback_used = True
-                self.fallback_reason = f"{self.primary.name} failed ({exc}) - used {self.fallback_name} instead"
-        return self.fallback.translate(text, target_chars, source_lang, target_lang)
+                result = provider.translate(text, target_chars, source_lang, target_lang)
+            except Exception as exc:  # noqa: BLE001 - any failure means "try the next one", not "fail the order"
+                failed.append((provider.name, exc))
+                continue
+            if at != self._at:
+                self._moved_to(at, provider.name, failed)
+            return result
+        if len(failed) == 1:
+            raise failed[0][1]
+        tried = "; ".join(f"{n}: {e}" for n, e in failed)
+        raise RuntimeError(f"No translator could take this line. {tried}") from failed[0][1]
+
+    def _moved_to(self, at: int, name: str, failed: list) -> None:
+        self._at = at
+        self.fallback_used = True
+        self.fallback_name = name
+        self.fallback_notes += [f"{n} failed ({exc}) - used {name} instead" for n, exc in failed]
+        self.fallback_reason = self.fallback_notes[0]
 
 
-# Real fallback pairing, not every provider paired with every other one -
-# each entry is "if THIS fails, and a working alternative is actually
-# configured, use THAT instead". Azure Translator is the fallback target
-# across the board: it's the one MT provider here confirmed genuinely
-# bidirectional and Kiswahili-capable independent of Claude being up (see
-# that class's own docstring) - not just "some other provider happened to
-# be available".
-# Each entry lists its fallbacks in order; the first one that is really connected is used. Kauli's own model comes last: slower than
-# Azure, but it can never run out of quota.
-MT_FALLBACK_CHAIN = {"claude": ["azure-translate", "madlad"], "aws-translate": ["azure-translate", "madlad"],
-                     "lara": ["azure-translate", "madlad"], "azure-translate": ["madlad"]}
+# What to try when the chosen translator fails, in order; only the ones really connected are used. Azure comes early
+# because it takes the most language pairs. Kauli's own model comes last: slower, and refused for some pairs, but it
+# can never run out of quota.
+MT_FALLBACK_CHAIN = {"claude": ["azure-translate", "lara", "madlad"],
+                     "aws-translate": ["azure-translate", "lara", "madlad"],
+                     "lara": ["azure-translate", "madlad"], "azure-translate": ["lara", "madlad"],
+                     "madlad": ["azure-translate", "lara"]}
+
+
+def _takes_pair(name: str, source_lang: str, target_lang: str) -> bool:
+    """Kikuyu only ever goes to the two translators chosen for it, also as a backup."""
+    return name in ("claude", "lara") if "ki" in (source_lang, target_lang) else True
+
+
+def _every_provider(name: str) -> bool:
+    return True
+
+
+# The web app points this at its provider switchboard, so a translator staff turned off is not used as a backup either.
+fallback_allowed = _every_provider
 
 
 def _mt_fallback_configured(name: str) -> bool:
@@ -627,7 +643,6 @@ def get_mt(name: str, **kwargs) -> MTProvider:
     if name not in _REGISTRY:
         raise ValueError(f"Unknown MT provider '{name}'. Options: {list(_REGISTRY)}")
     primary = _REGISTRY[name](**kwargs)
-    fallback_name = next((f for f in MT_FALLBACK_CHAIN.get(name, []) if f != name and _mt_fallback_configured(f)), None)
-    if fallback_name:
-        return ResilientMT(primary, _REGISTRY[fallback_name](), fallback_name)
-    return primary
+    chain = MT_FALLBACK_CHAIN.get(name, [])
+    backups = [_REGISTRY[f]() for f in chain if _mt_fallback_configured(f) and fallback_allowed(f)]
+    return ResilientMT(primary, backups) if backups else primary

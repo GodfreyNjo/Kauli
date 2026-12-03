@@ -246,6 +246,15 @@ def background(request: Request, order_id: str, body: Annotated[dict, Body()]):
     return _apply(request, order_id, "Level the background", level)
 
 
+def _revoice(job, speaker_ids: set[str]) -> list[str]:
+    """Mark every line of these speakers as needing to be spoken again."""
+    lines = [s for s in job.segments if s.segment_type != "gap" and (s.speaker_id or "SPEAKER") in speaker_ids]
+    for seg in lines:
+        if not seg.retain_original:
+            dub_ops.mark_stale(seg)
+    return [s.segment_id for s in lines]
+
+
 @router.post("/speaker/{speaker_id}/voice")
 def speaker_voice(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
     """Give a speaker another voice. Their lines become stale until they are resynthesized, as the training
@@ -253,23 +262,37 @@ def speaker_voice(request: Request, order_id: str, speaker_id: str, body: Annota
     _user, order = open_job(request, order_id)
     level = kedapp_jobs.level_for(order)
 
-    def assign(job):
-        kind, key = body.get("kind"), body.get("key")
-        if kind == "elevenlabs" and kedapp_voices.allowed(order, level) and kedapp_voices.valid_choice(key):
-            job.speaker_voice_names[speaker_id] = kedapp_voices.PREFIX + key
-        elif kind == "piper" and key in A.PIPER_VOICES and (A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"]).exists():
-            job.speaker_voices[speaker_id] = str(A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"])
-        elif kind == "azure" and key in A._AZURE_VOICE_LABELS:
-            job.speaker_voice_names[speaker_id] = key
-        else:
-            raise dub_ops.OpError("That voice is not available on this job.")
-        ids = [s.segment_id for s in job.segments
-               if (s.speaker_id or "SPEAKER") == speaker_id and s.segment_type != "gap"]
-        for s in job.segments:
-            if s.segment_id in ids and not s.retain_original:
-                dub_ops.mark_stale(s)
-        return ids
-    return _apply(request, order_id, "Change a voice", assign, remix=False)
+    def choose(job):
+        kedapp_voices.assign(order, job, level, speaker_id, body.get("kind"), body.get("key"))
+        return _revoice(job, {speaker_id})
+    return _apply(request, order_id, "Change a voice", choose, remix=False)
+
+
+@router.get("/voice-recommendations")
+def voice_recommendations(request: Request, order_id: str):
+    """Kauli's recommended voice for each speaker. Nothing changes until the editor says yes."""
+    _user, order = open_job(request, order_id)
+    return kedapp_voices.recommendations(order, _load(order), kedapp_jobs.level_for(order))
+
+
+@router.post("/voice-recommendations")
+def apply_voice_recommendations(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    """Apply the recommendations the editor was shown, as one step that Undo takes back."""
+    _user, order = open_job(request, order_id)
+    level = kedapp_jobs.level_for(order)
+
+    def choose(job):
+        speakers = {s.speaker_id or "SPEAKER" for s in job.segments if s.segment_type != "gap"}
+        changed = set()
+        for item in body.get("items") or []:
+            sid, kind, key = str(item.get("speaker")), item.get("kind"), item.get("key")
+            if sid in speakers and kedapp_voices.current_choice(job, sid) != f"{kind}:{key}":
+                kedapp_voices.assign(order, job, level, sid, kind, key)
+                changed.add(sid)
+        if not changed:
+            raise dub_ops.OpError("Those voices are already in use.")
+        return _revoice(job, changed)
+    return _apply(request, order_id, "Apply Kauli's voice recommendations", choose, remix=False)
 
 
 @router.post("/resynth-stale")

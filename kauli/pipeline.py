@@ -751,9 +751,9 @@ def run(
     # original provider ran when it didn't for some/all segments.
     if getattr(mt_provider, "fallback_used", False):
         job.providers["mt"] = mt_provider.fallback_name
-        if mt_provider.fallback_reason:
-            job.warnings.append(mt_provider.fallback_reason)
-        log(f"      {mt_provider.fallback_reason or 'MT fell back to ' + mt_provider.fallback_name}")
+        for note in mt_provider.fallback_notes:
+            job.warnings.append(note)
+            log(f"      {note}")
 
     # Real dollar cost of this job's MT calls, when the provider tracks one
     # (ClaudeMT does; local/stub/AWS providers don't accrue a real per-call

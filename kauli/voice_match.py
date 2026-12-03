@@ -33,18 +33,66 @@ def _score(voice: dict, language: str) -> float:
     return score
 
 
-def choose_voices(speakers: dict[str, str | None], voices: list[dict], language: str) -> dict[str, str]:
-    """A voice id for each speaker. `speakers` maps a speaker id to "male", "female" or None (not known); `voices` are
-    dicts with at least an id and, where the provider says, gender, accent, age and use_case."""
+# where a voice counts as high or low for its gender (Hz), and how fast is fast (letters of speech a second)
+HIGH_PITCH = {"male": 135.0, "female": 215.0}
+LOW_PITCH = {"male": 108.0, "female": 190.0}
+FAST_PACE = 15.0
+
+
+def _fit(voice: dict, traits: dict) -> float:
+    """How well a voice's character matches how this speaker sounds, on top of how well it suits dubbing."""
+    gender, pitch, pace = traits.get("gender"), traits.get("pitch"), traits.get("pace")
+    age = str(voice.get("age") or "").lower().replace("-", "_").replace(" ", "_")
+    use = str(voice.get("use_case") or "").lower().replace(" ", "_")
+    score = 0.0
+    if pitch and gender in HIGH_PITCH:
+        young = pitch >= HIGH_PITCH[gender] and age == "young"
+        grown = pitch <= LOW_PITCH[gender] and age in ("middle_aged", "old")
+        score += 2.0 if young or grown else 0.0
+    if pace and pace >= FAST_PACE and use in ("conversational", "social_media"):
+        score += 1.0
+    return score
+
+
+def _why(voice: dict, traits: dict) -> str:
+    gender, pitch, pace = traits.get("gender"), traits.get("pitch"), traits.get("pace")
+    heard = [f"sounds {gender}" if gender in HIGH_PITCH else "pitch not clear enough to tell"]
+    if pitch and gender in HIGH_PITCH:
+        heard.append("higher voice" if pitch >= HIGH_PITCH[gender] else
+                     "deeper voice" if pitch <= LOW_PITCH[gender] else "mid-range voice")
+    if pace and pace >= FAST_PACE:
+        heard.append("talks fast")
+    label = ", ".join(str(voice[k]).replace("_", " ") for k in ("gender", "age", "accent") if voice.get(k))
+    return f"The speaker {', '.join(heard)}." + (f" This voice: {label}." if label else "")
+
+
+def recommend(speakers: list[dict], voices: list[dict], language: str) -> list[dict]:
+    """Kauli's voice recommendation: one voice for each speaker, with the reason.
+
+    `speakers` are dicts with an id and, where known, name, gender ("male"/"female"), pitch (Hz), pace (letters a
+    second) and lines. Labels that carry the same name are the same person and get the same voice. The speakers with
+    most lines choose first, and no voice is used twice while there is another that fits the speaker's gender."""
     if not voices:
-        return {}
-    ranked = sorted(voices, key=lambda v: (-_score(v, language), str(v.get("name") or "").lower()))
+        return []
+    people: dict[str, list[dict]] = {}
+    for sp in speakers:
+        people.setdefault(str(sp.get("name") or "").strip().lower() or f"#{sp['id']}", []).append(sp)
+    order = sorted(people.values(), key=lambda g: (-sum(s.get("lines") or 0 for s in g), g[0]["id"]))
     used: dict[str, int] = {}
-    out: dict[str, str] = {}
-    for speaker in sorted(speakers):
-        gender = speakers[speaker] if speakers[speaker] in ("male", "female") else None
-        pool = [v for v in ranked if gender and str(v.get("gender") or "").lower() == gender] or ranked
-        choice = min(pool, key=lambda v: used.get(v["id"], 0))       # a voice nobody has yet, else the least used
-        out[speaker] = choice["id"]
+    out = []
+    for group in order:
+        main = max(group, key=lambda s: (s.get("gender") in HIGH_PITCH, s.get("lines") or 0))
+        gender = main.get("gender") if main.get("gender") in HIGH_PITCH else None
+        pool = [v for v in voices if gender and str(v.get("gender") or "").lower() == gender] or voices
+        choice = min(pool, key=lambda v: (used.get(v["id"], 0), -(_score(v, language) + _fit(v, main)),
+                                          str(v.get("name") or "").lower()))
         used[choice["id"]] = used.get(choice["id"], 0) + 1
-    return out
+        out += [{"speaker": s["id"], "voice": choice["id"], "reason": _why(choice, main)} for s in group]
+    return sorted(out, key=lambda r: r["speaker"])
+
+
+def choose_voices(speakers: dict[str, str | None], voices: list[dict], language: str) -> dict[str, str]:
+    """A voice id for each speaker, when all that is known is how they sound: `speakers` maps a speaker id to
+    "male", "female" or None."""
+    picked = recommend([{"id": s, "gender": g} for s, g in speakers.items()], voices, language)
+    return {r["speaker"]: r["voice"] for r in picked}

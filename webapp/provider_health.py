@@ -5,6 +5,7 @@ are connected and able to take this order's languages, and a one-click switch th
 """
 from __future__ import annotations
 
+import logging
 import os
 import re
 import sys
@@ -12,6 +13,10 @@ import time
 from pathlib import Path
 
 import httpx
+
+from kauli.providers import mt
+
+log = logging.getLogger(__name__)
 
 # Which pipeline step each stage the worker reports belongs to.
 STAGE_KIND = {"clean": "cleanup", "transcribe": "asr", "translate": "mt", "voice": "tts", "mix": "tts"}
@@ -76,6 +81,9 @@ def is_enabled(name: str) -> bool:
     """False only when staff turned this provider off on the switchboard."""
     row = _settings().get(name)
     return True if row is None else bool(row["enabled"])
+
+
+mt.fallback_allowed = is_enabled        # a translator staff turned off is not used as a backup either
 
 
 def usable(name: str) -> bool:
@@ -474,11 +482,25 @@ _FALLBACK_NOTE = re.compile(r"^([\w-]+) failed \((.*)\) - used ", re.S)
 
 
 def note_job_fallbacks(job) -> None:
-    """A run that finished by falling back inside itself (Lara down, Azure used) still tells us the first provider failed: pause it too."""
+    """A run that finished by falling back inside itself (Lara down, Azure used) still tells us which providers failed: pause them,
+    and tell staff when it is something only they can put right (no credit left, a rejected key)."""
     for text in getattr(job, "warnings", None) or []:
         m = _FALLBACK_NOTE.match(str(text))
-        if m:
-            mark_failed(m.group(1), m.group(2))
+        if not m:
+            continue
+        name, error = m.group(1), m.group(2)
+        reason = _quota_reason(error)
+        if reason in ("out of quota or rate-limited", "key rejected or not allowed") and not is_paused(name):
+            _tell_staff(f"{NAMES.get(name, name)}: {reason}. Orders are going through a backup.")
+        mark_failed(name, error)
+
+
+def _tell_staff(title: str) -> None:
+    from . import db
+    try:
+        db.notify_all_staff("provider_switched", title, link="/staff/providers")
+    except Exception:  # noqa: BLE001 - an alert must never fail the order it is about
+        log.warning("could not tell staff about a failed provider", exc_info=True)
 
 
 _credit_cache: dict = {"at": 0.0, "value": None}

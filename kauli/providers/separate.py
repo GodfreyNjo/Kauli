@@ -4,31 +4,35 @@ A dub replaces the speaking voices. Whatever else was in the recording (the musi
 stay, and the original voices must go. That needs the two apart: this module makes a "vocals" file and a "background"
 file from one recording, using the open Demucs model that runs on the server itself (the recording never leaves it).
 
+A recording of any length is taken: it is worked through a few minutes at a time, so a long one takes longer but no
+more memory than a short one.
+
 It is off until switched on, and it can never lose an order:
   KAULI_SEPARATE=on                  turn it on (also needs the `demucs` package installed)
   KAULI_SEPARATE_MODEL=<name>        which Demucs model (default htdemucs)
-  KAULI_SEPARATE_MAX_MINUTES=<n>     do not separate a recording longer than this (default 12: memory and CPU)
   KAULI_SEPARATE_THREADS=<n>         processor threads it may use (default 2, so the site stays quick)
-When it is off, not installed, too long or fails, the editor works exactly as before, from the original sound, and
-says so.
+When it is off, not installed or fails, the editor works exactly as before, from the original sound, and says so.
 """
 from __future__ import annotations
 
 import importlib.util
 import os
 import subprocess
+import tempfile
+import wave
+from pathlib import Path
 
 import numpy as np
 
-from ..mixer import write_wav_mono
-
 RATE = 44100                         # what the Demucs models work at
 OUT_RATE = 24000                     # what the two files are kept at (plenty for a waveform and a mix, and small)
+CHUNK_S = 240                        # how much of the recording the model holds at once
+OVERLAP_S = 4                        # pieces overlap by this and are faded into each other, so no seam is heard
 _MODELS: dict = {}
 
 
 class SeparationError(RuntimeError):
-    """It is switched off, not installed, too long, or failed; the message says why in plain words."""
+    """It is switched off, not installed, or failed; the message says why in plain words."""
 
 
 def installed() -> bool:
@@ -39,32 +43,24 @@ def enabled() -> bool:
     return os.environ.get("KAULI_SEPARATE", "").strip().lower() in ("1", "on", "true", "yes") and installed()
 
 
-def limit_seconds() -> float:
-    try:
-        return float(os.environ.get("KAULI_SEPARATE_MAX_MINUTES", "12")) * 60
-    except ValueError:
-        return 720.0
+def _is_mono(path: str) -> bool:
+    proc = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=channels",
+                           "-of", "csv=p=0", path], capture_output=True, text=True, check=False)
+    return proc.stdout.strip() == "1"
 
 
-def _length(path: str) -> float:
-    """The recording's length in seconds, asked of ffprobe (0 when it cannot be told)."""
-    proc = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
-                          capture_output=True, text=True, check=False)
-    try:
-        return float(proc.stdout.strip())
-    except ValueError:
-        return 0.0
-
-
-def _decode(path: str, limit: float | None) -> np.ndarray:
-    """The recording as stereo float samples at the model's rate, shape (2, samples)."""
-    cmd = ["ffmpeg", "-v", "error", "-i", path, "-vn", "-ac", "2", "-ar", str(RATE)]
+def _decode(path: str, raw: Path, limit: float | None) -> np.ndarray:
+    """The recording as stereo float samples at the model's rate, shape (samples, 2). It is decoded to a file and read
+    from there as needed, so its length does not decide how much memory is used."""
+    # a mono recording is copied to both sides as it is: ffmpeg's own upmix would make it about 3 dB quieter
+    both = ["-af", "pan=stereo|c0=c0|c1=c0"] if _is_mono(path) else ["-ac", "2"]
+    cmd = ["ffmpeg", "-v", "error", "-y", "-i", path, "-vn", *both, "-ar", str(RATE)]
     if limit:
         cmd += ["-t", str(limit)]
-    proc = subprocess.run(cmd + ["-f", "f32le", "-"], capture_output=True, check=False)
-    if proc.returncode != 0 or not proc.stdout:
+    proc = subprocess.run(cmd + ["-f", "f32le", str(raw)], capture_output=True, check=False)
+    if proc.returncode != 0 or not raw.exists() or not raw.stat().st_size:
         raise SeparationError("The recording could not be read for separation.")
-    return np.frombuffer(proc.stdout, dtype=np.float32).reshape(-1, 2).T.copy()
+    return np.memmap(raw, dtype=np.float32, mode="r").reshape(-1, 2)
 
 
 def _model():
@@ -111,24 +107,59 @@ def _mono_small(stereo: np.ndarray) -> np.ndarray:
     return np.clip(resample_poly(mono, OUT_RATE, RATE), -1.0, 1.0).astype(np.float32)
 
 
+class _Joined:
+    """One output file written a piece at a time. The end of each piece is held back and faded into the start of the
+    next."""
+
+    def __init__(self, path: str, overlap: int):
+        self.file = wave.open(path, "wb")           # noqa: SIM115 - written a piece at a time; close() ends it
+        self.file.setnchannels(1)
+        self.file.setsampwidth(2)
+        self.file.setframerate(OUT_RATE)
+        self.overlap = overlap
+        self.tail = np.zeros(0, dtype=np.float32)
+
+    def add(self, piece: np.ndarray, last: bool) -> None:
+        n = min(len(self.tail), len(piece))
+        if n:
+            fade = np.linspace(0.0, 1.0, n, dtype=np.float32)
+            piece = piece.copy()
+            piece[:n] = self.tail[:n] * (1.0 - fade) + piece[:n] * fade
+        keep = 0 if last else min(self.overlap, len(piece))
+        ready, self.tail = piece[:len(piece) - keep], piece[len(piece) - keep:]
+        self.file.writeframes((np.clip(ready, -1.0, 1.0) * 32767).astype(np.int16).tobytes())
+
+    def close(self) -> None:
+        self.file.close()
+
+
 def split(src: str, vocals_out: str, background_out: str, max_seconds: float | None = None, runner=None) -> dict:
     """Write the voices of `src` to `vocals_out` and everything else to `background_out` (mono wav files).
 
-    `runner` replaces the model in tests: it takes the stereo samples and returns (vocals, background).
+    `max_seconds` takes only the start of the recording (for trying it out). `runner` replaces the model in tests: it
+    takes stereo samples (2, samples) and returns (vocals, background).
     Raises SeparationError, with a reason fit to show an editor, when it cannot."""
     if runner is None and not enabled():
         raise SeparationError("Voice and music separation is not switched on for this server.")
-    if runner is None and max_seconds is None and _length(src) > limit_seconds():
-        raise SeparationError(f"This recording is longer than {int(limit_seconds() // 60)} minutes, "
-                              "so voice and music were not separated.")
-    stereo = _decode(src, max_seconds)
-    seconds = stereo.shape[1] / RATE
-    try:
-        vocals, background = (runner or _run_model)(stereo)
-    except SeparationError:
-        raise
-    except Exception as exc:  # noqa: BLE001 - a model failing must never fail an order
-        raise SeparationError(f"Voice and music could not be separated ({str(exc)[:100]}).") from exc
-    write_wav_mono(vocals_out, _mono_small(vocals), OUT_RATE)
-    write_wav_mono(background_out, _mono_small(background), OUT_RATE)
-    return {"seconds": seconds, "rate": OUT_RATE}
+    step, overlap = int(CHUNK_S * RATE), int(OVERLAP_S * RATE)
+    with tempfile.TemporaryDirectory(dir=Path(vocals_out).parent) as work:
+        samples = _decode(src, Path(work) / "audio.f32", max_seconds)
+        total = len(samples)
+        outputs = [_Joined(vocals_out, int(OVERLAP_S * OUT_RATE)), _Joined(background_out, int(OVERLAP_S * OUT_RATE))]
+        try:
+            for begin in range(0, total, step):
+                last = begin + step + overlap >= total
+                piece = np.array(samples[begin:begin + step + overlap], dtype=np.float32).T
+                for output, part in zip(outputs, (runner or _run_model)(piece), strict=True):
+                    output.add(_mono_small(part), last)
+                if last:
+                    break
+        except SeparationError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a model failing must never fail an order
+            raise SeparationError(f"Voice and music could not be separated ({str(exc)[:100]}).") from exc
+        finally:
+            for output in outputs:
+                output.close()
+            del samples                                      # let go of the file before its folder is removed
+    return {"seconds": total / RATE, "rate": OUT_RATE}

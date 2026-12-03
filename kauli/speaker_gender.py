@@ -95,23 +95,25 @@ def classify_gender(f0_hz: float | None) -> str:
 
 
 def estimate_speaker_genders(job, source_audio_path: str, sample_clips_per_speaker: int = 3) -> dict[str, str]:
-    """One gender guess per distinct speaker_id in the job, from real audio -
-    not a fabricated default. For each speaker, samples their longest
-    speech segments (more audio -> a more stable pitch read than a
-    half-second utterance) up to sample_clips_per_speaker, estimates F0 on
-    each, and classifies from the median across all of them. A speaker
-    with no usable voiced audio anywhere (very short/quiet clips only)
-    comes back 'unknown' rather than a guessed default - see
-    AZURE_VOICE_BY_GENDER's caller for how 'unknown' is handled (falls
-    back to the order's single default voice, exactly as if this speaker
-    had never been assigned one at all)."""
+    """One gender guess per distinct speaker_id in the job, from real audio - not a fabricated default. A speaker
+    with no usable voiced audio anywhere (very short/quiet clips only) comes back 'unknown' rather than a guessed
+    default - see AZURE_VOICE_BY_GENDER's caller for how 'unknown' is handled (falls back to the order's single
+    default voice, exactly as if this speaker had never been assigned one at all)."""
+    pitches = estimate_speaker_pitches(job, source_audio_path, sample_clips_per_speaker)
+    return {speaker: classify_gender(f0) for speaker, f0 in pitches.items()}
+
+
+def estimate_speaker_pitches(job, source_audio_path: str, sample_clips_per_speaker: int = 3) -> dict[str, float | None]:
+    """The median pitch (Hz) of each speaker. For each one, their longest speech segments are sampled (more audio
+    gives a steadier reading than a half-second utterance) up to sample_clips_per_speaker, and the median across them
+    is taken. None where nothing voiced could be read."""
     by_speaker: dict[str, list] = {}
     for seg in job.segments:
         if seg.segment_type == "gap" or not seg.speaker_id:
             continue
         by_speaker.setdefault(seg.speaker_id, []).append(seg)
 
-    results: dict[str, str] = {}
+    results: dict[str, float | None] = {}
     for speaker_id, segs in by_speaker.items():
         segs = sorted(segs, key=lambda s: s.end_ms - s.start_ms, reverse=True)[:sample_clips_per_speaker]
         f0s: list[float] = []
@@ -122,7 +124,7 @@ def estimate_speaker_genders(job, source_audio_path: str, sample_clips_per_speak
                 f0 = estimate_f0_hz(clip_path)
                 if f0 is not None:
                     f0s.append(f0)
-        results[speaker_id] = classify_gender(statistics.median(f0s) if f0s else None)
+        results[speaker_id] = statistics.median(f0s) if f0s else None
     return results
 
 

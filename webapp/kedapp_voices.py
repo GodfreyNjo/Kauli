@@ -183,25 +183,103 @@ def clone_all(order, job, level: str) -> list[str]:
     return notes
 
 
+def _traits(order, job, speaker_ids: list[str]) -> list[dict]:
+    """How each speaker sounds, read from the recording (their separated voice when we have it)."""
+    speech = [s for s in job.segments if s.segment_type != "gap"]
+    view = SimpleNamespace(segments=[replace(s, speaker_id=s.speaker_id or "SPEAKER") for s in speech])
+    vocals = Path(order["outdir"]) / "kedapp_vocals.wav"
+    try:
+        pitches = speaker_gender.estimate_speaker_pitches(view, str(vocals if vocals.exists() else order["audio_path"]))
+    except (OSError, ValueError):
+        pitches = {}
+    out = []
+    for sid in speaker_ids:
+        theirs = [s for s in speech if (s.speaker_id or "SPEAKER") == sid]
+        seconds = sum(s.duration_ms for s in theirs) / 1000
+        letters = sum(len(s.source_final_text) for s in theirs)
+        gender = speaker_gender.classify_gender(pitches.get(sid))
+        out.append({"id": sid, "name": job.speaker_display_names.get(sid, ""), "lines": len(theirs),
+                    "pitch": pitches.get(sid), "gender": None if gender == "unknown" else gender,
+                    "pace": letters / seconds if seconds else None})
+    return out
+
+
+def available(order, job, level: str) -> tuple[str, list[dict], str]:
+    """The best voices this order can really use: (kind, voices, a note when the premium ones are not available)."""
+    chars = sum(len(s.final_text) for s in job.segments if s.segment_type != "gap" and not s.retain_original)
+    why = problem(order, level, chars)
+    if why is None:
+        premium = A._premium_voices()
+        if premium:
+            return "elevenlabs", premium, ""
+        why = "ElevenLabs' voices could not be listed just now."
+    if order["tts"] == "azure":
+        voices = [{"id": key, "name": label, "gender": "female" if "female" in label else "male"}
+                  for key, label in A._AZURE_VOICE_LABELS.items()]
+        return "azure", voices, why
+    voices = [{"id": key, "name": info["label"], "gender": str(info.get("gender") or "")}
+              for key, info in A.PIPER_VOICES.items() if (A.PROJECT_ROOT / info["path"]).exists()]
+    return "piper", voices, why
+
+
+def assign(order, job, level: str, speaker_id: str, kind: str, key: str) -> None:
+    """Give a speaker a voice. The choice replaces any other kind of voice they had."""
+    if kind == "elevenlabs" and allowed(order, level) and valid_choice(key):
+        job.speaker_voice_names[speaker_id] = PREFIX + key
+        job.speaker_voices.pop(speaker_id, None)
+    elif kind == "piper" and key in A.PIPER_VOICES and (A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"]).exists():
+        job.speaker_voices[speaker_id] = str(A.PROJECT_ROOT / A.PIPER_VOICES[key]["path"])
+        job.speaker_voice_names.pop(speaker_id, None)
+    elif kind == "azure" and key in A._AZURE_VOICE_LABELS:
+        job.speaker_voice_names[speaker_id] = key
+        job.speaker_voices.pop(speaker_id, None)
+    else:
+        raise dub_ops.OpError("That voice is not available on this job.")
+
+
+def current_choice(job, speaker_id: str) -> str:
+    """The voice a speaker has now, as "kind:key", or "" for the order's default voice."""
+    named = job.speaker_voice_names.get(speaker_id, "")
+    if named.startswith(PREFIX):
+        return named
+    if named:
+        return f"azure:{named}"
+    path = job.speaker_voices.get(speaker_id, "")
+    found = next((k for k, info in A.PIPER_VOICES.items() if path and path.endswith(info["path"])), "")
+    return f"piper:{found}" if found else ""
+
+
+def recommendations(order, job, level: str) -> dict:
+    """Kauli's voice recommendation for every speaker of this job. A cloned voice is the speaker's own, so it is
+    never recommended away."""
+    kind, voices, note = available(order, job, level)
+    speakers = [s for s in _speakers(job) if s not in job.speaker_clones]
+    names = {v["id"]: v["name"] for v in voices}
+    items = []
+    for pick in voice_match.recommend(_traits(order, job, speakers), voices, order["target_lang"]):
+        sid = pick["speaker"]
+        items.append({"speaker": sid, "name": job.speaker_display_names.get(sid, ""), "kind": kind,
+                      "key": pick["voice"], "voice": names[pick["voice"]], "reason": pick["reason"],
+                      "changes": current_choice(job, sid) != f"{kind}:{pick['voice']}"})
+    if len(voices) < 2 and not note:
+        note = "Only one voice is available for this language."
+    return {"kind": kind, "items": items, "note": note, "cloned": sorted(job.speaker_clones)}
+
+
 def assign_best_voices(order, job) -> list[str]:
-    """Give each speaker with no ElevenLabs voice yet the ready-made one that fits them best. Returns what was done."""
+    """Give each speaker with no ElevenLabs voice yet the ready-made one Kauli recommends. Returns what was done."""
     voices = A._premium_voices()
     needing = [s for s in _speakers(job) if not voice_of(job, s)]
     if not needing:
         return []
     if not voices:
         return ["ElevenLabs' voices could not be listed, so the default voice is used."]
-    view = SimpleNamespace(segments=[replace(s, speaker_id=s.speaker_id or "SPEAKER")
-                                     for s in job.segments if s.segment_type != "gap"])
-    try:
-        guessed = speaker_gender.estimate_speaker_genders(view, order["audio_path"])
-    except (OSError, ValueError):
-        guessed = {}
-    chosen = voice_match.choose_voices({s: guessed.get(s) for s in needing}, voices, order["target_lang"])
     names = {v["id"]: v["name"] for v in voices}
-    for speaker, voice_id in chosen.items():
-        job.speaker_voice_names[speaker] = PREFIX + voice_id
-    return [f"{speaker} speaks as {names[voice_id]}." for speaker, voice_id in chosen.items()]
+    done = []
+    for pick in voice_match.recommend(_traits(order, job, needing), voices, order["target_lang"]):
+        job.speaker_voice_names[pick["speaker"]] = PREFIX + pick["voice"]
+        done.append(f"{pick['speaker']} speaks as {names[pick['voice']]}.")
+    return done
 
 
 def valid_choice(key: str) -> bool:

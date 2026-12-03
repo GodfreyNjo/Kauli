@@ -81,7 +81,7 @@ def _eleven(env, order, monkeypatch, consent=True):
     monkeypatch.setattr(provider_health, "valid_switch", lambda order, kind, name: None)
     monkeypatch.setattr(env.app, "_elevenlabs_configured", lambda: True)
     monkeypatch.setattr(env.app, "_premium_voices", lambda force=False: ELEVEN_VOICES)
-    monkeypatch.setattr(speaker_gender, "estimate_speaker_genders", lambda job, path: {"A": "male", "B": "female"})
+    monkeypatch.setattr(speaker_gender, "estimate_speaker_pitches", lambda job, path: {"A": 120.0, "B": 220.0})
     monkeypatch.setattr(kedapp_render, "resynthesize_stale", lambda order, job, level, **kwargs: [])
     monkeypatch.setattr(kedapp_render, "rebuild_mix", lambda order, job: None)
 
