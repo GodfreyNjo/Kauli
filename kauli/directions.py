@@ -14,7 +14,9 @@ import re
 _HOW = re.compile(r"laugh|sigh|whisper|shout|yell|cry|crie|sob|gasp|chuckl|giggl|cough|clears? (?:his |her )?throat|"
                   r"angr|sad|happy|excit|sarcas|nervous|scared|singing|voice|imitat|mimic|tone|soft|loud|quiet|slow|"
                   r"quick|breath|on (?:the )?phone|surpris|shocked|plead|teasing|flirt|annoyed|calmly|firmly|confused|"
-                  r"begging|smug|bragging|groggy|sleepy|panicked|furious|playful|dramatic|proudly|worried|alarmed|upset",
+                  r"begging|smug|bragging|groggy|sleepy|panicked|furious|playful|dramatic|proudly|worried|alarmed|upset|"
+                  r"serious|coldly|disgust|mocking|sweetly|tender|impatient|frustrat|suspicious|disbelief|embarrass|"
+                  r"hesita|enthusias|relieved|bored|tired|tipsy|drunk|gently|sternly|smooth|disappoint|cheerful|persuasive",
                   re.I)
 _SOUND = re.compile(r"music|applause|audience|crowd|noise|logo|silence|inaudible|sound|muziki|makofi", re.I)
 _SQUARE = re.compile(r"\[([^\[\]]{2,80})\]")

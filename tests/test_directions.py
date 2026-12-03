@@ -15,6 +15,8 @@ def test_square_and_round_directions_become_tags_and_captions_do_not():
     assert directions.as_tags('(emitating guest voice) "Bring wine."') == '{e:imitating guest voice} "Bring wine."'
     assert directions.as_tags("(IMITATIONG GUEST'S VOICE) No.") == "{e:imitating guest's voice} No."
     assert directions.as_tags("(pleading) Help me.") == "{e:pleading} Help me."
+    for mood in ("in disbelief", "coldly, serious", "disappointed", "impatient", "hesitant", "sternly"):
+        assert directions.as_tags(f"({mood}) No.") == f"{{e:{mood}}} No.", mood
     for line in ("Welcome. [APPLAUSE]", "[MUSIC PLAYING]", "[crowd shouting]", "The boss (and founder) is in."):
         assert directions.as_tags(line) == line
 
