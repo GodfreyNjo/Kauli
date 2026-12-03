@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12351 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12352 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -45,13 +45,17 @@ docstring instead, then run the script.
 | `delivery_pack.py` | 83 | The delivery pack of a dub: the files a production company asks for, in one download |
 | `delivery_push.py` | 52 | Pushing a delivery to the client, so nobody has to come and fetch it |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
+| `demo_media.py` | 56 | The sound and picture of a demo: cutting the short clip from the prospect's file, and making the watermarked sample of each version that they watch |
+| `demo_orders.py` | 51 | A version of a demo is an ordinary dubbing job on the short clip, owned by the staff member who made it: it goes through the same steps and editors as paid work, costs the prospect nothing and sends t... |
+| `demos.py` | 345 | Demos for prospects who ask for one: a short piece of their own file, dubbed in several versions, so they can judge before ordering the full work |
+| `demos_db.py` | 93 | Storage for client demos: the prospect, their short clip, the versions made of it and what they thought |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
-| `draft_audio.py` | 145 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
+| `draft_audio.py` | 146 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
-| `dubbing_pages.py` | 144 | The public dubbing pages: the four levels, and the inquiry form behind the quote button |
+| `dubbing_pages.py` | 146 | The public dubbing pages: the four levels, and the inquiry form behind the quote button |
 | `dubbing_services.py` | 113 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
@@ -166,7 +170,7 @@ docstring instead, then run the script.
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
 | `video_links.py` | 144 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
-| `web_security.py` | 95 | Request-level protections that sit in front of every route |
+| `web_security.py` | 96 | Request-level protections that sit in front of every route |
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 309 | Runs the real kauli pipeline in a background thread and syncs order status |

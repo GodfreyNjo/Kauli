@@ -44,6 +44,7 @@
         <fieldset><legend>Files you need back</legend>
           {% for key, label in deliverables.items() %}<label class="checkbox"><input type="checkbox" name="deliverables" value="{{ key }}" {{ 'checked' if key in (form.deliverables or []) else '' }}> {{ label }}</label>{% endfor %}
         </fieldset>
+        <label class="checkbox"><input type="checkbox" name="wants_demo" value="1" {{ 'checked' if form.wants_demo else '' }}> I would like a short demo on our own file first</label>
         <label>Anything else<textarea name="message" rows="5" maxlength="3000">{{ form.message or '' }}</textarea></label>
         <button type="submit" class="btn cta-olive">Send my request</button>
         <p class="dub-note">We use these details only to answer your request. See our <a href="/privacy">Privacy Policy</a>.</p>

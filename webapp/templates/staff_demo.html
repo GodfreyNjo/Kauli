@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Demo: {{ d.company or d.client_name }}{% endblock %}
+{% block content %}
+<a href="/staff/demos" class="muted">&larr; All demos</a>
+<header class="rp-head">
+  <div><h1>{{ d.company or d.client_name }}</h1><p>{{ d.client_email }} &middot; {{ d.source_lang }} to {{ d.target_lang }} &middot; clip up to {{ '%g'|format(d.minutes_limit) }} min &middot; removed 30 days after it was started</p></div>
+  <div class="rp-head-actions"><form method="post" action="/staff/demos/{{ d.id }}/invite"><button class="rp-btn primary">Email the link</button></form></div>
+</header>
+{% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
+<p class="muted">Client link: <span class="quote-link">{{ link }}</span></p>
+<p>{% if d.clip_path %}Clip received: {{ d.clip_name }} (rights confirmed by {{ d.rights_name }}).{% else %}Waiting for the client's clip. You can also upload it for them on their page.{% endif %}</p>
+{% if d.approved_at %}<p class="ok">Approved by {{ d.approved_name }}. <a href="/staff/quotes/{{ d.quote_id }}">Check and send the draft quote</a>.</p>{% endif %}
+
+{% for v in variants %}
+<div class="card sales-form">
+  <h2>{{ v.label }} <span class="muted">({{ levels[v.level].name }})</span></h2>
+  <p>Job: <a href="/staff/orders/{{ v.order_id }}">{{ v.order_id }}</a> &middot; {{ v.status }} &middot; {{ 'dub ready' if v.ready else 'no dub yet' }}{% if v.sample %} &middot; <strong>published</strong>{% endif %}</p>
+  <form method="post" action="/staff/demos/{{ d.id }}/versions/{{ v.id }}">
+    <fieldset class="demo-checks"><legend>Test list</legend>
+      {% for key, label in checks.items() %}<label class="checkbox"><input type="checkbox" name="checks" value="{{ key }}" {{ 'checked' if key in v.checks else '' }}> {{ label }}</label>{% endfor %}
+    </fieldset>
+    <button class="rp-btn" type="submit">Save the list</button>
+    <button class="rp-btn primary" type="submit" name="publish" value="1">Publish to the client</button>
+  </form>
+  {% if v.scores or v.comment %}<p><strong>Client's scores:</strong> {% for key, label in scores.items() %}{% if v.scores.get(key) %}{{ label }} {{ v.scores[key] }}/5; {% endif %}{% endfor %}</p><p class="quote-text">{{ v.comment }}</p>{% endif %}
+</div>
+{% endfor %}
+
+{% if d.clip_path and variants|length < most %}
+<form method="post" action="/staff/demos/{{ d.id }}/versions" class="card sales-form">
+  <h2>Make a version</h2>
+  <div class="dub-two">
+    <label>Level<select name="level">{% for key, level in levels.items() %}<option value="{{ key }}">{{ level.name }}</option>{% endfor %}</select></label>
+    <label>Name the client sees<input name="label" placeholder="Studio, warm voices"></label>
+    <label>Premium voice (Professional and Studio)<select name="voice"><option value="">Choose in the dubbing editor</option>{% for voice in voices %}<option value="{{ voice.id }}">{{ voice.name }}</option>{% endfor %}</select></label>
+  </div>
+  <button type="submit" class="rp-btn primary">Start this version</button>
+  <p class="muted">Reviewed and above wait for the transcript to be checked in Ereri, then for the dub to be checked in the dubbing editor, like paid work.</p>
+</form>
+{% endif %}
+{% endblock %}

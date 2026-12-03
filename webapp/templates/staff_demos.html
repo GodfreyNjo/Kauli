@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Demos{% endblock %}
+{% block content %}
+<header class="rp-head"><div><h1>Client demos</h1><p>A short piece of their own file, dubbed for them to judge before the full work.</p></div></header>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="card sales-table">
+  {% if demos %}
+  <table class="cl-table"><thead><tr><th>Client</th><th>Languages</th><th>Clip</th><th>Versions</th><th>Where it stands</th></tr></thead>
+    <tbody>{% for d in demos %}<tr><td><a href="/staff/demos/{{ d.id }}">{{ d.company or d.client_name }}</a></td><td>{{ d.source_lang }} to {{ d.target_lang }}</td>
+      <td>{{ 'Received' if d.clip_path else 'Waiting' }}</td><td>{{ d.variants|length }}</td>
+      <td>{% if d.removed_at %}Removed{% elif d.approved_at %}Approved{% elif d.expired %}Expired{% else %}Open{% endif %}</td></tr>{% endfor %}</tbody></table>
+  {% else %}<p class="muted">No demos yet.</p>{% endif %}
+</div>
+<form method="post" action="/staff/demos" class="card sales-form">
+  <h2>Start a demo</h2>
+  <input type="hidden" name="lead_id" value="{{ blank.lead_id }}">
+  <div class="dub-two">
+    <label>Client's name *<input name="client_name" required value="{{ blank.client_name }}"></label>
+    <label>Client's email *<input name="client_email" type="email" required value="{{ blank.client_email }}"></label>
+    <label>Company<input name="company" value="{{ blank.company }}"></label>
+    <label>Their language *<select name="source_lang" required><option value="">Choose</option>{% for code, name in languages.items() %}<option value="{{ code }}" {{ 'selected' if blank.source_lang|lower in (code, name|lower) else '' }}>{{ name }}</option>{% endfor %}</select></label>
+    <label>Dub into *<select name="target_lang" required><option value="">Choose</option>{% for code, name in targets.items() %}<option value="{{ code }}" {{ 'selected' if blank.target_lang|lower in (code, name|lower) else '' }}>{{ name }}</option>{% endfor %}</select></label>
+    <label>Length of the clip (minutes, up to {{ most }})<input name="minutes" value="3" inputmode="decimal"></label>
+  </div>
+  <button type="submit" class="rp-btn primary">Create the demo</button>
+</form>
+{% endblock %}

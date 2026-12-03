@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public quote-body{% endblock %}
+{% block title %}Your dubbing demo{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<main class="quote-sheet demo-sheet">
+  <header class="quote-head">
+    <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40">
+    <div><h1>Your dubbing demo</h1><p class="muted">{{ d.company or d.client_name }} &middot; {{ languages.get(d.source_lang, d.source_lang) }} to {{ languages.get(d.target_lang, d.target_lang) }} &middot; open until {{ d.expires_at|int|timestamp_to_str }}</p></div>
+  </header>
+  {% if problem %}<p class="error" role="alert">{{ problem }}</p>{% endif %}
+
+  {% if not d.clip_path %}
+  <section class="project-now">
+    <h2>Send us a short piece of your video</h2>
+    <p>We use {{ '%g'|format(d.minutes_limit) }} minute(s) from the point you choose. Pick a part with the hardest things you care about: several people talking, names, music, emotion. Up to {{ largest }} MB.</p>
+    <form method="post" action="/d/{{ d.token }}/upload" enctype="multipart/form-data">
+      <label>Your video or audio file<input type="file" name="recording" accept="video/*,audio/*" required></label>
+      <label>Start at (minutes:seconds)<input name="start" value="0:00" inputmode="numeric"></label>
+      <label>Your full name<input name="full_name" required maxlength="120" autocomplete="name"></label>
+      <label class="checkbox"><input type="checkbox" name="rights" value="1" required> I have the right to use this material and to have it dubbed for this demo.</label>
+      <button type="submit" class="btn cta-olive">Send the clip</button>
+    </form>
+    <p class="muted">We keep only the short clip. It and the samples are removed 30 days after the demo opened.</p>
+  </section>
+  {% elif not published %}
+  <section class="project-now"><h2>We have your clip</h2><p>We are preparing your versions and will let you know when they are ready to watch on this page.</p></section>
+  {% else %}
+  <p>Watch each version, then score it. Samples are marked and are not for publishing.</p>
+  {% for v in published %}
+  <section class="project-now demo-version">
+    <h2>{{ v.label }}</h2>
+    <video controls preload="metadata" controlslist="nodownload" src="/d/{{ d.token }}/sample/{{ v.id }}"></video>
+    <form method="post" action="/d/{{ d.token }}/score/{{ v.id }}">
+      {% for key, label in scores.items() %}
+      <fieldset class="project-rating"><legend>{{ label }}</legend>{% for n in (1, 2, 3, 4, 5) %}<label class="checkbox"><input type="radio" name="{{ key }}" value="{{ n }}" {{ 'checked' if v.scores.get(key) == n else '' }}> {{ n }}</label>{% endfor %}</fieldset>
+      {% endfor %}
+      <label>What should be better?<textarea name="comment" rows="3" maxlength="2000">{{ v.comment }}</textarea></label>
+      <button type="submit" class="btn secondary">Save my scores</button>
+    </form>
+  </section>
+  {% endfor %}
+  {% if d.approved_at %}
+  <section class="quote-answer"><p class="ok">Approved by {{ d.approved_name }}. We will send you a written quote for the full work.</p></section>
+  {% else %}
+  <section class="quote-answer">
+    <h2>Approve a version for the full work</h2>
+    <form method="post" action="/d/{{ d.token }}/approve">
+      <label>Version<select name="variant" required>{% for v in published %}<option value="{{ v.id }}">{{ v.label }}</option>{% endfor %}</select></label>
+      <label>Minutes in each full video or episode<input name="minutes" required inputmode="decimal"></label>
+      <label>How many videos or episodes<input name="episodes" value="1" inputmode="numeric"></label>
+      <label>Your full name<input name="full_name" required maxlength="120" autocomplete="name"></label>
+      <button type="submit" class="btn cta-olive">Approve and ask for a quote</button>
+    </form>
+    <p class="muted">Approving does not commit you to buy. We send a written quote for you to accept or decline.</p>
+  </section>
+  {% endif %}
+  {% endif %}
+</main>
+{% endblock %}

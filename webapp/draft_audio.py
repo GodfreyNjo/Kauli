@@ -22,7 +22,7 @@ from pathlib import Path
 
 from kauli.models import Job
 
-from . import db
+from . import db, demos
 
 DISPOSE_AFTER_S = 48 * 3600
 SWEEP_EVERY_S = 3600
@@ -121,7 +121,8 @@ def _finish(outdir: Path, freed: int) -> int:
 
 
 def sweep_once(now: float | None = None) -> int:
-    """Dispose of every due order's draft audio. Returns how many orders were cleared."""
+    """Dispose of every due order's draft audio (and demos past their time). Returns how many orders were cleared."""
+    demos.sweep(now)
     cleared = 0
     for order in due(now):
         try:

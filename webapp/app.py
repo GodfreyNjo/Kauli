@@ -60,7 +60,7 @@ from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio  # noqa: E402
 from . import companies, contractor_pay, contractors, delivery_pack, dubbing_pages, projects, quotes  # noqa: E402
-from . import sales_documents  # noqa: E402
+from . import demos, sales_documents  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -358,7 +358,7 @@ def _is_large_body_exempt(path: str) -> bool:
         return True
     if path.startswith("/actor/orders/") and path.endswith("/upload"):
         return True
-    if path.startswith("/staff/billing/confirm/"):
+    if path.startswith("/staff/billing/confirm/") or (path.startswith("/d/") and path.endswith("/upload")):
         return True
     if path.startswith("/staff/blog/") and path.endswith("/edit"):
         return True
@@ -1594,7 +1594,7 @@ def _ui_lang(request, user=None) -> str:
 # ---- every page in the visitor's language (the engine is webapp/page_translate.py)
 _LOCALIZE_SKIP = ("/static/", "/api/", "/webhooks/", "/staff", "/actor", "/lang/", "/avatar/", "/blog-cover/", "/media", "/download", "/s/", "/r/",
                   "/healthz", "/status", "/sitemap", "/robots", "/llms", "/feed", "/podcast.xml", "/mcp", "/.well-known", "/favicon", "/sw.js", "/logout",
-                  "/q/", "/p/", "/contractor-agreement/")
+                  "/q/", "/p/", "/d/", "/contractor-agreement/")
 _PREFIXED_PATH = re.compile(r"^/([a-z]{2})(/.+)$")
 _FILE_LIKE = re.compile(r"\.(png|jpe?g|webp|gif|svg|ico|css|js|json|xml|txt|pdf|mp3|mp4|webm|woff2?|zip|docx|srt|vtt)$", re.I)
 _OG_LOCALE = {"es": "es_ES", "zh": "zh_CN", "ar": "ar_AR", "fr": "fr_FR", "pt": "pt_BR", "de": "de_DE", "hi": "hi_IN", "ja": "ja_JP", "ko": "ko_KR", "sw": "sw_KE", "en": "en_US"}
@@ -12318,6 +12318,7 @@ sales_documents.register(sys.modules[__name__])       # staff: a project's docum
 contractors.register(sys.modules[__name__])           # independent contractors: roster, agreement, work
 contractor_pay.register(sys.modules[__name__])        # their monthly pay run and statements
 projects.register(sys.modules[__name__])              # a client's project from accepted quote to feedback
+demos.register(sys.modules[__name__])                 # demos on a prospect's own clip, before the full work
 delivery_pack.register(sys.modules[__name__])         # staff: a dub's files in one download
 order_delete.register(sys.modules[__name__])          # a customer deletes an order and its files
 job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again

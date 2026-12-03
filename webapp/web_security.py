@@ -22,7 +22,8 @@ TOKEN_PREFIXES = ("/webhooks/", "/api/v1/", "/mcp")
 
 # Pages for one signed-in person.
 PRIVATE_PREFIXES = ("/account", "/client", "/staff", "/settings", "/actor", "/login", "/signup", "/forgot-password", "/reset-password",
-                    "/billing/", "/receipts/", "/notifications/", "/auth/")
+                    "/billing/", "/receipts/", "/notifications/", "/auth/",
+                    "/d/")
 
 SECURITY_TXT_EXPIRES = "2027-11-05T00:00:00.000Z"
 

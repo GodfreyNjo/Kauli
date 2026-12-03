@@ -23,7 +23,7 @@ DELIVERABLES = {"mix": "Final mixed audio or video", "stems": "Separate voice an
                 "subtitles": "Subtitles", "script": "Dubbing script"}
 FIELD_LIMITS = {"name": 120, "email": 200, "company": 160, "country": 80, "content_type": 40, "source_lang": 60,
                 "target_langs": 200, "minutes": 12, "episodes": 12, "level": 40, "voices": 40, "deadline": 80,
-                "message": 3000}
+                "message": 3000, "wants_demo": 3}
 
 
 def register(app_module) -> None:
@@ -78,7 +78,8 @@ def _form_page(request: Request, form: dict, error: str | None = None, status: i
 
 @router.get("/dubbing/quote", response_class=HTMLResponse)
 def quote_form(request: Request, level: str = ""):
-    return _form_page(request, {"level": level, "deliverables": ["mix"]})
+    return _form_page(request, {"level": level, "deliverables": ["mix"],
+                                "wants_demo": request.query_params.get("demo") or ""})
 
 
 def _problem(form: dict) -> str | None:
@@ -98,6 +99,7 @@ def _summary(form: dict) -> str:
         f"Level: {wanted.name if wanted else 'Not sure'}   Voices: {VOICES.get(form['voices'], '-')}",
         f"Files wanted: {', '.join(DELIVERABLES[d] for d in form['deliverables']) or '-'}",
         f"Needed by: {form['deadline'] or '-'}   Country: {form['country'] or '-'}",
+        f"Wants a demo on their own file first: {'YES' if form.get('wants_demo') else 'no'}",
     ]
     return "\n".join(lines + (["", form["message"]] if form["message"] else []))
 
