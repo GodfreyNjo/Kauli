@@ -13,12 +13,13 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Body, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from kauli import dub_ops
 
 from . import kedapp_history as history
-from . import kedapp_copy, kedapp_jobs, kedapp_render, kedapp_separate, kedapp_state, kedapp_voices, notifications
+from . import kedapp_copy, kedapp_jobs, kedapp_preview, kedapp_render, kedapp_separate, kedapp_state, kedapp_voices
+from . import notifications
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
 A = None
@@ -266,6 +267,41 @@ def background_clean(request: Request, order_id: str, body: Annotated[dict, Body
         kedapp_render.clean_background(order, job, start, min(int(body.get("end_ms", 0)), total))
         return []
     return _apply(request, order_id, "Remove speech from the background", clean)
+
+
+@router.get("/voice-preview")
+def voice_preview(request: Request, order_id: str, speaker: str, kind: str, key: str):
+    """Hear a voice before giving it to a speaker. Refinements are passed as query values."""
+    _user, order = open_job(request, order_id)
+    if request.headers.get("sec-fetch-site") not in (None, "same-origin", "none"):
+        raise HTTPException(403, "Open previews from the dubbing editor.")
+    tuning = kedapp_voices.clean_tuning(dict(request.query_params))
+    try:
+        level = kedapp_jobs.level_for(order)
+        audio, media = kedapp_preview.preview(order, _load(order), level, speaker, kind, key, tuning)
+    except dub_ops.OpError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    return Response(audio, media_type=media, headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.post("/speaker/{speaker_id}/tune")
+def tune_voice(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
+    """Keep a refinement of a speaker's voice. Their lines are voiced again to hear it."""
+    def refine(job):
+        kedapp_voices.tune(job, speaker_id, body)
+        return _revoice(job, {speaker_id})
+    return _apply(request, order_id, "Refine a voice", refine, remix=False)
+
+
+@router.post("/ask-clone-consent")
+def ask_clone_consent(request: Request, order_id: str):
+    """Ask the customer to allow voice cloning. Only they can allow it, from their order page."""
+    user, order = open_job(request, order_id)
+    A.db.create_message(order_id, user["id"], "client",
+                        "We can dub this with the speakers' own voices. If you have the right and their "
+                        "consent to clone them, you can allow voice cloning on this order's page. "
+                        "Nothing is cloned unless you do.")
+    return {"ok": True}
 
 
 @router.post("/speaker/{speaker_id}/voice")

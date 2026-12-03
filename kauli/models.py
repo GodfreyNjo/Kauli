@@ -357,6 +357,7 @@ class Job:
     # speaker id -> the name an editor gave that speaker in KeDApp (shown in place of the machine label or a name
     # found in the text)
     speaker_display_names: dict[str, str] = field(default_factory=dict)
+    speaker_voice_tuning: dict[str, dict] = field(default_factory=dict)   # speaker -> how their voice was refined
 
     # ---- quality rollups ----
     @property

@@ -3238,7 +3238,7 @@ def _premium_voices(force: bool = False) -> list[dict]:
         if v.get("category") != "premade" or not re.fullmatch(r"[A-Za-z0-9]{10,40}", vid):
             continue
         labels = v.get("labels") or {}
-        voices.append({"id": vid, "name": str(v.get("name") or "Voice")[:60],
+        voices.append({"id": vid, "name": str(v.get("name") or "Voice")[:60], "preview": str(v.get("preview_url") or ""),
                        "description": " - ".join(str(labels[k]) for k in ("gender", "accent", "age") if labels.get(k))[:80],
                        **{k: str(labels.get(k) or "") for k in ("gender", "accent", "age", "use_case")}})
     voices.sort(key=lambda x: x["name"].lower())

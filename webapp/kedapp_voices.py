@@ -52,6 +52,32 @@ def allowed(order, level: str) -> bool:
     return level == "premium" or order["tts"] == "elevenlabs" or db.order_has_addon(order, "premium_voice")
 
 
+# what an editor may refine in an ElevenLabs voice: (lowest, highest, usual)
+TUNING = {"stability": (0.0, 1.0, 0.5), "similarity_boost": (0.0, 1.0, 0.75), "style": (0.0, 1.0, 0.0),
+          "speed": (0.7, 1.2, 1.0)}
+
+
+def clean_tuning(values) -> dict[str, float]:
+    """The refinements that are known, in range and different from the usual."""
+    out = {}
+    for name, (low, high, usual) in TUNING.items():
+        try:
+            value = round(min(high, max(low, float((values or {})[name]))), 2)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if value != usual:
+            out[name] = value
+    return out
+
+
+def tune(job, speaker_id: str, values) -> None:
+    chosen = clean_tuning(values)
+    if chosen:
+        job.speaker_voice_tuning[speaker_id] = chosen
+    else:
+        job.speaker_voice_tuning.pop(speaker_id, None)
+
+
 def may_act(order, level: str) -> bool:
     """Whether directions to the voice are performed: on Premium jobs, and on orders bought with ElevenLabs' voice."""
     return dub_levels.allows(level, "emotion") or order["tts"] == "elevenlabs"
@@ -105,6 +131,7 @@ def route(order, job, seg, level: str, text: str) -> Route:
         if why is None:
             voice = picked or default_voice(order)
             provider = ElevenLabsTTS(default_voice=voice, language=order["target_lang"])
+            provider.voice_settings = job.speaker_voice_tuning.get(seg.speaker_id or "SPEAKER", {})
             if acts:
                 provider.model = os.environ.get("ELEVENLABS_MODEL_EMOTION", EMOTION_MODEL)
             return Route(provider, voice)
@@ -143,18 +170,21 @@ def can_clone(order, level: str) -> bool:
 
 
 def _sample(order, job, speaker_id: str):
-    """A clean stretch of this speaker's own voice, cut from the customer's recording (their longest lines first)."""
+    """A clean stretch of this speaker's own voice for a clone: from the separated voices when we have them (no music
+    underneath), the lines the editor flagged as the clearest first, then their longest."""
     import numpy as np
 
     from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
+    vocals = Path(order["outdir"]) / "kedapp_vocals.wav"
+    source = str(vocals) if vocals.exists() else order["audio_path"]
     own = sorted((s for s in job.segments if s.segment_type != "gap" and (s.speaker_id or "SPEAKER") == speaker_id),
-                 key=lambda s: s.duration_ms, reverse=True)
+                 key=lambda s: (not s.editor_flag, -s.duration_ms))
     pieces, total = [], 0
     for seg in own:
         if total >= MAX_SAMPLE_MS:
             break
         clip = Path(order["outdir"]) / f"clone_{seg.segment_id}.wav"
-        if extract_audio_window(order["audio_path"], seg.start_ms, seg.end_ms, str(clip), 24000):
+        if extract_audio_window(source, seg.start_ms, seg.end_ms, str(clip), 24000):
             pieces.append(read_wav_mono(str(clip))[0])
             total += seg.duration_ms
         clip.unlink(missing_ok=True)

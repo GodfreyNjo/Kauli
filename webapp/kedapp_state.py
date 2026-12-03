@@ -110,7 +110,9 @@ def speakers(job, order) -> list[dict]:
         label = next(iter(names)) if len(names) == 1 else ""
         stale = sum(1 for s in theirs if s.audio_stale and not s.retain_original)
         out.append({"id": sid, "name": label, "color": n % COLORS, "voice": _voice_label(job, sid), "stale": stale,
-                    "options": options, "cloned": sid in job.speaker_clones, "can_clone": can_clone})
+                    "options": options, "cloned": sid in job.speaker_clones, "can_clone": can_clone,
+                    "current": kedapp_voices.current_choice(job, sid), "tuning": job.speaker_voice_tuning.get(sid, {}),
+                    "ask_consent": not order["voice_clone_consent_given_at"] and kedapp_voices.allowed(order, level)})
     return out
 
 

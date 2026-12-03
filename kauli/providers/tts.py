@@ -172,6 +172,7 @@ class ElevenLabsTTS(TTSProvider):
     def __init__(self, default_voice: str | None = None, language: str = "en"):
         self.default_voice = default_voice
         self.language = language or "en"
+        self.voice_settings: dict = {}                 # an editor's refinement of the voice (stability, style, speed)
         self.model = (os.getenv("ELEVENLABS_MODEL_SW", "eleven_v3") if self.language == "sw"
                       else os.getenv("ELEVENLABS_MODEL_EN", "eleven_multilingual_v2"))
 
@@ -210,7 +211,8 @@ class ElevenLabsTTS(TTSProvider):
         voice = voice_id or self.default_voice or os.getenv("ELEVENLABS_DEFAULT_VOICE")
         if not voice or not re.fullmatch(r"[A-Za-z0-9]{10,40}", str(voice)):
             raise RuntimeError("No valid ElevenLabs voice chosen for this order")
-        settings = {"stability": 0.5, "similarity_boost": 0.75, "speed": min(1.2, max(0.7, rate))}
+        usual = {"stability": 0.5, "similarity_boost": 0.75, "speed": min(1.2, max(0.7, rate))}
+        settings = {**usual, **self.voice_settings}
         pcm = b""
         for piece in self._split(text, self.CHAR_LIMITS.get(self.model, 5000) - 200):
             body = {"text": piece, "model_id": self.model, "voice_settings": settings}

@@ -65,15 +65,16 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 62 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 398 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 434 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 196 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_preview.py` | 96 | Hearing a voice before it is given to a speaker |
+| `kedapp_render.py` | 197 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
-| `kedapp_state.py` | 156 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
-| `kedapp_voices.py` | 309 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
+| `kedapp_state.py` | 158 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
+| `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
@@ -166,7 +167,7 @@ docstring instead, then run the script.
 | `dub_mix.py` | 178 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
 | `dub_ops.py` | 387 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 152 | Lay rendered segments onto a single timeline |
-| `models.py` | 440 | Core data model |
+| `models.py` | 441 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |
@@ -176,7 +177,7 @@ docstring instead, then run the script.
 | `providers/mt.py` | 648 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
 | `providers/separate.py` | 197 | Splitting a recording into the voices and everything else (music, applause, street noise) |
-| `providers/tts.py` | 465 | TTS providers |
+| `providers/tts.py` | 467 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 147 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
 | `subtitles.py` | 305 | SRT / WebVTT writers |

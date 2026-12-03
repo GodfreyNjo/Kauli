@@ -46,6 +46,27 @@ export function createPopovers(core, host, actions, shortcuts) {
   }
 
   // ---- speakers and their voices
+  // Hearing a voice costs nothing until it is applied: one player, and the sound comes straight from the server.
+  const heard = new Audio();
+  async function listen(speaker, choice, tuning, b) {
+    if (!choice) return;
+    const [kind, key] = choice.split(':');
+    const query = new URLSearchParams({ speaker, kind, key, ...(tuning || {}) });
+    const url = `/staff/kedapp/${store.orderId}/api/voice-preview?${query}`;      // our own address: the page's rules allow it
+    b.disabled = true;
+    try {
+      heard.pause(); heard.src = url; await heard.play();
+    } catch {
+      const res = await fetch(url).catch(() => null);                              // ask again only to learn why
+      const why = res && !res.ok ? (await res.json().catch(() => ({}))).error : null;
+      core.emit('toast', why || 'That voice could not be played.');
+    } finally { b.disabled = false; }
+  }
+  const previewButton = (label, speaker, choice, tuning) => {
+    const b = button('', () => listen(speaker, choice(), tuning && tuning(), b), 'kd-btn kd-hear');
+    b.innerHTML = `${icons.svg('play', 13)} ${label}`; return b;
+  };
+
   // Kauli's recommendation: show who would get which voice and why, and change nothing until the editor says yes.
   async function recommend(box, ask) {
     ask.disabled = true; box.textContent = 'Listening to the speakers…';
@@ -59,7 +80,7 @@ export function createPopovers(core, host, actions, shortcuts) {
       const known = store.speakers.find((sp) => sp.id === item.speaker);
       const who = (known && known.name) || item.name || item.speaker;
       line.append(make('strong', '', `${who}: ${item.voice}${item.changes ? '' : ' (already in use)'}`),
-        make('span', 'kd-small', item.reason));
+        make('span', 'kd-small', item.reason), previewButton('Preview', item.speaker, () => `${item.kind}:${item.key}`));
       box.append(line);
     });
     const changes = reply.items.filter((item) => item.changes);
@@ -71,6 +92,68 @@ export function createPopovers(core, host, actions, shortcuts) {
     }, 'kd-btn primary'), button('No, keep mine', () => { box.textContent = ''; }));
   }
 
+  // Refine an ElevenLabs voice: move a slider, listen, and keep it only when it sounds right.
+  const SLIDERS = [['stability', 'Steadier', 0, 1, 0.5], ['similarity_boost', 'Closer to the voice', 0, 1, 0.75],
+    ['style', 'More character', 0, 1, 0], ['speed', 'Speaking speed', 0.7, 1.2, 1]];
+  function refine(sp, choice) {
+    const box = make('details', 'kd-refine'); box.append(make('summary', '', 'Refine this voice'));
+    const inputs = SLIDERS.map(([name, label, low, high, usual]) => {
+      const input = make('input'); input.type = 'range'; input.min = low; input.max = high; input.step = 0.05;
+      input.value = sp.tuning[name] ?? usual; input.dataset.name = name;
+      const shown = make('span', 'kd-small', input.value);
+      input.addEventListener('input', () => { shown.textContent = input.value; });
+      const row = make('label', 'kd-slider'); row.append(make('span', '', label), input, shown); box.append(row);
+      return input;
+    });
+    const values = () => Object.fromEntries(inputs.map((i) => [i.dataset.name, i.value]));
+    const row = make('div', 'kd-pop-actions');
+    row.append(previewButton('Preview', sp.id, choice, values),
+      button('Save refinement', async () => { if (await actions.tune(sp.id, values())) speakers.reopen(); }, 'kd-btn primary'));
+    box.append(row, make('p', 'kd-small', 'A refined preview uses a few ElevenLabs characters.'));
+    return box;
+  }
+
+  function cloning(sp) {
+    const box = make('div', 'kd-clone');
+    if (sp.can_clone) {
+      box.append(button(sp.cloned ? 'Clone again from the recording' : "Clone this speaker's own voice",
+        async () => { if (await actions.clone(sp.id)) speakers.reopen(); }),
+        make('p', 'kd-small', 'The customer allowed it. Flag this speaker\'s clearest lines first and they are used to train the clone.'));
+    } else if (sp.ask_consent) {
+      box.append(button('Ask the customer to allow cloning', async (e) => {
+        e.target.disabled = true;
+        try { await core.request('ask-clone-consent', {}); e.target.textContent = 'Asked on their order page'; }
+        catch (err) { e.target.disabled = false; core.emit('toast', err.message); }
+      }), make('p', 'kd-small', 'Cloning a real person\'s voice needs the customer\'s consent. Only they can give it.'));
+    }
+    return box;
+  }
+
+  function speakerRow(sp) {
+    const row = make('div', 'kd-speaker'), dot = make('span', 'kd-dot'); dot.style.background = `var(--kd-c${sp.color}-line)`;
+    const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.name || sp.id), make('span', 'kd-small', sp.voice));
+    const pick = make('select'); pick.setAttribute('aria-label', `Voice for ${sp.id}`);
+    pick.append(new Option('Choose a voice…', ''));
+    sp.options.forEach((o) => pick.append(new Option(o.label, `${o.kind}:${o.key}`)));
+    if (sp.current && !sp.options.some((o) => `${o.kind}:${o.key}` === sp.current)) pick.append(new Option(sp.voice, sp.current));
+    pick.value = sp.current || '';
+    const apply = button('Apply', async () => {
+      const [kind, key] = pick.value.split(':');
+      if (await actions.voice(sp.id, kind, key)) speakers.reopen();
+    }, 'kd-btn primary');
+    apply.disabled = true;
+    pick.addEventListener('change', () => { apply.disabled = !pick.value || pick.value === sp.current; });
+    body.append(pick, previewButton('Preview', sp.id, () => pick.value), apply);
+    if (sp.stale) {
+      const warn = make('span', 'kd-stale'); warn.innerHTML = icons.svg('stale', 15); warn.append(`${sp.stale}`); warn.title = `${sp.stale} lines need resynthesis`;
+      body.append(warn, iconButton('resynth', `Resynthesize ${sp.stale} lines`, async () => { await actions.resynthStale(sp.id); speakers.reopen(); }));
+    }
+    if (sp.current.startsWith('elevenlabs:')) body.append(refine(sp, () => pick.value || sp.current));
+    body.append(cloning(sp));
+    row.append(dot, body);
+    return row;
+  }
+
   function speakers() {
     host.append(heading('Speakers'));
     const box = make('div', 'kd-recs');
@@ -80,24 +163,7 @@ export function createPopovers(core, host, actions, shortcuts) {
     if (stale) {
       host.append(button(`Voice the ${stale} lines that changed`, async () => { await actions.resynthStale(); speakers.reopen(); }));
     }
-    store.speakers.forEach((sp) => {
-      const row = make('div', 'kd-speaker'), dot = make('span', 'kd-dot'); dot.style.background = `var(--kd-c${sp.color}-line)`;
-      const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.name || sp.id), make('span', 'kd-small', sp.voice));
-      const pick = make('select'); pick.setAttribute('aria-label', `Voice for ${sp.id}`);
-      pick.append(new Option('Change voice…', ''));
-      sp.options.forEach((o) => pick.append(new Option(o.label, `${o.kind}:${o.key}`)));
-      pick.addEventListener('change', async () => { if (pick.value) { const [kind, key] = pick.value.split(':'); await actions.voice(sp.id, kind, key); speakers.reopen(); } });
-      body.append(pick);
-      if (sp.can_clone) {
-        body.append(iconButton('clone', sp.cloned ? 'Clone this voice again from the recording' : 'Clone this voice from the recording (the customer agreed)',
-          async () => { await actions.clone(sp.id); speakers.reopen(); }));
-      }
-      if (sp.stale) {
-        const warn = make('span', 'kd-stale'); warn.innerHTML = icons.svg('stale', 15); warn.append(`${sp.stale}`); warn.title = `${sp.stale} lines need resynthesis`;
-        body.append(warn, iconButton('resynth', `Resynthesize ${sp.stale} lines`, async () => { await actions.resynthStale(sp.id); speakers.reopen(); }));
-      }
-      row.append(dot, body); host.append(row);
-    });
+    store.speakers.forEach((sp) => host.append(speakerRow(sp)));
   }
 
   // ---- review level

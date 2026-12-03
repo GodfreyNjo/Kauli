@@ -160,6 +160,11 @@ html[data-theme="dark"] .kd-line .kd-card { background: var(--kd-panel); }
 .kd-speaker-body { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .kd-speaker-body select { flex: 1 1 140px; min-width: 0; }
 .kd-recs { margin: 6px 0; }
+.kd-hear { height: 30px; align-self: flex-start; }
+.kd-refine, .kd-clone { flex: 1 1 100%; }
+.kd-refine summary { cursor: pointer; font-weight: 600; font-size: 0.82rem; }
+.kd-pop label.kd-slider { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-weight: 400; margin: 4px 0; }
+.kd-clone p { margin: 4px 0 0; }
 .kd-timeline { position: relative; }
 .kd-pick { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center;
   max-width: calc(100% - 24px); flex-wrap: wrap; padding: 8px 12px; background: var(--kd-panel); border: 1px solid var(--kd-line); border-radius: 10px;

@@ -19,7 +19,7 @@ from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
 from kauli.providers import get_tts, separate
 
-from . import kedapp_voices
+from . import kedapp_preview, kedapp_voices
 
 A = None
 
@@ -29,6 +29,7 @@ def register(app_module) -> None:
     global A
     A = app_module
     kedapp_voices.register(app_module)
+    kedapp_preview.register(app_module)
 
 
 def _segments_dir(order) -> Path:
