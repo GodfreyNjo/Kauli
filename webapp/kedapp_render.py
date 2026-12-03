@@ -17,7 +17,7 @@ from kauli import directions, dub_markup, dub_mix, dub_ops
 from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
 from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
-from kauli.providers import get_tts
+from kauli.providers import get_tts, separate
 
 from . import kedapp_voices
 
@@ -150,10 +150,22 @@ def rebuild_mix(order, job) -> None:
     total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
     paths = stem_paths(order)
     underlay = dub_mix.load(str(paths["background"]), rate) if paths["background"].exists() else None
-    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions, underlay)
+    cleaned = [(c["start_ms"], dub_mix.load(c["path"], rate)) for c in job.bg_clean if Path(c["path"]).exists()]
+    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions, underlay, cleaned)
     write_wav_mono(str(paths["mix"]), voices + bed, rate)
     write_wav_mono(str(paths["voices"]), voices, rate)
     write_wav_mono(str(paths["bed"]), bed, rate)
+
+
+def clean_background(order, job, start_ms: int, end_ms: int) -> None:
+    """Take the speech that can still be heard out of one stretch of the original sound under the dub."""
+    dub_ops.check_clean(start_ms, end_ms)
+    path = _segments_dir(order) / f"bgclean_{start_ms}_{end_ms}_{uuid.uuid4().hex[:6]}.wav"
+    try:
+        separate.clean_window(order["audio_path"], start_ms, end_ms, str(path))
+    except separate.SeparationError as exc:
+        raise dub_ops.OpError(str(exc)) from exc
+    dub_ops.set_cleaned(job, start_ms, end_ms, str(path))
 
 
 def resynthesize_stale(order, job, level: str, only_speaker: str | None = None, limit: int | None = None) -> list[str]:

@@ -114,6 +114,11 @@ def speakers(job, order) -> list[dict]:
     return out
 
 
+def cleaned(job) -> list[dict]:
+    """The stretches of background that had speech removed again (the page marks them; file paths stay here)."""
+    return [{"start_ms": c["start_ms"], "end_ms": c["end_ms"]} for c in job.bg_clean]
+
+
 def profile(order) -> dict:
     """The translation profile: the customer's notes and glossary for this job."""
     terms = [{"term": r["term"], "variants": r["variants"] or ""} for r in account_hub.list_vocab(order["client_id"])]
@@ -144,7 +149,8 @@ def build(order, job) -> dict:
         "level": {"key": level, "label": dub_levels.LABELS[level], "checklist": dub_levels.CHECKLISTS[level],
                   "emotion": dub_levels.allows(level, "emotion"), "abilities": dub_levels.table()},
         "segments": segments(job), "speakers": speakers(job, order),
-        "bg_regions": job.bg_regions, "profile": profile(order), "media": media_urls(order, job),
+        "bg_regions": job.bg_regions, "bg_clean": cleaned(job), "profile": profile(order),
+        "media": media_urls(order, job),
         "history": kedapp_history.status(order["outdir"]),
         "tags": {"pause": dub_markup.PAUSE_MS, "break": dub_markup.SHORT_BREAK_MS},
     }

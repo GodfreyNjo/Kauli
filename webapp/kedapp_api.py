@@ -79,7 +79,7 @@ def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> 
         "segments": [kedapp_state.segment_view(ids_now[i], speakers, named[i])
                      for i in dict.fromkeys(ids) if i in ids_now],
         "removed": sorted(before - set(ids_now)), "speakers": kedapp_state.speakers(job, order),
-        "bg_regions": job.bg_regions, "history": history.status(order["outdir"]),
+        "bg_regions": job.bg_regions, "bg_clean": kedapp_state.cleaned(job), "history": history.status(order["outdir"]),
     }
 
 
@@ -253,6 +253,19 @@ def _revoice(job, speaker_ids: set[str]) -> list[str]:
         if not seg.retain_original:
             dub_ops.mark_stale(seg)
     return [s.segment_id for s in lines]
+
+
+@router.post("/background/clean")
+def background_clean(request: Request, order_id: str, body: Annotated[dict, Body()]):
+    """Remove the speech that can still be heard in a selected stretch of the background. Undo brings it back."""
+    _user, order = open_job(request, order_id)
+
+    def clean(job):
+        total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
+        start = max(0, int(body.get("start_ms", 0)))
+        kedapp_render.clean_background(order, job, start, min(int(body.get("end_ms", 0)), total))
+        return []
+    return _apply(request, order_id, "Remove speech from the background", clean)
 
 
 @router.post("/speaker/{speaker_id}/voice")

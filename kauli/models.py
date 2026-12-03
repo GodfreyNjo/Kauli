@@ -347,6 +347,7 @@ class Job:
     # The dubbing workstation: how the original sound under the dub is levelled (regions of {start_ms, end_ms, db}) and
     # how much care the customer asked for (light, standard or premium).
     bg_regions: list[dict[str, Any]] = field(default_factory=list)
+    bg_clean: list[dict[str, Any]] = field(default_factory=list)    # stretches whose speech was removed again
     dub_review_level: str = "standard"
     # speaker -> the ElevenLabs voice cloned for them with the customer's consent; deleted when the dub is delivered
     speaker_clones: dict[str, str] = field(default_factory=dict)

@@ -160,6 +160,11 @@ html[data-theme="dark"] .kd-line .kd-card { background: var(--kd-panel); }
 .kd-speaker-body { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .kd-speaker-body select { flex: 1 1 140px; min-width: 0; }
 .kd-recs { margin: 6px 0; }
+.kd-timeline { position: relative; }
+.kd-pick { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 20; display: flex; gap: 8px; align-items: center;
+  max-width: calc(100% - 24px); flex-wrap: wrap; padding: 8px 12px; background: var(--kd-panel); border: 1px solid var(--kd-line); border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.18); font-size: 0.85rem; }
+.kd-pick[hidden] { display: none; }
 .kd-rec { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--kd-line); }
 .kd-rec-ask { margin: 10px 0 0; font-weight: 600; }
 .kd-stale { color: var(--kd-warn); font-weight: 700; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; }

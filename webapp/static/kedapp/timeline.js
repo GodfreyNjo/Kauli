@@ -126,8 +126,15 @@ export function createTimeline(core, canvas, hooks) {
       ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'top';
       ctx.fillText(`${r.db}dB`, x + 4, Y.bed + 3);
     }
-    if (drag && drag.kind === 'region') {
-      ctx.fillStyle = 'rgba(8,120,200,0.25)'; ctx.fillRect(msToX(Math.min(drag.a, drag.b)), Y.bed, Math.abs(msToX(drag.b) - msToX(drag.a)), BED);
+    for (const r of store.bgClean || []) {                      // speech was removed again here
+      const x = msToX(r.start_ms), w = msToX(r.end_ms) - x;
+      ctx.fillStyle = 'rgba(31,157,110,0.20)'; ctx.fillRect(x, Y.bed, w, BED);
+      ctx.fillStyle = tone('--kd-ink'); ctx.font = '600 10px system-ui'; ctx.textBaseline = 'bottom';
+      ctx.fillText('speech removed', x + 4, Y.bed + BED - 2);
+    }
+    const picked = drag && (drag.kind === 'region' || drag.kind === 'clean') ? drag : store.bgPick;
+    if (picked) {
+      ctx.fillStyle = 'rgba(8,120,200,0.25)'; ctx.fillRect(msToX(Math.min(picked.a, picked.b)), Y.bed, Math.abs(msToX(picked.b) - msToX(picked.a)), BED);
     }
   }
 
@@ -193,8 +200,10 @@ export function createTimeline(core, canvas, hooks) {
       drag = { kind: h.edge, id: h.seg.id, x0: x, start: h.seg.start, end: h.seg.end, db: h.seg.volume_db, y0: y, moved: false };
       if (store.volumeMode) drag.kind = 'volume';
     } else if (h.lane === 'source' && !store.volumeMode) drag = { kind: 'retain', a: ms, b: ms, x0: x, moved: false };
-    else if (h.lane === 'bed' && store.volumeMode) drag = { kind: 'region', a: ms, b: ms, x0: x, moved: false };
-    else { drag = { kind: 'seek', x0: x, moved: false }; hooks.onSeek(ms); }
+    else if (h.lane === 'bed') {                       // dragging levels it in volume mode, else picks a stretch to clean
+      drag = { kind: store.volumeMode ? 'region' : 'clean', a: ms, b: ms, x0: x, moved: false };
+      if (!store.volumeMode) hooks.onSeek(ms);
+    } else { drag = { kind: 'seek', x0: x, moved: false }; hooks.onSeek(ms); }
     draw();
   }
 
@@ -206,7 +215,7 @@ export function createTimeline(core, canvas, hooks) {
     if (drag.kind === 'body') { const seg = core.byId(drag.id); drag.start = seg.start + dms; drag.end = seg.end + dms; }
     if (drag.kind === 'left') drag.start = Math.min(core.byId(drag.id).start + dms, drag.end - 200);
     if (drag.kind === 'right') drag.end = Math.max(core.byId(drag.id).end + dms, drag.start + 200);
-    if (drag.kind === 'retain' || drag.kind === 'region') drag.b = xToMs(x);
+    if (drag.kind === 'retain' || drag.kind === 'region' || drag.kind === 'clean') drag.b = xToMs(x);
     if (drag.kind === 'volume') drag.db = Math.max(-30, Math.min(12, Math.round((core.byId(drag.id).volume_db - (y - drag.y0) * 0.2) * 2) / 2));
     draw();
   }
@@ -219,6 +228,7 @@ export function createTimeline(core, canvas, hooks) {
     if (d.kind === 'volume' && seg) hooks.onVolume(seg.id, d.db);
     if (d.kind === 'retain') hooks.onRetain(Math.round(Math.min(d.a, d.b)), Math.round(Math.max(d.a, d.b)));
     if (d.kind === 'region') hooks.onBackground(Math.round(Math.min(d.a, d.b)), Math.round(Math.max(d.a, d.b)), -10);
+    if (d.kind === 'clean') hooks.onPick(Math.round(Math.max(0, Math.min(d.a, d.b))), Math.round(Math.max(d.a, d.b)));
     draw();
   }
 

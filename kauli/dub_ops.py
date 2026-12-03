@@ -22,6 +22,7 @@ TOO_SLOW_BELOW = 0.75           # stretched this slow to fill its window, a voic
 ENDS_EARLY_BELOW = 0.6          # a dub window this much shorter than the original: the voice stops before the lips do
 RUNS_LONG_ABOVE = 1.6           # ...or this much longer: it carries on after they stop
 NO_AUDIO = ("gap",)
+MAX_CLEAN_MS = 120_000        # the longest stretch of background cleaned in one go
 FIT_REASONS = ("stretch_cap_exceeded", "emergency_stretch_applied")
 
 
@@ -289,6 +290,21 @@ def delete_segment(job, segment_id: str) -> list[str]:
     job.segments.remove(seg)
     reindex(job)
     return [segment_id]
+
+
+def check_clean(start_ms: int, end_ms: int) -> None:
+    """A stretch that speech can be removed from again: long enough to hear, short enough to wait for."""
+    if end_ms - start_ms < MIN_SLOT_MS:
+        raise OpError("Select at least a fifth of a second.")
+    if end_ms - start_ms > MAX_CLEAN_MS:
+        raise OpError(f"Select {MAX_CLEAN_MS // 1000} seconds or less at a time.")
+
+
+def set_cleaned(job, start_ms: int, end_ms: int, path: str) -> None:
+    """Use the cleaned background in `path` for this stretch; it replaces any earlier cleaning it overlaps."""
+    kept = [r for r in job.bg_clean if r["end_ms"] <= start_ms or r["start_ms"] >= end_ms]
+    kept.append({"start_ms": int(start_ms), "end_ms": int(end_ms), "path": path})
+    job.bg_clean = sorted(kept, key=lambda r: r["start_ms"])
 
 
 def set_background(job, start_ms: int, end_ms: int, db: float) -> None:

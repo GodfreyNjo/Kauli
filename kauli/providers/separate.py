@@ -163,3 +163,35 @@ def split(src: str, vocals_out: str, background_out: str, max_seconds: float | N
                 output.close()
             del samples                                      # let go of the file before its folder is removed
     return {"seconds": total / RATE, "rate": OUT_RATE}
+
+
+PADDING_S = 3                        # heard either side of a stretch, so the model knows what the music around it is
+
+
+def clean_window(src: str, start_ms: int, end_ms: int, out_path: str, runner=None) -> None:
+    """Write the background of one stretch of `src` with the speech taken out of it as thoroughly as we can: the model
+    is run on the stretch, then run again on what it left, which removes most of the speech the first pass let through.
+    Raises SeparationError, with a reason fit to show an editor, when it cannot."""
+    if runner is None and not enabled():
+        raise SeparationError("Voice and music separation is not switched on for this server.")
+    begin = max(start_ms / 1000 - PADDING_S, 0.0)
+    lead = start_ms / 1000 - begin
+    cmd = ["ffmpeg", "-v", "error", "-ss", f"{begin:.3f}", "-t", f"{end_ms / 1000 - begin + PADDING_S:.3f}", "-i", src,
+           "-vn", *(["-af", "pan=stereo|c0=c0|c1=c0"] if _is_mono(src) else ["-ac", "2"]),
+           "-ar", str(RATE), "-f", "f32le", "-"]
+    proc = subprocess.run(cmd, capture_output=True, check=False)
+    if proc.returncode != 0 or not proc.stdout:
+        raise SeparationError("That stretch of the recording could not be read.")
+    stereo = np.frombuffer(proc.stdout, dtype=np.float32).reshape(-1, 2).T.copy()
+    try:
+        for _pass in range(2):
+            _vocals, stereo = (runner or _run_model)(stereo.copy())
+    except Exception as exc:  # noqa: BLE001 - shown to the editor; the dub is left as it was
+        raise SeparationError(f"The speech could not be removed from that stretch ({str(exc)[:100]}).") from exc
+    first = int(lead * RATE)
+    piece = stereo[:, first:first + int((end_ms - start_ms) / 1000 * RATE)]
+    with wave.open(out_path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(OUT_RATE)
+        w.writeframes((_mono_small(piece) * 32767).astype(np.int16).tobytes())

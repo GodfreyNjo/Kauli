@@ -98,6 +98,7 @@ const load = (name) => import(`./${name}.js${V}`);
     onRetain: (start, end) => act('retained', { start_ms: start, end_ms: end }),
     onVolume: (id, db) => act(`segment/${id}/volume`, { db }, { audio: true }),
     onBackground: (start, end, db) => act('background', { start_ms: start, end_ms: end, db }, { audio: true }),
+    onPick: (start, end) => pickBackground(start, end),
     onZoom: (v) => { $('kd-zoom').value = v; },
   });
   const pop = popMod.createPopovers(core, $('kd-pop'), actions, keysMod);
@@ -135,6 +136,24 @@ const load = (name) => import(`./${name}.js${V}`);
     store.volumeMode = !store.volumeMode; $('kd-volume').setAttribute('aria-pressed', String(store.volumeMode));
     toast(store.volumeMode ? 'Volume mode: drag a dub up or down, or drag across the background' : 'Volume mode off'); timeline.draw();
   }
+  // A stretch dragged across the background: offer to take out the speech that can still be heard there.
+  const pickBar = document.createElement('div');
+  pickBar.className = 'kd-pick'; pickBar.hidden = true; pickBar.setAttribute('role', 'dialog');
+  $('kd-timeline').append(pickBar);
+  function unpick() { store.bgPick = null; pickBar.hidden = true; pickBar.textContent = ''; timeline.draw(); }
+  function pickBackground(a, b) {
+    if (b - a < 200) return unpick();
+    store.bgPick = { a, b }; pickBar.textContent = ''; pickBar.hidden = false; timeline.draw();
+    const label = document.createElement('span');
+    label.textContent = `Speech still in the background here (${((b - a) / 1000).toFixed(1)}s)?`;
+    const button = (text, fn, cls = 'kd-btn') => { const el = document.createElement('button'); el.type = 'button'; el.className = cls; el.textContent = text; el.addEventListener('click', fn); return el; };
+    pickBar.append(label, button('Remove the speech', async (event) => {
+      event.target.disabled = true; event.target.textContent = 'Removing… up to a minute';
+      await act('background/clean', { start_ms: a, end_ms: b }, { audio: true });
+      unpick();
+    }, 'kd-btn primary'), button('Cancel', unpick));
+  }
+
   // Alt+T marks where a background level starts and ends: press once at the start, move the playhead, press again at the end
   function markBackground() {
     if (store.bgMark == null) { store.bgMark = store.playheadMs; toast('Start marked. Move on and press Alt+T again.'); timeline.draw(); return; }

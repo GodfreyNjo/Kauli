@@ -61,8 +61,24 @@ def load(path: str, sample_rate: int) -> np.ndarray:
     return _load(path, sample_rate)
 
 
+def apply_patches(bed: np.ndarray, patches: list[tuple[int, np.ndarray]], sample_rate: int) -> None:
+    """Replace stretches of the original-sound bed (each a start in ms and its new sound), with a short fade at both
+    edges so no click is heard."""
+    for start_ms, clip in patches:
+        a = max(0, int(sample_rate * start_ms / 1000))
+        n = min(len(clip), len(bed) - a)
+        if n <= 0:
+            continue
+        fade = min(int(sample_rate * 0.02), n // 2)
+        weight = np.ones(n, dtype=np.float32)
+        if fade:
+            weight[:fade] = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+            weight[-fade:] = weight[:fade][::-1]
+        bed[a:a + n] = bed[a:a + n] * (1.0 - weight) + clip[:n] * weight
+
+
 def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, regions: list[dict] | None = None,
-                underlay: np.ndarray | None = None):
+                underlay: np.ndarray | None = None, patches: list[tuple[int, np.ndarray]] | None = None):
     """(voices, bed): the dubbed voices (each speaker's lines never overlap themselves) and the original sound under
     them, levelled by region.
 
@@ -84,6 +100,7 @@ def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, re
             if p.bed and underlay is not None:         # the original sound here already has its background in it
                 bed[start:min(start + len(data), stop)] = 0
             _lay(bed if p.bed else voices, data, start, stop)
+    apply_patches(bed, patches or [], sample_rate)
     bed = apply_regions(bed, regions or [], sample_rate)
     if underlay is not None:
         voices *= _voice_gain_beside(voices, bed)

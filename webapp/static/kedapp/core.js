@@ -33,7 +33,7 @@ export function createCore(orderId) {
 
   function load(state) {
     Object.assign(store, { order: state.order, level: state.level, segments: state.segments, speakers: state.speakers,
-      bg: state.bg_regions, profile: state.profile, media: state.media, history: state.history });
+      bg: state.bg_regions, bgClean: state.bg_clean || [], profile: state.profile, media: state.media, history: state.history });
     sortSegments();
     emit('loaded');
   }
@@ -51,6 +51,7 @@ export function createCore(orderId) {
     if (gone.includes(store.selected)) store.selected = null;
     if (reply.speakers) store.speakers = reply.speakers;
     if (reply.bg_regions) store.bg = reply.bg_regions;
+    if (reply.bg_clean) store.bgClean = reply.bg_clean;
     if (reply.history) store.history = reply.history;
     sortSegments();
     emit('segments', { touched, gone });
