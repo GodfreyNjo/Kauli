@@ -154,14 +154,13 @@ def test_dubbing_is_redone_for_the_chosen_segments_only_and_the_whole_file_moves
     rendered, made = [], []
     env.monkeypatch.setattr(env.app, "get_tts", lambda name, **kw: SimpleNamespace(name=name, sample_rate=16000))
     env.monkeypatch.setattr(env.app, "_render_segment_audio", lambda order, job, seg, prov, voice: rendered.append((seg.segment_id, prov.name)))
-    env.monkeypatch.setattr(env.app, "build_timeline", lambda *a, **k: made.append("timeline") or [0.0])
-    env.monkeypatch.setattr(env.app, "write_wav_mono", lambda *a, **k: None)
+    env.monkeypatch.setattr(env.app.kedapp_render, "rebuild_mix", lambda order, job: made.append("mix"))
     url = f"/staff/orders/{o['id']}/redub"
     assert env.client.post(url, json={"provider": "azure", "segment_ids": ["s1"]}).status_code == 400            # azure is not connected here
     _keys(env, AZURE_SPEECH_KEY="k")
     assert env.client.post(url, json={"provider": "azure"}).status_code == 400                                   # nothing chosen
     r = env.client.post(url, json={"provider": "azure", "segment_ids": ["s1"]})
-    assert r.status_code == 200 and rendered == [("s1", "azure")] and r.json()["redone"] == 1
+    assert r.status_code == 200 and rendered == [("s1", "azure")] and r.json()["redone"] == 1 and made == ["mix"]
     assert env.db.get_order(o["id"])["tts"] == "piper"                                                           # a section redo leaves the order on its provider
     rendered.clear()
     r = env.client.post(url, json={"provider": "azure", "all": True})
