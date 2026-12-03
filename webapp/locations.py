@@ -27,7 +27,7 @@ OFFICES = {
              "/kikuyu"),
             ("Kenyan English", "Instant AI is fast on clear English. Human review is for accents, overlapping speakers, names and numbers.", "/human-review/english"),
             ("Subtitles and captions", "SRT and VTT files for YouTube and broadcast, or connect your channel to publish captions.", "/solutions/captioning"),
-            ("Dubbing between Swahili, Kikuyu and English", "A draft in minutes, then a person checks the translation before it is voiced.", "/solutions/video-dubbing"),
+            ("Dubbing between Swahili, Kikuyu and English", "A draft in minutes, then a person checks the translation before it is voiced.", "/dubbing"),
         ],
         "who": "Newsrooms and broadcasters, NGOs and development teams, universities and e-learning producers, community media, podcasters and YouTube channels.",
         "faq": [
@@ -47,7 +47,7 @@ OFFICES = {
         "serves": [
             ("Fast transcripts for meetings and interviews", "Instant AI turns recordings into text in minutes, with speakers and timestamps.", "/solutions/interview-transcription"),
             ("Subtitles and translation", "Captions for training videos, webinars and social video, and translation between 76+ languages.", "/solutions/captioning"),
-            ("Dubbing", "The same video spoken in a new language. You get a draft in minutes, and human review is available in selected languages.", "/solutions/video-dubbing"),
+            ("Dubbing", "The same video spoken in a new language. You get a draft in minutes, and human review is available in selected languages.", "/dubbing"),
             ("Human review", "A dedicated editor checks the work against your audio in selected languages. See which are available now.", "/human-review"),
         ],
         "who": "Teams that record a lot: training and HR, marketing and communications, research and universities, podcasters, producers and agencies.",

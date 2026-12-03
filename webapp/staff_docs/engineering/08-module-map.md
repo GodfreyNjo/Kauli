@@ -12,12 +12,13 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12352 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12362 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
 | `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
+| `blog_dubbing.py` | 168 | The guide to dubbing for film, series and other long-form work |
 | `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
 | `blog_guides.py` | 783 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
 | `blog_language_guides.py` | 355 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
@@ -53,13 +54,14 @@ docstring instead, then run the script.
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
-| `draft_audio.py` | 146 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
+| `draft_audio.py` | 148 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
-| `dubbing_pages.py` | 146 | The public dubbing pages: the four levels, and the inquiry form behind the quote button |
-| `dubbing_services.py` | 113 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
+| `dubbing_pages.py` | 224 | The dubbing page (levels, prices, how a project runs) and the quote request behind its button |
+| `dubbing_services.py` | 118 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
+| `email_check.py` | 72 | Whether an address someone types is one we can really reach, without making them confirm it first |
 | `email_prefs.py` | 103 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
 | `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
@@ -132,6 +134,7 @@ docstring instead, then run the script.
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
 | `provider_health.py` | 571 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
+| `quote_funnel.py` | 129 | The quote request in two steps: the email first, saved as a lead at once, then the project details |
 | `quotes.py` | 242 | Quotes: staff build one from an inquiry or a company, send the client a private link, and see the answer |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
@@ -142,11 +145,11 @@ docstring instead, then run the script.
 | `sales_documents.py` | 177 | Staff: the documents a client project needs, built from its quote |
 | `savings.py` | 38 | Tell a pay-as-you-go customer plainly when a monthly plan would have cost them less |
 | `seo_languages.py` | 113 | Per-language facts for the English 'X audio to text' pages and the languages hub - the multilingual-SEO side of the site |
-| `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
+| `seo_pages.py` | 241 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
 | `solution_creators.py` | 74 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
-| `solution_pages.py` | 794 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
+| `solution_pages.py` | 795 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
 | `solution_sectors.py` | 221 | The look and words of five sector pages: NGOs, media and broadcast, call centers, courses and training, interviews |
 | `staff_decks.py` | 76 | The slide decks staff can download from Staff > Resources: one each for customers, investors, impact partners and recruiting language experts, as PowerPoint (to edit and present) and PDF (to send and ... |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |

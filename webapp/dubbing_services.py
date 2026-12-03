@@ -29,24 +29,29 @@ class Level:
     includes: tuple[str, ...]
     turnaround: str
     quoted: bool                   # sold by quote (a button to the inquiry form) rather than ordered on the site
+    summary: str = ""              # one sentence saying what you get
 
 
 LEVELS = (
     Level("instant", "Instant AI", "Creators publishing often",
           ("AI translation and AI voices", "Subtitles with your dub", "Music and background kept where we can",
-           "No human check"), "Usually minutes", False),
+           "No human check"), "Usually minutes", False,
+          "A dubbed video in minutes, made entirely by AI and labelled that way."),
     Level("reviewed", "Reviewed", "Creators and podcasters",
           ("Everything in Instant AI", "A person checks the translation against the audio",
            "A person checks the timing of the dub", "Corrections before you receive it"),
-          "Shown before you pay", False),
+          "Shown before you pay", False,
+          "The AI dub, checked and corrected by a person before you receive it."),
     Level("professional", "Professional", "Brands, training and agencies",
           ("Everything in Reviewed", "A voice chosen for each speaker", "Premium voices, or cloned voices with consent",
            "Delivery notes: tone, laughter, emphasis", "Script adapted to sound natural"),
-          "Agreed in your quote", True),
+          "Agreed in your quote", True,
+          "Voices cast for each speaker and delivery directed, for work your audience will judge."),
     Level("studio", "Studio", "Film and television",
           ("Everything in Professional", "Line-by-line performance direction", "Human voice actors on request",
            "Separate voice, music and mix tracks", "Dubbing script and subtitles", "A final quality check"),
-          "Agreed in your quote", True),
+          "Agreed in your quote", True,
+          "A directed dub with separate tracks and scripts, for films, series and long programs."),
 )
 LEVEL_BY_KEY = {level.key: level for level in LEVELS}
 

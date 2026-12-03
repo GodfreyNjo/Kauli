@@ -210,7 +210,7 @@ def cta_target(text: str) -> tuple[str, str]:
                                "podcast": ("/solutions/podcast-transcription", "Podcast transcripts"),
                                "youtube": ("/solutions/youtube-video-to-text", "YouTube subtitles and transcripts"),
                                "subtitle": ("/solutions/captioning", "Captions and subtitles"),
-                               "dubbing": ("/solutions/video-dubbing", "Video dubbing"),
+                               "dubbing": ("/dubbing", "Video dubbing"),
                                "call": ("/solutions/call-centers", "Call centre transcripts")}.items():
         if key in t:
             return href, label
@@ -219,14 +219,20 @@ def cta_target(text: str) -> tuple[str, str]:
 
 def add_blog_ctas(body_html: str, title: str, slug: str) -> str:
     """A call to action after the third paragraph and another at the end, pointing at the page that matches the post."""
-    href, label = cta_target(f"{title} {body_html[:1500]}")
-    link = f"{href}?utm_source=blog&utm_medium=cta&utm_campaign={slug}"
-    signup = f"/login?mode=signup&utm_source=blog&utm_medium=cta&utm_campaign={slug}"
+    dubbing = "dubbing" in title.lower()          # a producer reading about dubbing is offered a demo, not a transcript
+    href, label = ("/dubbing", "Video dubbing") if dubbing else cta_target(f"{title} {body_html[:1500]}")
+    tags = f"utm_source=blog&utm_medium=cta&utm_campaign={slug}"
+    if dubbing:
+        heading, line = "Dubbing a film or a series?", "Judge a few minutes of your own file first. See"
+        action, button = f"/dubbing/quote?demo=1&{tags}", "Ask for a demo"
+    else:
+        heading, line = "Need this transcribed?", "Your first minutes are free. See how it works for"
+        action, button = f"/login?mode=signup&{tags}", "Transcribe your first file free"
 
     def box(kind: str) -> str:
-        return (f'<aside class="blog-cta blog-cta-{kind}" aria-label="Try Kauli"><div><strong>Need this transcribed?</strong>'
-                f'<span>Your first minutes are free. See how it works for <a href="{link}">{label}</a>.</span></div>'
-                f'<a class="btn cta-olive" href="{signup}" data-cta="blog-{kind}">Transcribe your first file free</a></aside>')
+        return (f'<aside class="blog-cta blog-cta-{kind}" aria-label="Try Kauli"><div><strong>{heading}</strong>'
+                f'<span>{line} <a href="{href}?{tags}">{label}</a>.</span></div>'
+                f'<a class="btn cta-olive" href="{action}" data-cta="blog-{kind}">{button}</a></aside>')
     parts = body_html.split("</p>")
     if len(parts) > 5:
         out = "</p>".join(parts[:3]) + "</p>" + box("mid") + "</p>".join(parts[3:])

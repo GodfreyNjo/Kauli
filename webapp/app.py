@@ -659,7 +659,7 @@ _GLOSSARY_LINKS: list[tuple[str, str, bool]] = [
     ("voice cloning", "/blog/voice-cloning-consent-gate", False),
     ("code-switching", "/blog/sheng-vs-standard-swahili-machine-translation", False),
     ("Sheng", "/blog/sheng-vs-standard-swahili-machine-translation", False),
-    ("video dubbing", "/solutions/video-dubbing", False),
+    ("video dubbing", "/dubbing", False),
     ("video transcription", "/solutions/video-transcription", False),
     ("video translation", "/solutions/video-translation", False),
     ("video localization", "/solutions/video-localization", False),
@@ -2181,6 +2181,7 @@ SOLUTION_PAGES = {k: SOLUTION_PAGES[k] for k in (
     "ngos", "youtubers", "media-broadcast", "e-learning", "voice-over", "captioning", "video-translation", "audio-to-text",
     "youtube-video-to-text", "podcast-transcription", "interview-transcription", "video-transcription", "video-dubbing",
     "video-localization", "call-centers", "accessibility-compliance")}
+templates.env.globals["solution_path"] = solution_pages.path_for
 
 
 @app.get("/solutions/{slug}", response_class=HTMLResponse)
@@ -2188,10 +2189,19 @@ def solution_page(request: Request, slug: str):
     page = SOLUTION_PAGES.get(slug)
     if not page:
         return HTMLResponse("Page not found.", status_code=404)
+    if page.get("levels_page"):                        # one dubbing page: the old address moves there for good
+        lang = getattr(request.state, "lang_override", None)
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{'/' + lang if lang else ''}{solution_pages.path_for(slug)}{query}", status_code=301)
     user = current_user(request)
     if user:
         return RedirectResponse(
             "/staff" if user["role"] == "staff" else "/actor" if user["role"] == "voice_actor" else "/account/home")
+    return render_solution(request, slug, page)
+
+
+def render_solution(request: Request, slug: str, page: dict, **more):
+    """A service page. `more` is anything one page needs on top (the dubbing page's levels and prices)."""
     # Real internal linking between the real, related pages - "connect the
     # services" rather than let each page dead-end. Silently skips any slug
     # that isn't (shouldn't happen with the hardcoded lists above, but a
@@ -2218,7 +2228,7 @@ def solution_page(request: Request, slug: str):
         extra["demo"] = demo_ctx
     return templates.TemplateResponse(request, "solution_page.html",
         {**_marketing_context(home="/", market=_display_market(request)), "page": page, "related_pages": related_pages,
-         "guides": guides, "choose": choose, **extra})
+         "guides": guides, "choose": choose, **extra, **more})
 
 
 def _display_market(request: Request) -> str:
@@ -2886,7 +2896,7 @@ def sitemap(request: Request):
     static_urls += [(f"{base}/podcast/{e['id']}", "0.5") for e in podcast.list_episodes(True, 200)]
     static_urls += [(f"{base}/human-review/{slug}", "0.7") for slug in human_review_content.ORDER]
     static_urls += [(f"{base}/locations/{slug}", "0.6") for slug in locations.OFFICES]
-    static_urls += [(f"{base}/solutions/{slug}", "0.8") for slug in SOLUTION_PAGES]
+    static_urls += [(f"{base}{solution_pages.path_for(slug)}", "0.8") for slug in SOLUTION_PAGES]
     static_urls += language_profiles.sitemap_entries(base) + language_hubs.sitemap_entries(base) + dubbing_pages.sitemap_entries(base)
     static_urls += [(f"{base}/transcribe/{slug}", "0.6") for slug in AI_LANGUAGE_SLUGS]
     static_urls += [(f"{base}/transcribe/{seo_pages.REVIEWED[c][0]}/{t}", "0.7") for c in seo_pages.REVIEWED for t in seo_pages.TASKS]
@@ -2967,7 +2977,7 @@ def _llms_text(request: Request, full: bool) -> str:
     hr = _hr_languages()
     hr_live = [l["name"] for l in hr if l["live"]]
     hr_soon = [l["name"] for l in hr if not l["live"]]
-    solution_lines = "\n".join(f"- [{p['title']}]({base}/solutions/{slug})" for slug, p in SOLUTION_PAGES.items())
+    solution_lines = "\n".join(f"- [{p['title']}]({base}{solution_pages.path_for(s)})" for s, p in SOLUTION_PAGES.items())
     posts = db.list_blog_posts(published_only=True)
     post_lines = "\n".join(f"- [{p['title']}]({base}/blog/{p['slug']})" for p in posts[: (60 if full else 12)])
     summary = (
@@ -2982,7 +2992,7 @@ def _llms_text(request: Request, full: bool) -> str:
 - [Human review]({base}/human-review) - the languages a person checks, and how
 {language_hubs.llms_lines(base)}
 - [Developers: REST API]({base}/developers)
-- [Book a demo]({base}/demo) / [Dubbing levels]({base}/dubbing) / [dubbing quote]({base}/dubbing/quote)
+- [Book a demo]({base}/demo) / [Dubbing quote]({base}/dubbing/quote) / [Dubbing demo]({base}/dubbing/quote?demo=1)
 - [Kauli Nairobi]({base}/locations/nairobi) / [Kauli Dallas]({base}/locations/dallas)
 {solution_lines}
 - [Blog]({base}/blog)
@@ -3028,7 +3038,7 @@ def _llms_text(request: Request, full: bool) -> str:
 Rates can differ by region; the exact price of an order is always shown before it is confirmed.
 Human review costs more than Instant AI because a person does the work, and takes longer.
 
-## Plans
+{dubbing_pages.llms_lines(base)}## Plans
 {chr(10).join(plan_lines)}
 Plans are billed monthly. Pay as you go needs no plan.
 

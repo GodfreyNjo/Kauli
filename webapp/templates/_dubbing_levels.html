@@ -1,0 +1,40 @@
+{# The dubbing page's levels, prices and how a project runs. The levels and prices come from dubbing_services. #}
+<section class="m-section dub-page" id="choose">
+  <div class="m-inner" id="pricing">
+    <h2 class="m-h2">Choose what fits your project</h2>
+    <p class="m-lede">From a quick AI dub for your channel to a directed dub for the screen. Choose how much people check the work.</p>
+    <div class="dub-levels">
+      {% for row in levels %}
+      {% set level = row.level %}
+      <article class="dub-level{{ ' dub-quoted' if level.quoted else '' }}">
+        <h3>{{ level.name }}</h3>
+        <p class="dub-for">{{ level.made_for }}</p>
+        {% if row.price is not none %}
+        <p class="dub-price"><strong>${{ '%.2f'|format(row.price) }}</strong> <span>per audio minute, per language</span></p>
+        {% else %}
+        <p class="dub-price"><strong>Quoted</strong> <span>for your project</span></p>
+        {% endif %}
+        <p>{{ level.summary }}</p>
+        <ul>{% for item in level.includes %}<li>{{ item }}</li>{% endfor %}</ul>
+        <p class="dub-turn">Turnaround: {{ level.turnaround }}</p>
+        {% if level.quoted %}
+        <a class="btn cta-olive" href="/dubbing/quote?level={{ level.key }}" data-cta="dub-quote-{{ level.key }}">Get a quote</a>
+        {% else %}
+        <a class="btn secondary" href="/#try-card" data-cta="dub-start-{{ level.key }}">Start with your file</a>
+        {% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    <p class="dub-note">Prices are in US dollars and can differ by region; the price of an order is shown before you pay. Lip-sync and surround (5.1) mixing are not part of any level today. A cloned voice is only ever made with the speaker's consent.</p>
+    <div class="m-hero-ctas"><a href="/dubbing/quote" class="btn cta-olive" data-cta="dub-quote">Get a quote</a>
+      <a href="/dubbing/quote?demo=1" class="btn secondary" data-cta="dub-demo">Ask for a demo on your own file</a></div>
+  </div>
+</section>
+
+<section class="m-section dub-page" id="how-it-works">
+  <div class="m-inner">
+    <h2 class="m-h2">From your first message to the finished dub</h2>
+    <ol class="dub-how">{% for title, text in how %}<li><h3>{{ title }}</h3><p>{{ text }}</p></li>{% endfor %}</ol>
+  </div>
+</section>
+<script type="application/ld+json">{{ offers|tojson }}</script>

@@ -182,6 +182,6 @@ def test_a_sound_only_file_makes_a_sound_only_sample(env, tmp_path):
 
 
 def test_the_quote_form_asks_whether_a_demo_is_wanted(env):
-    assert 'name="wants_demo"' in env.client.get("/dubbing/quote").text
-    assert 'name="wants_demo" value="1" checked' in env.client.get("/dubbing/quote?demo=1").text
+    assert 'name="wants_demo" value=""' in env.client.get("/dubbing/quote").text            # kept past step one
+    assert 'name="wants_demo" value="1"' in env.client.get("/dubbing/quote?demo=1").text
     assert "/dubbing/quote?demo=1" in env.client.get("/dubbing").text

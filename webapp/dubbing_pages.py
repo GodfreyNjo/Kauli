@@ -1,19 +1,18 @@
-"""The public dubbing pages: the four levels, and the inquiry form behind the quote button."""
+"""The dubbing page (levels, prices, how a project runs) and the quote request behind its button."""
 from __future__ import annotations
 
 import html
+import re
 
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import db, dubbing_services, ga_events, mailer, notifications, rate_limit, sales_db
+from . import db, dubbing_services, email_check, ga_events, mailer, notifications, quote_funnel, rate_limit
+from . import sales_db
 
 router = APIRouter()
 A = None
 
-TITLE = "Dubbing services and pricing: AI to studio quality"
-DESCRIPTION = ("Four levels of dubbing for creators, brands, agencies and film and television: Instant AI, Reviewed, "
-               "Professional and Studio. Order online or ask for a quote.")
 CONTENT_TYPES = {"film_tv": "Film or TV drama", "documentary": "Documentary", "reality": "Reality or entertainment",
                  "corporate": "Corporate or training", "creator": "YouTube or creator content",
                  "podcast": "Podcast", "other": "Something else"}
@@ -33,7 +32,7 @@ def register(app_module) -> None:
 
 
 def sitemap_entries(base: str) -> list[tuple[str, str]]:
-    return [(f"{base}/dubbing", "0.8"), (f"{base}/dubbing/quote", "0.5")]
+    return [(f"{base}/dubbing/quote", "0.5")]
 
 
 HOW_IT_WORKS = (
@@ -57,29 +56,83 @@ QUESTIONS = (
 )
 
 
+def _levels(market: str) -> list[dict]:
+    return [{"level": level, "price": None if level.quoted else dubbing_services.rate(level.key, market)}
+            for level in dubbing_services.LEVELS]
+
+
+def _offers(base: str, levels: list[dict]) -> dict:
+    """The levels as structured data, so search engines and AI assistants read the same names and prices."""
+    offers = []
+    for row in levels:
+        offer = {"@type": "Offer", "name": f"{row['level'].name} dubbing", "description": row["level"].summary,
+                 "url": f"{base}/dubbing"}
+        if row["price"] is not None:
+            offer["priceSpecification"] = {"@type": "UnitPriceSpecification", "price": f"{row['price']:.2f}",
+                                           "priceCurrency": "USD", "unitText": "audio minute per language"}
+        offers.append(offer)
+    return {"@context": "https://schema.org", "@type": "Service", "name": "Kauli dubbing", "serviceType": "Dubbing",
+            "provider": {"@type": "Organization", "name": "Kauli", "url": f"{base}/"}, "url": f"{base}/dubbing",
+            "hasOfferCatalog": {"@type": "OfferCatalog", "name": "Dubbing levels", "itemListElement": offers}}
+
+
+def llms_lines(base: str) -> str:
+    """The dubbing levels and prices for llms-full.txt."""
+    lines = [f"## Dubbing levels (page: {base}/dubbing)"]
+    for row in _levels("intl"):
+        level = row["level"]
+        price = "quoted per project" if row["price"] is None else f"${row['price']:.2f} per audio minute per language"
+        lines.append(f"- {level.name} ({level.made_for.lower()}): {price}. {level.summary}")
+    lines.append(f"Film, series and long-form projects: written quote at {base}/dubbing/quote ; a short demo on your "
+                 f"own file can be requested at {base}/dubbing/quote?demo=1 . "
+                 "Lip-sync and 5.1 surround are not offered.")
+    return "\n".join(lines) + "\n\n"
+
+
 @router.get("/dubbing", response_class=HTMLResponse)
 def dubbing(request: Request):
-    base, market = A._site_base(request), A._display_market(request)
-    levels = [{"level": level, "price": None if level.quoted else dubbing_services.rate(level.key, market)}
-              for level in dubbing_services.LEVELS]
-    return A.templates.TemplateResponse(request, "dubbing.html", {
-        **A._marketing_context(home="/", market=market), "title": TITLE, "description": DESCRIPTION, "levels": levels,
-        "how": HOW_IT_WORKS, "questions": QUESTIONS,
-        "jsonld": [A._faq_jsonld(list(QUESTIONS)),
-                   A._breadcrumb_jsonld(base, [("Kauli", "/"), ("Dubbing", "/dubbing")])]})
+    base, levels = A._site_base(request), _levels(A._display_market(request))
+    page = A.SOLUTION_PAGES["video-dubbing"]
+    page = {**page, "faq": page["faq"] + [{"q": q, "a": a} for q, a in QUESTIONS]}
+    return A.render_solution(request, "video-dubbing", page, levels=levels, how=HOW_IT_WORKS,
+                             offers=_offers(base, levels))
 
 
-def _form_page(request: Request, form: dict, error: str | None = None, status: int = 200):
+def _form_page(request: Request, form: dict, error: str | None = None, status: int = 200, step: str = "details"):
     return A.templates.TemplateResponse(request, "dubbing_quote.html", {
         **A._marketing_context(home="/"), "form": form, "error": error, "content_types": CONTENT_TYPES,
-        "voices": VOICES, "deliverables": DELIVERABLES, "levels": dubbing_services.LEVELS,
+        "voices": VOICES, "deliverables": DELIVERABLES, "levels": dubbing_services.LEVELS, "step": step,
         "sent": request.query_params.get("sent") == "1"}, status_code=status)
 
 
 @router.get("/dubbing/quote", response_class=HTMLResponse)
-def quote_form(request: Request, level: str = ""):
-    return _form_page(request, {"level": level, "deliverables": ["mix"],
-                                "wants_demo": request.query_params.get("demo") or ""})
+def quote_form(request: Request, level: str = "", demo: str = "", new: str = ""):
+    draft = None if new else quote_funnel.current(request, A._session_secret)
+    form = {"level": level or (draft or {}).get("level", ""), "deliverables": ["mix"],
+            "wants_demo": demo or (draft or {}).get("wants_demo", ""), "email": (draft or {}).get("email", "")}
+    return _form_page(request, form, step="details" if draft else "email")
+
+
+@router.post("/dubbing/quote/start")
+def start_quote(request: Request, email: str = Form(""), level: str = Form(""), wants_demo: str = Form(""),
+                website: str = Form("")):
+    if website.strip():                                  # a field people never see: only a bot fills it
+        return RedirectResponse("/dubbing/quote?sent=1", status_code=303)
+    form = {"email": email.strip().lower()[:200], "wants_demo": "1" if wants_demo else "",
+            "level": level if level in dubbing_services.LEVEL_BY_KEY else ""}
+    allowed, retry_after = rate_limit.check(f"dubstart:{rate_limit.client_ip(request)}", limit=5, window_s=600)
+    if not allowed:
+        return _form_page(request, form, f"Too many tries. Try again in {retry_after // 60 + 1} minute(s).", 429,
+                          step="email")
+    problem = email_check.problem(form["email"])
+    if problem:
+        return _form_page(request, form, problem, 400, step="email")
+    lead_id = quote_funnel.start(form["email"], form["level"], form["wants_demo"],
+                                 A._is_personal_email_domain(form["email"]))
+    ga_events.send_event(ga_events.client_id_from_request(request), "begin_lead", {"kind": "dubbing"})
+    reply = RedirectResponse("/dubbing/quote", status_code=303)
+    quote_funnel.remember(reply, request, A._session_secret, lead_id)
+    return reply
 
 
 def _problem(form: dict) -> str | None:
@@ -112,15 +165,38 @@ def _acknowledge(email: str) -> None:
                           "quote.</p><p>Kauli</p>")
 
 
-def _record(request: Request, form: dict) -> str:
-    lead_id = db.create_lead(form["name"], form["email"], None, form["company"] or None, _summary(form), None,
-                             source="dubbing", volume_estimate=f"{form['episodes'] or 1} x {form['minutes']} min",
-                             org_type=form["content_type"] or None,
-                             personal_email_flag=A._is_personal_email_domain(form["email"]))
+def _number(value: str) -> float:
+    found = re.search(r"\d+(?:\.\d+)?", value or "")
+    return float(found.group()) if found else 0.0
+
+
+def _rough_value(form: dict) -> str:
+    """For staff, to see which requests to answer first: the work at the rates a quote starts with."""
+    minutes = _number(form["minutes"]) * (_number(form["episodes"]) or 1)
+    languages = len([p for p in re.split(r",|;|/|\band\b|&", form["target_langs"]) if p.strip()]) or 1
+    level = form["level"] or "professional"
+    value = minutes * languages * dubbing_services.rate(level)
+    if not value:
+        return ""
+    return f"Rough value at starting rates: ${value:,.0f} ({minutes:g} min x {languages} language(s), {level})"
+
+
+def _record(request: Request, form: dict, draft: dict | None) -> str:
+    details = {"name": form["name"], "email": form["email"], "company": form["company"] or None,
+               "message": _summary(form), "volume_estimate": f"{form['episodes'] or 1} x {form['minutes']} min",
+               "org_type": form["content_type"] or None,
+               "personal_email_flag": int(A._is_personal_email_domain(form["email"]))}
+    if draft:
+        lead_id = draft["lead_id"]
+        quote_funnel.complete(lead_id, details)
+    else:
+        lead_id = db.create_lead(details.pop("name"), details.pop("email"), None, details.pop("company"),
+                                 details.pop("message"), None, source="dubbing", **details)
     sales_db.save_inquiry(lead_id, form)
     link = f"{A._site_base(request)}/staff/leads/{lead_id}"
+    body = "\n".join(part for part in (_rough_value(form), _summary(form)) if part)
     notifications.notify_staff(f"Dubbing quote request: {form['company'] or form['name']}",
-                               f"{html.escape(_summary(form), quote=False)}\n\n{link}")
+                               f"{html.escape(body, quote=False)}\n\n{link}")
     db.notify_all_staff("lead", f"Dubbing quote request from {form['company'] or form['name']}",
                         link=f"/staff/leads/{lead_id}")
     return lead_id
@@ -140,7 +216,9 @@ async def send_quote_request(request: Request, website: str = Form("")):
     problem = _problem(form)
     if problem:
         return _form_page(request, form, problem, 400)
-    _record(request, form)
+    _record(request, form, quote_funnel.current(request, A._session_secret))
     _acknowledge(form["email"])
     ga_events.send_event(ga_events.client_id_from_request(request), "generate_lead", {"kind": "dubbing"})
-    return RedirectResponse("/dubbing/quote?sent=1", status_code=303)
+    reply = RedirectResponse("/dubbing/quote?sent=1", status_code=303)
+    quote_funnel.forget(reply)
+    return reply

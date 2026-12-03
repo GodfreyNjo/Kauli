@@ -23,7 +23,7 @@
     <div class="m-inner">
       <div class="m-related-grid">
         {% for r in rows %}
-        <a class="m-related-card" href="/solutions/{{ r.slug }}"><span class="kicker">{{ r.kicker }}</span><strong>{{ r.h1|striptags }}</strong>{% if r.intro %}<p>{{ r.intro[:150] }}{{ '...' if r.intro|length > 150 else '' }}</p>{% endif %}</a>
+        <a class="m-related-card" href="{{ solution_path(r.slug) }}"><span class="kicker">{{ r.kicker }}</span><strong>{{ r.h1|striptags }}</strong>{% if r.intro %}<p>{{ r.intro[:150] }}{{ '...' if r.intro|length > 150 else '' }}</p>{% endif %}</a>
         {% endfor %}
       </div>
     </div>

@@ -90,6 +90,8 @@ def test_a_project_page_is_private_and_shows_only_its_own_documents(env, dub):
 def test_the_dubbing_page_explains_the_journey_and_the_landing_page_leads_to_it(env):
     _anyone(env)
     page = env.client.get("/dubbing").text
-    assert "From your first message to the finished dub" in page and "Dubbing questions" in page and "FAQPage" in page
-    assert 'href="/dubbing"' in env.client.get("/solutions/video-dubbing").text
+    assert "From your first message to the finished dub" in page and "FAQPage" in page
+    assert "Questions you probably have" in page
+    moved = env.client.get("/solutions/video-dubbing?use=video")
+    assert moved.status_code == 301 and moved.headers["location"] == "/dubbing?use=video"
     assert "/dubbing/quote" in env.client.get("/llms.txt").text

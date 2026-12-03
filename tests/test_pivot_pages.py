@@ -7,7 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 sys.path.insert(0, str(Path(__file__).parent))
 from test_order_flow import env, wav_bytes  # noqa: E402,F401
-from webapp import blog_guides, blog_seed, demo_content, human_review_content, seo_pages  # noqa: E402
+from webapp import blog_dubbing, blog_guides, blog_seed, demo_content, human_review_content, seo_pages, solution_pages  # noqa: E402
 
 REBUILT = ("ngos", "youtubers", "media-broadcast", "e-learning", "voice-over", "captioning", "video-translation",
            "video-transcription", "video-dubbing", "video-localization")
@@ -20,14 +20,14 @@ def test_no_service_page_names_a_language_pair_in_its_title_heading_or_descripti
 
 
 def test_every_service_page_helps_a_visitor_choose_try_a_demo_and_read_on(env):
-    guide_slugs = {p["slug"] for p in blog_seed.POSTS} | {g["slug"] for g in blog_guides.GUIDES}
+    guide_slugs = {p["slug"] for p in blog_seed.POSTS} | {g["slug"] for g in blog_guides.GUIDES + blog_dubbing.GUIDES}
     for slug, page in env.app.SOLUTION_PAGES.items():
         assert len(page["choose"]) >= 2 and all(c["name"] and c["best"] and c["get"] for c in page["choose"]), slug
         assert page["demo"] in demo_content.SCENARIOS, slug
         assert page["guides"] and set(page["guides"]) <= guide_slugs, (slug, set(page["guides"]) - guide_slugs)
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
     for slug in REBUILT:
-        html = env.client.get(f"/solutions/{slug}").text
+        html = env.client.get(solution_pages.path_for(slug)).text
         assert 'id="choose"' in html and "Choose what fits" in html and f"/try?use={env.app.SOLUTION_PAGES[slug]['demo']}" in html, slug
         assert "up to 99%" in html.lower(), slug
 
@@ -69,7 +69,7 @@ def test_the_guides_follow_the_house_style_and_link_only_to_real_pages(env):
             elif href.startswith("/human-review/"):
                 assert href[len("/human-review/"):] in human_review_content.ORDER, (g["slug"], href)
             else:
-                assert href in ("/developers", "/demo", "/try", "/human-review", "/languages", "/blog", "/locations/dallas",
+                assert href in ("/dubbing", "/developers", "/demo", "/try", "/human-review", "/languages", "/blog", "/locations/dallas",
                                 "/us"), (g["slug"], href)
         for qs in re.findall(r"/try\?use=(\w+)", body):
             assert qs in demo_content.SCENARIOS, (g["slug"], qs)
@@ -112,7 +112,6 @@ def test_published_guides_show_on_their_pages_and_in_the_sitemap(env):
 
 def test_every_option_card_shows_its_description_and_links_to_a_relevant_guide(env):
     from html import escape
-    from webapp import solution_pages
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
     for guide_slug in {g for _, g in solution_pages._GUIDE_RULES} | set(solution_pages._DUB_GUIDE_BY_PAGE.values()):
         if not env.db.get_blog_post_by_slug(guide_slug, published_only=True):
@@ -120,7 +119,7 @@ def test_every_option_card_shows_its_description_and_links_to_a_relevant_guide(e
                                     status="published", category="Transcription Guides")
     linked = 0
     for slug, page in env.app.SOLUTION_PAGES.items():
-        html = env.client.get(f"/solutions/{slug}").text
+        html = env.client.get(solution_pages.path_for(slug)).text
         assert "built-in method" not in html and "dict object at" not in html, slug              # a card never prints a Python object
         for option in page["choose"]:
             assert escape(option["get"], quote=False) in html or escape(option["get"]) in html, (slug, option["name"])
@@ -131,7 +130,7 @@ def test_every_option_card_shows_its_description_and_links_to_a_relevant_guide(e
 
 
 def test_guides_are_matched_on_what_the_option_is_about():
-    g = lambda name, page="": __import__("webapp.solution_pages", fromlist=["x"]).guide_slug_for({"name": name, "best": ""}, page)
+    g = lambda name, page="": solution_pages.guide_slug_for({"name": name, "best": ""}, page)
     assert g("Translated subtitles") == "add-subtitles-to-video-in-another-language"
     assert g("Human-reviewed captions") == "ai-vs-human-transcription-which-do-you-need"
     assert g("Burned-in captions") == "srt-vs-vtt-which-subtitle-format-to-use"

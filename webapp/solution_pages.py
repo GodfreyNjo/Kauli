@@ -15,6 +15,8 @@ Every page has the same shape, so a visitor can find what fits them:
 """
 from __future__ import annotations
 
+from . import blog_dubbing, dubbing_services
+
 QUALITY = "Human-reviewed orders reach up to 99% accuracy"
 
 
@@ -25,6 +27,11 @@ DEMO_FOR = {
     "video-localization": "video", "audio-to-text": "meeting", "youtube-video-to-text": "video",
     "podcast-transcription": "podcast", "interview-transcription": "interview", "call-centers": "call",
 }
+
+
+def path_for(slug: str) -> str:
+    """The address of a service page. Dubbing has one page of its own, with its levels and prices."""
+    return "/dubbing" if slug == "video-dubbing" else f"/solutions/{slug}"
 
 
 def _count(names: str) -> int:
@@ -275,8 +282,11 @@ def build(billing, hr_names: str, dub_names: str) -> dict:
         },
         # ------------------------------------------------------------------ dubbing
         "video-dubbing": {
-            "title": "AI Video Dubbing with Natural Voices, Reviewed Before It Ships",
-            "meta_description": "Dub a video into a new language with AI voices in minutes. Choose a premium voice, add human review for up to 99% accurate scripts, and get a dubbed video file.",
+            "title": "Video Dubbing Services and Pricing: AI to Studio Quality",
+            "meta_description": "Dub videos, series and films into new languages. Four levels from Instant AI to directed studio dubbing, with prices, written quotes and human review.",
+            "levels_page": True,
+            "hero_note": "A series, a film or a brand campaign?",
+            "hero_note_link": {"href": "/dubbing/quote", "text": "Get a written quote"},
             "kicker": "Video dubbing",
             "h1": "Dub your videos into new languages",
             "intro": "Kauli transcribes your video, translates the script and voices it in a new language, then hands back a dubbed audio "
@@ -298,16 +308,9 @@ def build(billing, hr_names: str, dub_names: str) -> dict:
                 {"title": "Consent before any voice is cloned", "card_title": "Rights & consent", "short": "We confirm before cloning", "icon": "shield",
                  "body": "If a dub must sound like the original speaker we require your confirmation of rights and consent first. It is enforced on the server, never assumed."},
             ],
-            "choose": [
-                {**instant, "name": "Instant AI dub", "best": "Internal videos, explainers and fast tests.",
-                 "get": "Transcription, translation and a synthesized voice in one order, ready in minutes."},
-                {"name": "Premium AI voice", "best": "Public videos where voice quality is noticed.",
-                 "get": "A more natural AI voice as an add-on on a dub."},
-                {**human, "name": "Human-reviewed dub", "best": "Anything customers, students or viewers will watch.",
-                 "get": f"The script is checked by an editor before it is voiced. {QUALITY}."},
-            ],
+            "choose": [{"name": level.name, "best": level.made_for, "get": level.summary} for level in dubbing_services.LEVELS],
             "demo": "video",
-            "guides": ["translate-video-chinese-spanish-to-english", "ai-vs-human-transcription-which-do-you-need", "translate-youtube-titles-descriptions-and-captions"],
+            "guides": [blog_dubbing.SLUG, "translate-video-chinese-spanish-to-english", "ai-vs-human-transcription-which-do-you-need", "translate-youtube-titles-descriptions-and-captions"],
             "cta_heading": "Hear a dub of your own video",
             "cta_body": "Upload a short clip and listen to the result. Your first minutes are free.",
             "related": ["voice-over", "captioning", "video-localization"],
@@ -316,8 +319,6 @@ def build(billing, hr_names: str, dub_names: str) -> dict:
                  "a": f"Dubbing is available in {dub_names}, and more languages are coming soon. Translation and transcription cover 76+ languages."},
                 {"q": "Is a person involved?",
                  "a": f"Not on Instant AI, which is machine-generated and labelled that way. On a Human-reviewed order an editor checks the script first. {QUALITY}."},
-                {"q": "Can the dub sound like the original speaker?",
-                 "a": "Only with the speaker's consent. We ask you to confirm you have the rights before voice cloning runs."},
                 {"q": "Do I get a video file or only audio?",
                  "a": f"Both are possible. Audio and subtitles are included on every plan, and a dubbed video with burned-in captions is included on Premium or ${video_rate:.2f}/minute on any plan."},
             ],

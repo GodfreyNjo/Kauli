@@ -116,7 +116,7 @@ POSTS = [
 <table>
 <thead><tr><th></th><th>Instant AI</th><th>Human-reviewed</th></tr></thead>
 <tbody>
-<tr><td>Transcription price (US)</td><td>From $0.12 per audio-minute</td><td>From $1.20 per audio-minute</td></tr>
+<tr><td>Transcription price (US)</td><td>From $0.12 per audio-minute</td><td>From $1.79 per audio-minute</td></tr>
 <tr><td>Reviewed by a person</td><td>No - labelled as AI-generated</td><td>Yes, before delivery</td></tr>
 <tr><td>Languages</td><td>77</td><td>Swahili, Kikuyu and English</td></tr>
 <tr><td>Typical use</td><td>Notes, drafts, search, first-pass subtitles</td><td>Published subtitles, quotes, anything with your name on it</td></tr>
@@ -169,7 +169,7 @@ POSTS = [
 <h2>Translation and subtitles</h2>
 <p>Rev lists human-made global subtitles from $6.49 per minute for Spanish and Hindi, rising to $15.99 per minute for Japanese and Korean.</p>
 <p>Kauli's Instant AI translation is $0.30 per audio-minute in the US, but it is machine translation and is not reviewed by a person.</p>
-<p>Human review is available for Swahili, Kikuyu and English at $1.40 per audio-minute for transcription plus translation.</p>
+<p>Human review is available for Swahili, Kikuyu and English at $2.99 per audio-minute for transcription plus translation.</p>
 
 <h2>What 10 hours of audio actually costs</h2>
 <p>Ten hours is 600 minutes, so the arithmetic is simple.</p>
@@ -177,7 +177,7 @@ POSTS = [
 <thead><tr><th>Rate per minute</th><th>Total for 600 minutes</th></tr></thead>
 <tbody>
 <tr><td>$0.12 (Kauli Instant AI)</td><td>$72</td></tr>
-<tr><td>$1.20 (Kauli Human-reviewed)</td><td>$720</td></tr>
+<tr><td>$1.79 (Kauli Human-reviewed)</td><td>$1,074</td></tr>
 <tr><td>$1.99 (Rev human)</td><td>$1,194</td></tr>
 </tbody></table>
 <p>The difference between AI and human is not a rounding error, which is why the choice matters.</p>
