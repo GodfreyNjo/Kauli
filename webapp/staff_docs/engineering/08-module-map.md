@@ -70,7 +70,7 @@ docstring instead, then run the script.
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
-| `kedapp_render.py` | 188 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 196 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 156 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 309 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
@@ -163,7 +163,7 @@ docstring instead, then run the script.
 | `directions.py` | 54 | Notes to the voice that an editor writes into a line, in brackets |
 | `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
 | `dub_markup.py` | 152 | The small markup a dubbing editor types into a translated line to steer the voice |
-| `dub_mix.py` | 171 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
+| `dub_mix.py` | 178 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
 | `dub_ops.py` | 387 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 152 | Lay rendered segments onto a single timeline |
 | `models.py` | 440 | Core data model |

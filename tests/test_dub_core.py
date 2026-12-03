@@ -260,3 +260,13 @@ def test_the_separated_background_is_left_exactly_as_it_was_and_the_voices_give_
     write_wav_mono(str(quiet), np.full(rate, 0.1, dtype=np.float32), rate)
     voices2, bed2 = dub_mix.build_stems([dub_mix.Placement(0, str(quiet), "A")], 4000, rate, None, music)
     assert np.allclose(bed2, music) and np.isclose(voices2[rate // 2], 0.1, atol=1e-4)  # no boost
+
+
+def test_one_loud_moment_in_the_music_turns_the_voice_down_only_there():
+    rate = 8000
+    voices = np.full(rate * 6, 0.4, dtype=np.float32)
+    music = np.full(rate * 6, 0.1, dtype=np.float32)
+    music[rate * 2: rate * 3] = 0.99                                                 # one very loud second
+    gain = dub_mix._voice_gain_beside(voices, music)
+    assert np.isclose(gain[rate // 2], 1.0) and np.isclose(gain[rate * 5], 1.0)       # untouched away from it
+    assert np.isclose(gain[int(rate * 2.5)], 0.35)                                   # and lowered inside it

@@ -112,20 +112,27 @@ def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, re
     return voices, bed
 
 
-def _voice_gain_beside(voices: np.ndarray, bed: np.ndarray, window: int = 2048) -> float:
-    """How far the voices must come down (1.0 or less) for voices and an untouched bed to stay within -3 dBFS together.
-    Worked out a short window at a time from each one's own peak there, which can only be a little over-careful."""
+def _voice_gain_beside(voices: np.ndarray, bed: np.ndarray, window: int = 2048) -> np.ndarray:
+    """A gain for every sample of the voices: they come down only where, just there, voices and an untouched bed would
+    together go past -3 dBFS. One loud moment in the music no longer turns every voice in the recording down.
+    Worked out a short window at a time from each one's own peak there, and eased between windows."""
     target = 10 ** (-3.0 / 20)
+    gains = np.ones(len(voices), dtype=np.float32)
     n = (min(len(voices), len(bed)) // window) * window
     if n == 0:
-        return 1.0
+        return gains
     loud = np.abs(voices[:n]).reshape(-1, window).max(axis=1)
     under = np.abs(bed[:n]).reshape(-1, window).max(axis=1)
     speaking = loud > 1e-6
-    if not speaking.any():
-        return 1.0
-    room = np.clip(target - under[speaking], 0.0, None) / loud[speaking]
-    return float(max(0.35, min(1.0, room.min())))
+    each = np.ones(len(loud), dtype=np.float32)
+    each[speaking] = np.clip(np.clip(target - under[speaking], 0.0, None) / loud[speaking], 0.35, 1.0)
+    # each window takes the lowest of itself and its neighbours, so easing between them never goes above what is needed
+    low = np.minimum(each, np.minimum(np.append(each[1:], each[-1]), np.insert(each[:-1], 0, each[0])))
+    centres = np.arange(len(low)) * window + window // 2
+    for begin in range(0, len(voices), 1 << 20):                 # a slice at a time: a long dub is large
+        at = np.arange(begin, min(begin + (1 << 20), len(voices)))
+        gains[at] = np.interp(at, centres, low)
+    return gains
 
 
 def _combined_peak(a: np.ndarray, b: np.ndarray, step: int = 1 << 20) -> float:

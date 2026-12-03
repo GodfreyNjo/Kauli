@@ -113,12 +113,20 @@ def _original_clip(order, seg, sample_rate: int) -> str | None:
     return str(path)
 
 
+_PEOPLE_SOUNDS = re.compile(r"laugh|applau|cheer|whistl|click|scream|cough|sigh|cry|kicheko|makofi", re.I)
+
+
 def placements(order, job, sample_rate: int) -> list[dub_mix.Placement]:
-    """Where every sound in the dub goes: voices at their windows, the original sound for retained lines and gaps."""
+    """Where every sound in the dub goes: voices at their windows, the original sound for retained lines and gaps.
+
+    Once the background has been separated it already lies under the whole dub, so a gap plays the original only for a
+    sound people make (a laugh, applause) that the separation would have taken with the voices: playing the original
+    elsewhere brings the original speech back."""
+    separated = stem_paths(order)["background"].exists()
     out = []
     for seg in job.segments:
         if seg.segment_type == "gap":
-            if seg.audio_path:
+            if seg.audio_path and (not separated or _PEOPLE_SOUNDS.search(seg.final_text or seg.source_final_text)):
                 out.append(dub_mix.Placement(seg.start_ms, seg.audio_path, None, seg.volume_db, bed=True))
         elif seg.retain_original:
             clip = _original_clip(order, seg, sample_rate)
