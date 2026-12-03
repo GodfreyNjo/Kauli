@@ -31,6 +31,7 @@
       <span class="kd-sep" aria-hidden="true"></span>
       <a class="kd-ib" href="/staff/orders/{{ order['id'] }}/editor?app=ereri" title="Open the transcript in Ereri" aria-label="Open the transcript in Ereri" data-icon="ereri"></a>
       <button type="button" class="kd-ib" data-dialog="kd-dlg-message" title="Message the team" aria-label="Message the team" data-icon="mail"></button>
+      <a class="kd-ib" href="/staff/orders/{{ order['id'] }}/delivery-pack.zip" title="Download the delivery pack: mix, voices, background, subtitles, script" aria-label="Download the delivery pack" data-icon="download" download></a>
       {% if can_finish %}
       <button type="button" class="kd-btn" data-dialog="kd-dlg-return" title="Return this job"><span data-icon="returnJob" data-size="17"></span>Return</button>
       <button type="button" class="kd-btn primary" data-dialog="kd-dlg-finish" id="kd-finish-open" title="Finish and send to the customer"><span data-icon="finish" data-size="17"></span>Finish</button>

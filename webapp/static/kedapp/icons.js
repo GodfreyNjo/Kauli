@@ -36,6 +36,7 @@ const P = {
   music: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
   smile: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14c.8 1.300 2 2 3.500 2s2.700-.7 3.500-2M9 9.500v.01M15 9.500v.01"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  download: '<path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 20h14"/>',
   clone: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   heard: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   background: '<path d="M3 15c2-6 3-6 5 0s3 6 5 0 3-6 5 0 2 4 3 3"/>',

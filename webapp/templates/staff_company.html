@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}{{ c.name or 'New company' }}{% endblock %}
+{% block content %}
+<a href="/staff/companies" class="muted">&larr; All companies</a>
+<header class="rp-head">
+  <div><h1>{{ c.name or 'New company' }}</h1>
+    {% if c.id %}<p>{% if joined %}Their contact has a Kauli account.{% else %}No account yet. Ask them to sign up with {{ c.contact_email }} at <span class="quote-link">{{ signup }}</span>.{% endif %}</p>{% endif %}</div>
+  {% if c.id %}<div class="rp-head-actions"><a class="rp-btn primary" href="/staff/quotes/new?company={{ c.id }}">+ New quote</a></div>{% endif %}
+</header>
+{% if saved %}<p class="ok">Saved.</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/staff/companies{{ '/' ~ c.id if c.id else '' }}" class="card sales-form">
+  <input type="hidden" name="lead_id" value="{{ c.lead_id or '' }}">
+  <div class="dub-two">
+    <label>Company name *<input name="name" required value="{{ c.name }}"></label>
+    <label>Country<input name="country" value="{{ c.country }}"></label>
+    <label>Contact person<input name="contact_name" value="{{ c.contact_name }}"></label>
+    <label>Contact email *<input name="contact_email" type="email" required value="{{ c.contact_email }}"></label>
+    <label>Looked after by<select name="account_owner"><option value="">Nobody yet</option>
+      {% for s in staff %}<option value="{{ s['id'] }}" {{ 'selected' if c.account_owner == s['id'] else '' }}>{{ s['display_name'] or s['email'] }}</option>{% endfor %}</select></label>
+    <label>Status<select name="status">{% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if c.status == key else '' }}>{{ label }}</option>{% endfor %}</select></label>
+  </div>
+  <label>Billing terms<textarea name="billing_terms" rows="2">{{ c.billing_terms }}</textarea></label>
+  <h2>Agreed rates <span class="muted">($ per minute; leave empty for the standard rate)</span></h2>
+  <div class="dub-two">
+    {% for key, label in items.items() %}<label>{{ label }}<input name="rate_{{ key }}" inputmode="decimal" value="{{ c.rates.get(key, '') }}" placeholder="{{ '%.2f'|format(standard[key]) }}"></label>{% endfor %}
+  </div>
+  <label>Notes (staff only)<textarea name="notes" rows="6">{{ c.notes }}</textarea></label>
+  <button type="submit" class="rp-btn primary">Save company</button>
+</form>
+
+{% if c.id %}
+<div class="card sales-table">
+  <h2>Quotes</h2>
+  {% if quotes %}<table class="cl-table"><thead><tr><th>Number</th><th>Project</th><th>Total</th><th>Status</th></tr></thead><tbody>
+    {% for q in quotes %}<tr><td><a href="/staff/quotes/{{ q.id }}">{{ q.number }}</a></td><td>{{ q.title }}</td><td>${{ '{:,.2f}'.format(q.sums.total) }}</td><td>{{ q.status }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="muted">No quotes yet.</p>{% endif %}
+  <h2>Orders</h2>
+  {% if orders %}<table class="cl-table"><thead><tr><th>File</th><th>Service</th><th>Minutes</th><th>Status</th></tr></thead><tbody>
+    {% for o in orders %}<tr><td><a href="/staff/orders/{{ o.id }}">{{ o.original_filename }}</a></td><td>{{ o.service_level }}</td><td>{{ '%.1f'|format(o.duration_minutes or 0) }}</td><td>{{ o.status }}</td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="muted">No orders from this contact yet.</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

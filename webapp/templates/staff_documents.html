@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Documents for {{ q.number }}{% endblock %}
+{% block content %}
+<a href="/staff/quotes/{{ q.id }}" class="muted">&larr; Quote {{ q.number }}</a>
+<header class="rp-head"><div><h1>Project documents</h1><p>{{ q.company or q.client_name }} &middot; {{ q.title }}</p></div></header>
+{% if saved %}<p class="ok">Details saved. The documents below now use them.</p>{% endif %}
+
+<div class="card sales-table">
+  <table class="cl-table">
+    <thead><tr><th>Document</th><th>When it is needed</th><th>Get it</th></tr></thead>
+    <tbody>{% for kind, doc in documents.items() %}
+      <tr><td>{{ doc[0] }}</td><td class="muted">{{ doc[1] }}</td>
+        <td class="sales-actions"><a class="rp-btn" href="/staff/quotes/{{ q.id }}/documents/{{ kind }}" target="_blank" rel="noopener">Open (print or PDF)</a>
+          <a class="rp-btn" href="/staff/quotes/{{ q.id }}/documents/{{ kind }}.docx">Word</a></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="muted">These are working templates. Have a lawyer check the services agreement, the confidentiality agreement and the consent form before you first use them.</p>
+</div>
+
+<form method="post" action="/staff/quotes/{{ q.id }}/documents" class="card sales-form">
+  <h2>Details for these documents</h2>
+  <div class="dub-two">
+    {% for name, field in fields.items() %}
+    <label>{{ field[0] }}{% if field[2] > 150 %}<textarea name="{{ name }}" rows="3" maxlength="{{ field[2] }}">{{ details.get(name, field[1]) }}</textarea>{% else %}<input name="{{ name }}" maxlength="{{ field[2] }}" value="{{ details.get(name, field[1]) }}">{% endif %}</label>
+    {% endfor %}
+  </div>
+  <button type="submit" class="rp-btn primary">Save details</button>
+</form>
+{% endblock %}

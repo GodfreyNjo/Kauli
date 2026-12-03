@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}{{ q.number or 'New quote' }}{% endblock %}
+{% block content %}
+<a href="/staff/quotes" class="muted">&larr; All quotes</a>
+<header class="rp-head">
+  <div><h1>{{ q.number or 'New quote' }}</h1>
+    <p>{% if q.status %}Status: <strong>{{ q.status }}</strong>{% if q.decided_name %} by {{ q.decided_name }}{% endif %}{% else %}Not saved yet{% endif %}</p></div>
+</header>
+{% if notice %}<p class="ok">{{ notice }}</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+<form method="post" action="/staff/quotes{{ '/' ~ q.id if q.id else '' }}" class="card sales-form">
+  <input type="hidden" name="lead_id" value="{{ q.lead_id or '' }}"><input type="hidden" name="company_id" value="{{ q.company_id or '' }}">
+  <div class="dub-two">
+    <label>Client's name *<input name="client_name" required value="{{ q.client_name }}"></label>
+    <label>Client's email *<input name="client_email" type="email" required value="{{ q.client_email }}"></label>
+    <label>Company<input name="company" value="{{ q.company }}"></label>
+    <label>Project<input name="title" value="{{ q.title }}"></label>
+  </div>
+
+  <h2>Work</h2>
+  <p class="muted">Leave the minutes empty to drop a line. A quoted level is billed at 5 minutes or more per video.</p>
+  <div class="quote-lines">
+    <div class="quote-line quote-line-head" aria-hidden="true"><span>Level</span><span>Description (languages, episode)</span><span>Minutes each</span><span>How many</span><span>$ per minute</span></div>
+    {% for i in range([lines|length + 2, 4]|max) %}
+    {% set line = lines[i] if i < lines|length else none %}
+    <div class="quote-line">
+      <select name="item" aria-label="Level" data-rate>{% for key, label in items.items() %}<option value="{{ key }}" data-price="{{ rates[key] }}" {{ 'selected' if (line and line['item'] == key) or (not line and key == 'studio') else '' }}>{{ label }}</option>{% endfor %}</select>
+      <input name="description" aria-label="Description" value="{{ line['description'] if line else '' }}">
+      <input name="minutes" aria-label="Minutes each" inputmode="decimal" value="{{ '%g'|format(line['minutes']) if line else '' }}">
+      <input name="episodes" aria-label="How many" inputmode="numeric" value="{{ line['episodes'] if line else 1 }}">
+      <input name="rate" aria-label="Dollars per minute" inputmode="decimal" value="{{ '%g'|format(line['rate'] if line else rates['studio']) }}">
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="dub-two">
+    <label>One-off set-up fee ($)<input name="setup_fee" inputmode="decimal" value="{{ '%g'|format(q.setup_fee) }}" placeholder="{{ setup_default|int }}"></label>
+    <label>Valid for (days)<input name="valid_days" inputmode="numeric" value="{{ q.valid_days }}"></label>
+  </div>
+  <label class="checkbox"><input type="checkbox" name="rush" value="1" {{ 'checked' if q.rush else '' }}> Rush delivery (+50%)</label>
+  <label>Notes the client sees<textarea name="notes" rows="3">{{ q.notes }}</textarea></label>
+  <label>Terms<textarea name="terms" rows="4">{{ q.terms }}</textarea></label>
+  {% if q.status != 'accepted' %}<button type="submit" class="rp-btn primary">Save quote</button>{% endif %}
+</form>
+
+<div class="card">
+  <h2>Totals <span class="muted">(saved lines)</span></h2>
+  <div class="sales-sums">
+    <p><span>Client pays</span><strong>${{ '{:,.2f}'.format(sums.total) }}</strong></p>
+    <p><span>Estimated cost to us</span><strong>${{ '{:,.2f}'.format(sums.cost) }}</strong></p>
+    <p><span>Estimated margin</span><strong>{{ sums.margin }}%</strong></p>
+  </div>
+  <p class="muted">Cost and margin are planning estimates and are never shown to the client.</p>
+  {% if q.id %}
+  <div class="sales-actions">
+    <a class="rp-btn primary" href="/staff/quotes/{{ q.id }}/documents">Project documents</a>
+    <a class="rp-btn" href="{{ link }}" target="_blank" rel="noopener">See what the client sees</a>
+    {% if q.status != 'accepted' %}<form method="post" action="/staff/quotes/{{ q.id }}/send"><button type="submit" class="rp-btn primary">Send to {{ q.client_email }}</button></form>{% endif %}
+    <form method="post" action="/staff/quotes/{{ q.id }}/copy"><button type="submit" class="rp-btn">Make a copy</button></form>
+  </div>
+  <p class="muted">Private link: <span class="quote-link">{{ link }}</span></p>
+  {% endif %}
+</div>
+<script>
+  // choosing a level fills in its starting rate
+  document.querySelectorAll('[data-rate]').forEach((pick) => pick.addEventListener('change', () => {
+    pick.parentElement.querySelector('[name="rate"]').value = pick.selectedOptions[0].dataset.price;
+  }));
+</script>
+{% endblock %}

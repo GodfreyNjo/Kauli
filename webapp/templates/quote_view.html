@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public quote-body{% endblock %}
+{% block title %}Quote {{ q.number }} - Kauli{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<main class="quote-sheet">
+  <header class="quote-head">
+    <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40">
+    <div><h1>Quote {{ q.number }}</h1>
+      <p>{{ q.title }}</p>
+      <p class="muted">Prepared for {{ q.client_name }}{% if q.company %}, {{ q.company }}{% endif %}{% if q.sent_at %} &middot; {{ q.sent_at|int|timestamp_to_str }}{% endif %}</p></div>
+  </header>
+  <table class="quote-table">
+    <thead><tr><th>Work</th><th>Minutes</th><th>Videos</th><th>Per minute</th><th>Amount</th></tr></thead>
+    <tbody>
+      {% for line in lines %}
+      <tr><td><strong>{{ items[line['item']] }}</strong>{% if line['description'] %}<br><span class="muted">{{ line['description'] }}</span>{% endif %}</td>
+        <td>{{ '%g'|format(line['minutes']) }}</td><td>{{ line['episodes'] }}</td><td>${{ '%.2f'|format(line['rate']) }}</td><td>${{ '{:,.2f}'.format(line['total']) }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      {% if sums.rush_fee %}<tr><td colspan="4">Rush delivery</td><td>${{ '{:,.2f}'.format(sums.rush_fee) }}</td></tr>{% endif %}
+      {% if sums.setup_fee %}<tr><td colspan="4">One-off set-up: casting, voices, glossary</td><td>${{ '{:,.2f}'.format(sums.setup_fee) }}</td></tr>{% endif %}
+      <tr class="quote-total"><td colspan="4">Total (US dollars, before any tax)</td><td>${{ '{:,.2f}'.format(sums.total) }}</td></tr>
+    </tfoot>
+  </table>
+  <p class="muted">Each video on a quoted level is billed at 5 minutes or more.</p>
+  {% if q.notes %}<h2>Notes</h2><p class="quote-text">{{ q.notes }}</p>{% endif %}
+  <h2>Terms</h2><p class="quote-text">{{ q.terms }}</p>
+
+  <section class="quote-answer">
+    {% if q.status == 'accepted' %}
+      <p class="ok">Accepted by {{ q.decided_name }}. We will be in touch to start.</p>
+    {% elif q.status == 'declined' %}
+      <p class="muted">This quote was declined. Reply to our email if you would like a new one.</p>
+    {% elif open %}
+      <p>Valid until {{ expires|int|timestamp_to_str }}.</p>
+      <form method="post" action="/q/{{ q.token }}">
+        <label>Your full name<input name="full_name" required maxlength="120" autocomplete="name"></label>
+        <button type="submit" name="answer" value="accepted" class="btn cta-olive">Accept this quote</button>
+        <button type="submit" name="answer" value="declined" class="btn secondary">Decline</button>
+      </form>
+    {% elif q.status == 'sent' %}
+      <p class="muted">This quote has expired. Ask us for an up-to-date one.</p>
+    {% else %}
+      <p class="muted">Draft: the client cannot see this yet.</p>
+    {% endif %}
+    <button type="button" class="btn secondary quote-print" onclick="window.print()">Print or save as PDF</button>
+  </section>
+</main>
+{% endblock %}

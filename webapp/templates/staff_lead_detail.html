@@ -4,6 +4,8 @@
 {% block content %}
 <a href="/staff/leads" style="color:var(--muted); font-size:0.85rem; text-decoration:none;">← All leads</a>
 <h1 style="margin-top:8px;">{{ lead['name'] }}</h1>
+<p class="sales-actions"><a class="rp-btn primary" href="/staff/quotes/new?lead={{ lead['id'] }}">Prepare a quote</a>
+  <a class="rp-btn" href="/staff/companies/new?lead={{ lead['id'] }}">Create company account</a></p>
 {% if notice %}<p class="{{ 'ok' if 'sent' in notice.lower() else 'error' }}">{{ notice }}</p>{% endif %}
 
 <div class="card">

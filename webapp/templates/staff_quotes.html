@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Quotes{% endblock %}
+{% block content %}
+<header class="rp-head">
+  <div><h1>Quotes</h1><p>Price a project, send it to the client and see their answer.</p></div>
+  <div class="rp-head-actions"><a class="rp-btn primary" href="/staff/quotes/new">+ New quote</a></div>
+</header>
+<div class="card sales-table">
+  {% if quotes %}
+  <table class="cl-table">
+    <thead><tr><th>Number</th><th>Client</th><th>Project</th><th>Total</th><th>Est. margin</th><th>Status</th></tr></thead>
+    <tbody>{% for q in quotes %}
+      <tr><td><a href="/staff/quotes/{{ q.id }}">{{ q.number }}</a></td><td>{{ q.company or q.client_name }}</td><td>{{ q.title }}</td>
+        <td>${{ '{:,.2f}'.format(q.sums.total) }}</td><td>{{ q.sums.margin }}%</td>
+        <td><span class="status">{{ 'expired' if q.expired else q.status }}</span></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No quotes yet. Start one here, or from a lead in the CRM.</p>{% endif %}
+</div>
+{% endblock %}

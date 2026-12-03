@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public quote-body{% endblock %}
+{% block title %}{{ name }} {{ q.number }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<main class="quote-sheet doc-sheet">
+  <header class="quote-head">
+    <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40">
+    <div class="quote-answer-tools">
+      <button type="button" class="btn secondary quote-print" onclick="window.print()">Print or save as PDF</button>
+      <a class="btn secondary quote-print" href="/staff/quotes/{{ q.id }}/documents/{{ kind }}.docx">Word</a>
+    </div>
+  </header>
+  {% for block in blocks %}
+    {% set what = block[0] %}{% set content = block[1] %}
+    {% if what == 'title' %}<h1>{{ content }}</h1>
+    {% elif what == 'h' %}<h2>{{ content }}</h2>
+    {% elif what == 'p' %}<p class="quote-text">{{ content }}</p>
+    {% elif what == 'ul' %}<ul>{% for item in content %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% elif what == 'facts' %}<table class="quote-table doc-facts"><tbody>{% for label, value in content %}<tr><th>{{ label }}</th><td class="quote-text">{{ value }}</td></tr>{% endfor %}</tbody></table>
+    {% elif what == 'table' %}<table class="quote-table"><thead><tr>{% for cell in content[0] %}<th>{{ cell }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in content[1:] %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+    {% elif what == 'sign' %}{% for party in content %}<div class="doc-sign"><strong>{{ party }}</strong><p><span>Name</span><span>Signature</span><span>Date</span></p></div>{% endfor %}
+    {% endif %}
+  {% endfor %}
+</main>
+{% endblock %}

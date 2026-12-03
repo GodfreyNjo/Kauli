@@ -59,6 +59,7 @@ from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio  # noqa: E402
+from . import companies, delivery_pack, dubbing_pages, quotes, sales_documents  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -1591,7 +1592,8 @@ def _ui_lang(request, user=None) -> str:
 
 # ---- every page in the visitor's language (the engine is webapp/page_translate.py)
 _LOCALIZE_SKIP = ("/static/", "/api/", "/webhooks/", "/staff", "/actor", "/lang/", "/avatar/", "/blog-cover/", "/media", "/download", "/s/", "/r/",
-                  "/healthz", "/status", "/sitemap", "/robots", "/llms", "/feed", "/podcast.xml", "/mcp", "/.well-known", "/favicon", "/sw.js", "/logout")
+                  "/healthz", "/status", "/sitemap", "/robots", "/llms", "/feed", "/podcast.xml", "/mcp", "/.well-known", "/favicon", "/sw.js", "/logout",
+                  "/q/")
 _PREFIXED_PATH = re.compile(r"^/([a-z]{2})(/.+)$")
 _FILE_LIKE = re.compile(r"\.(png|jpe?g|webp|gif|svg|ico|css|js|json|xml|txt|pdf|mp3|mp4|webm|woff2?|zip|docx|srt|vtt)$", re.I)
 _OG_LOCALE = {"es": "es_ES", "zh": "zh_CN", "ar": "ar_AR", "fr": "fr_FR", "pt": "pt_BR", "de": "de_DE", "hi": "hi_IN", "ja": "ja_JP", "ko": "ko_KR", "sw": "sw_KE", "en": "en_US"}
@@ -2884,7 +2886,7 @@ def sitemap(request: Request):
     static_urls += [(f"{base}/human-review/{slug}", "0.7") for slug in human_review_content.ORDER]
     static_urls += [(f"{base}/locations/{slug}", "0.6") for slug in locations.OFFICES]
     static_urls += [(f"{base}/solutions/{slug}", "0.8") for slug in SOLUTION_PAGES]
-    static_urls += language_profiles.sitemap_entries(base) + language_hubs.sitemap_entries(base)  # the hubs
+    static_urls += language_profiles.sitemap_entries(base) + language_hubs.sitemap_entries(base) + dubbing_pages.sitemap_entries(base)
     static_urls += [(f"{base}/transcribe/{slug}", "0.6") for slug in AI_LANGUAGE_SLUGS]
     static_urls += [(f"{base}/transcribe/{seo_pages.REVIEWED[c][0]}/{t}", "0.7") for c in seo_pages.REVIEWED for t in seo_pages.TASKS]
     # The homepage and the translated landing pages are alternates of each
@@ -12309,6 +12311,11 @@ blog_faq.register(sys.modules[__name__])              # FAQ structured data for 
 regions.register(sys.modules[__name__])               # /regions hubs: the languages for each part of the world
 us_market.register(sys.modules[__name__])             # /us: the page for customers in the United States
 pricing_page.register(sys.modules[__name__])          # /pricing: the full price list on its own page
+dubbing_pages.register(sys.modules[__name__])         # /dubbing: the four levels and the quote request form
+quotes.register(sys.modules[__name__])                # staff quotes and the client's private quote page
+companies.register(sys.modules[__name__])             # staff: company accounts
+sales_documents.register(sys.modules[__name__])       # staff: a project's documents (quotation to final invoice)
+delivery_pack.register(sys.modules[__name__])         # staff: a dub's files in one download
 order_delete.register(sys.modules[__name__])          # a customer deletes an order and its files
 job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again
 pay_retry.register(sys.modules[__name__])             # paying again: never refused, never charged twice

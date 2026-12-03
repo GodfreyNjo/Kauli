@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12341 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12348 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -34,9 +34,11 @@ docstring instead, then run the script.
 | `client_view.py` | 69 | What a client sees of the original-language text |
 | `cloud_import.py` | 266 | Import a recording straight from Google Drive, OneDrive or Dropbox |
 | `cloud_links.py` | 94 | Turn a share link from Google Drive, OneDrive or Dropbox into an address the server can download |
+| `companies.py` | 126 | Company accounts: who a client company is, who looks after it, what was agreed, and its quotes and orders |
 | `connections.py` | 634 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
 | `content_reports.py` | 154 | Reporting content: anyone can tell us a shared page or an upload is illegal, infringes copyright, is harmful, or exposes someone's private information, and staff act on it |
 | `db.py` | 5735 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
+| `delivery_pack.py` | 83 | The delivery pack of a dub: the files a production company asks for, in one download |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
@@ -44,6 +46,8 @@ docstring instead, then run the script.
 | `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `draft_audio.py` | 145 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
+| `dubbing_pages.py` | 112 | The public dubbing pages: the four levels, and the inquiry form behind the quote button |
+| `dubbing_services.py` | 112 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
@@ -114,10 +118,14 @@ docstring instead, then run the script.
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
 | `provider_health.py` | 571 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
+| `quotes.py` | 241 | Quotes: staff build one from an inquiry or a company, send the client a private link, and see the answer |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
+| `sales_db.py` | 191 | Storage for dubbing inquiries, quotes and company accounts |
+| `sales_document_text.py` | 234 | The wording of each sales document, as plain blocks that can be shown on a page or written to a Word file |
+| `sales_documents.py` | 176 | Staff: the documents a client project needs, built from its quote |
 | `savings.py` | 38 | Tell a pay-as-you-go customer plainly when a monthly plan would have cost them less |
 | `seo_languages.py` | 113 | Per-language facts for the English 'X audio to text' pages and the languages hub - the multilingual-SEO side of the site |
 | `seo_pages.py` | 235 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |

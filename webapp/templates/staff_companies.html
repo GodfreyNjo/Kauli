@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Company accounts{% endblock %}
+{% block content %}
+<header class="rp-head">
+  <div><h1>Company accounts</h1><p>Production companies, agencies and other business clients.</p></div>
+  <div class="rp-head-actions"><a class="rp-btn primary" href="/staff/companies/new">+ New company</a></div>
+</header>
+<div class="card sales-table">
+  {% if companies %}
+  <table class="cl-table">
+    <thead><tr><th>Company</th><th>Contact</th><th>Looked after by</th><th>Quotes</th><th>Status</th></tr></thead>
+    <tbody>{% for c in companies %}
+      <tr><td><a href="/staff/companies/{{ c.id }}">{{ c.name }}</a></td><td>{{ c.contact_name }}<br><span class="muted">{{ c.contact_email }}</span></td>
+        <td>{{ c.owner_name or '-' }}</td><td>{{ c.quotes }}</td><td><span class="status">{{ statuses[c.status] }}</span></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No companies yet. Add one here, or from a lead in the CRM.</p>{% endif %}
+</div>
+{% endblock %}
