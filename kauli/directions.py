@@ -13,11 +13,13 @@ import re
 
 _HOW = re.compile(r"laugh|sigh|whisper|shout|yell|cry|crie|sob|gasp|chuckl|giggl|cough|clears? (?:his |her )?throat|"
                   r"angr|sad|happy|excit|sarcas|nervous|scared|singing|voice|imitat|mimic|tone|soft|loud|quiet|slow|"
-                  r"quick|breath|on (?:the )?phone", re.I)
+                  r"quick|breath|on (?:the )?phone|surpris|shocked|plead|teasing|flirt|annoyed|calmly|firmly|confused|"
+                  r"begging|smug|bragging|groggy|sleepy|panicked|furious|playful|dramatic|proudly|worried|alarmed|upset",
+                  re.I)
 _SOUND = re.compile(r"music|applause|audience|crowd|noise|logo|silence|inaudible|sound|muziki|makofi", re.I)
 _SQUARE = re.compile(r"\[([^\[\]]{2,80})\]")
 _ROUND = re.compile(r"\(([^()]{2,80})\)")
-_SPELLING = ((re.compile(r"\bemitat", re.I), "imitat"), (re.compile(r"\blaught?er\b|\blaughing\b", re.I), "laughs"),
+_SPELLING = ((re.compile(r"\b[ei]mitat\w*", re.I), "imitating"), (re.compile(r"\blaught?er\b|\blaughing\b", re.I), "laughs"),
              (re.compile(r"\bsighing\b", re.I), "sighs"), (re.compile(r"\bon phone\b", re.I), "on the phone"))
 # a second speaker's label typed inside a line ("... GUEST: I came yesterday."): who speaks, not something to say
 _INNER_LABEL = re.compile(r"(?:^|(?<=[.?!\"\n]))\s*[A-Z][A-Z'\-]{2,}(?: [A-Z'\-]+){0,2}:(?=\s)")
