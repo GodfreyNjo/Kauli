@@ -11292,3 +11292,18 @@ html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, 
 .doc-sign { margin-top: 34px; page-break-inside: avoid; } .doc-sign p { display: grid; grid-template-columns: 1fr 1fr 0.6fr; gap: 18px; margin-top: 30px; }
 .doc-sign p span { border-top: 1px solid #14284b; padding-top: 4px; font-size: 0.8rem; }
 @media print { .quote-print { display: none !important; } }
+.contractor-services { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; }
+.contractor-job { border-top: 1px solid var(--border); padding: 12px 0; }
+.dub-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; padding: 0; margin: 24px 0 0; counter-reset: step; list-style: none; }
+.dub-how li { counter-increment: step; border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.dub-how li::before { content: counter(step); display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--brand-blue, #2262ec); color: #fff; font-weight: 700; }
+.dub-how h3 { margin: 10px 0 4px; font-size: 1rem; } .dub-how p { margin: 0; color: var(--muted); }
+.project-steps { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; counter-reset: step; margin: 18px 0; }
+.project-steps li { counter-increment: step; font-size: 0.8rem; padding: 6px 10px; border: 1px solid #dbe3f0; border-radius: 999px; }
+.project-steps li::before { content: counter(step) ". "; }
+.project-steps li.done { background: #e7f5ee; border-color: #9fd3b8; color: #14532d; } .project-steps li.done::before { content: "\2713 "; }
+.project-steps li.now { background: #2262ec; border-color: #2262ec; color: #fff; font-weight: 600; }
+.project-now { border: 1px solid #dbe3f0; border-radius: 12px; padding: 18px; }
+.project-now input:not([type=checkbox]):not([type=radio]), .project-now textarea { display: block; width: 100%; max-width: 460px; box-sizing: border-box; margin: 4px 0 12px; }
+.project-now .checkbox { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.project-rating { border: 0; padding: 0; display: flex; gap: 14px; }

@@ -22,7 +22,7 @@ def money(value: float) -> str:
 
 def _parties(ctx: dict) -> tuple:
     client = ctx["company"] + (f", {ctx['client_address']}" if ctx["client_address"] else "")
-    return ("facts", [("Supplier", f"{SELLER}, {addresses()}"), ("Client", client),
+    return ("facts", [("Vendor", f"{SELLER}, {addresses()}"), ("Client", client),
                       ("Contact", f"{ctx['client_name']} ({ctx['client_email']})")])
 
 
@@ -131,7 +131,7 @@ def service_agreement(ctx: dict) -> list:
     return [
         *_head(ctx, "Services Agreement", f"SA-{ctx['number']}"),
         ("h", "1. The services"),
-        ("p", "The Supplier provides the services described in the Statement of Work. Changes to the work are agreed "
+        ("p", "The Vendor provides the services described in the Statement of Work. Changes to the work are agreed "
               "in writing, with any change in price or date, before they are done."),
         ("h", "2. Fees and payment"),
         ("p", f"The Client pays the fees in quotation {ctx['number']}: {ctx['deposit_percent']:g}% to start and the "
@@ -139,22 +139,22 @@ def service_agreement(ctx: dict) -> list:
         ("h", "3. Rights in the material"),
         ("p", "The Client confirms it owns, or has permission to use, everything it sends, including the right to "
               "translate and dub it, and the consent of any person whose voice is to be copied. The Client covers the "
-              "Supplier against claims that arise because this was not so."),
+              "Vendor against claims that arise because this was not so."),
         ("h", "4. Ownership of the work"),
-        ("p", "On full payment the Client owns the delivered dub made for it. The Supplier keeps its software, methods "
+        ("p", "On full payment the Client owns the delivered dub made for it. The Vendor keeps its software, methods "
               "and general know-how. Voices from a provider's library are licensed for this work, not sold."),
         ("h", "5. Cloned voices"),
         ("p", "A person's voice is copied only with that person's written consent, used only for this work, and the "
               "copy is deleted after delivery."),
         ("h", "6. Confidentiality and data"),
-        ("p", "Each side keeps the other's information private and uses it only for this work. The Supplier may use "
+        ("p", "Each side keeps the other's information private and uses it only for this work. The Vendor may use "
               "service providers to process the material under duties of confidence, and deletes working copies on "
               "request after delivery."),
         ("h", "7. Quality and remedy"),
-        ("p", "The Supplier works with reasonable skill and care. If the delivered work does not match the Statement "
-              "of Work and the Client says so within the review period, the Supplier corrects it at no extra charge."),
+        ("p", "The Vendor works with reasonable skill and care. If the delivered work does not match the Statement "
+              "of Work and the Client says so within the review period, the Vendor corrects it at no extra charge."),
         ("h", "8. Limit of liability"),
-        ("p", "Neither side is liable for indirect or consequential loss. The Supplier's total liability is limited "
+        ("p", "Neither side is liable for indirect or consequential loss. The Vendor's total liability is limited "
               "to the fees paid for the work concerned. Nothing limits liability that the law does not allow to be "
               "limited."),
         ("h", "9. Ending the agreement"),

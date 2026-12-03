@@ -12,7 +12,7 @@ import time
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import db, dubbing_services, mailer, notifications, rate_limit, sales_db
+from . import db, dubbing_services, mailer, notifications, projects, rate_limit, sales_db
 
 router = APIRouter()
 A = None
@@ -232,10 +232,11 @@ def answer_quote(request: Request, token: str, answer: str = Form(""), full_name
     if not sales_db.is_open(quote) or answer not in ("accepted", "declined") or not name:
         return _public(request, quote, 400)
     sales_db.update_quote(quote["id"], {"status": answer, "decided_at": time.time(), "decided_name": name})
+    project = projects.start(request, quote) if answer == "accepted" else None
     if answer == "accepted" and quote["lead_id"]:
         db.set_lead_status(quote["lead_id"], "won")
     link = f"{A._site_base(request)}/staff/quotes/{quote['id']}"
     notifications.notify_staff(f"Quote {quote['number']} {answer}",
                                f"{html.escape(name)} {answer} quote {quote['number']}.\n{link}")
     db.notify_all_staff("lead", f"Quote {quote['number']} {answer} by {name}", link=f"/staff/quotes/{quote['id']}")
-    return RedirectResponse(f"/q/{token}", status_code=303)
+    return RedirectResponse(f"/p/{project['token']}" if project else f"/q/{token}", status_code=303)

@@ -173,4 +173,5 @@ def page(request: Request, quote_id: str, kind: str):
     if instead or kind not in DOCUMENTS:
         return instead or HTMLResponse("No such document.", status_code=404)
     return A.templates.TemplateResponse(request, "sales_document.html", {
-        "q": quote, "kind": kind, "name": DOCUMENTS[kind][0], "blocks": blocks(kind, quote)})
+        "name": DOCUMENTS[kind][0], "number": quote["number"], "blocks": blocks(kind, quote),
+        "word_url": f"/staff/quotes/{quote['id']}/documents/{kind}.docx"})

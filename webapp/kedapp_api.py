@@ -19,7 +19,7 @@ from kauli import dub_ops
 
 from . import kedapp_history as history
 from . import kedapp_copy, kedapp_jobs, kedapp_preview, kedapp_render, kedapp_separate, kedapp_state, kedapp_voices
-from . import notifications
+from . import contractors, notifications
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
 A = None
@@ -34,13 +34,23 @@ def register(app_module) -> None:
 
 
 def open_job(request: Request, order_id: str):
-    """(user, order) for a staff member working a dub, or an HTTP error."""
+    """(user, order) for someone working this dub (staff, or the contractor assigned to it), or an HTTP error."""
     user = A.current_user(request)
-    if not user or user["role"] != "staff":
+    if not user or user["role"] not in ("staff", "voice_actor"):
         raise HTTPException(401, "Sign in as staff.")
     order = A.db.get_order(order_id)
+    if user["role"] != "staff" and not contractors.may_edit(user, order):
+        raise HTTPException(404, "That dub job does not exist.")
     if not order or not kedapp_jobs.is_dub(order):
         raise HTTPException(404, "That dub job does not exist.")
+    return user, order
+
+
+def staff_job(request: Request, order_id: str):
+    """For what only staff decide on a job: cloning a voice, asking the customer, changing the review level."""
+    user, order = open_job(request, order_id)
+    if user["role"] != "staff":
+        raise HTTPException(403, "Only staff can do this.")
     return user, order
 
 
@@ -133,7 +143,11 @@ def state(request: Request, order_id: str):
         missing = not kedapp_render.stem_paths(order)["voices"].exists()
         if order["status"] in WAITING and missing and any(s.audio_path for s in job.segments):
             kedapp_render.rebuild_mix(order, job)
-        return kedapp_state.build(order, job)
+        page = kedapp_state.build(order, job)
+    if _user["role"] != "staff":                     # cloning and the customer's consent are for staff to handle
+        for speaker in page["speakers"]:
+            speaker["can_clone"] = speaker["ask_consent"] = False
+    return page
 
 
 @router.post("/segment/{segment_id}/text")
@@ -296,7 +310,7 @@ def tune_voice(request: Request, order_id: str, speaker_id: str, body: Annotated
 @router.post("/ask-clone-consent")
 def ask_clone_consent(request: Request, order_id: str):
     """Ask the customer to allow voice cloning. Only they can allow it, from their order page."""
-    user, order = open_job(request, order_id)
+    user, order = staff_job(request, order_id)
     A.db.create_message(order_id, user["id"], "client",
                         "We can dub this with the speakers' own voices. If you have the right and their "
                         "consent to clone them, you can allow voice cloning on this order's page. "
@@ -365,7 +379,7 @@ def resynth_stale(request: Request, order_id: str, body: Annotated[dict | None, 
 @router.post("/speaker/{speaker_id}/clone")
 def clone(request: Request, order_id: str, speaker_id: str):
     """Make this speaker's voice from the customer's own recording (only with the customer's consent)."""
-    _user, order = open_job(request, order_id)
+    _user, order = staff_job(request, order_id)
     level = kedapp_jobs.level_for(order)
 
     def make(job):
@@ -430,5 +444,5 @@ def redo(request: Request, order_id: str):
 
 @router.post("/level")
 def level(request: Request, order_id: str, body: Annotated[dict, Body()]):
-    _user, order = open_job(request, order_id)
+    _user, order = staff_job(request, order_id)
     return {"ok": True, "level": kedapp_jobs.set_level(order_id, body.get("level", ""))}

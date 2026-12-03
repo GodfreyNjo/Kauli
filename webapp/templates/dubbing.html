@@ -42,6 +42,20 @@
     </div>
   </section>
 
+  <section class="m-section" id="how-it-works">
+    <div class="m-inner">
+      <h2 class="m-h2">From your first message to the finished dub</h2>
+      <ol class="dub-how">{% for title, text in how %}<li><h3>{{ title }}</h3><p>{{ text }}</p></li>{% endfor %}</ol>
+    </div>
+  </section>
+
+  <section class="m-section" id="dubbing-questions">
+    <div class="m-inner narrow">
+      <h2 class="m-h2">Dubbing questions</h2>
+      <div class="m-faq-list">{% for q, a in questions %}<details class="m-faq-item"{% if loop.first %} open{% endif %}><summary>{{ q }}</summary><p>{{ a }}</p></details>{% endfor %}</div>
+    </div>
+  </section>
+
   <section class="cta-band">
     <h2>Dubbing a series or a film?</h2>
     <p>Tell us the languages, the length and your deadline. We will come back with a written quote.</p>

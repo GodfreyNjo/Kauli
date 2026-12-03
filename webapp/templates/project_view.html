@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public quote-body{% endblock %}
+{% block title %}Your project {{ q.number }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<main class="quote-sheet project-sheet">
+  <header class="quote-head">
+    <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40">
+    <div><h1>{{ q.title }}</h1><p class="muted">{{ q.company or q.client_name }} &middot; quotation {{ q.number }}</p></div>
+  </header>
+  <ol class="project-steps">{% for s in steps %}<li class="{{ 'done' if s.done else 'now' if s.now else '' }}">{{ s.label }}</li>{% endfor %}</ol>
+  {% if problem == 'pay' %}<p class="error" role="alert">The card page could not be opened. Try again, or pay the other way shown below.</p>{% endif %}
+
+  <section class="project-now">
+  {% if now == 'agreement' %}
+    <h2>Sign the services agreement</h2>
+    <p>Read the <a href="/p/{{ p.token }}/documents/service_agreement" target="_blank" rel="noopener">services agreement</a> and the <a href="/p/{{ p.token }}/documents/statement_of_work" target="_blank" rel="noopener">statement of work</a>.</p>
+    <form method="post" action="/p/{{ p.token }}/agreement">
+      <label>Your full name<input name="full_name" required maxlength="120" autocomplete="name"></label>
+      <label class="checkbox"><input type="checkbox" name="agree" value="1" required> I agree for my company. Typing my name is my signature.</label>
+      <button type="submit" class="btn cta-olive">Sign</button>
+    </form>
+  {% elif now in ('deposit', 'final') %}
+    {% set kind = 'deposit' if now == 'deposit' else 'balance' %}
+    <h2>{{ 'Pay to start' if now == 'deposit' else 'Pay the balance' }}: US${{ '{:,.2f}'.format(money[kind]) }}</h2>
+    <p><a href="/p/{{ p.token }}/documents/{{ 'deposit_invoice' if now == 'deposit' else 'final_invoice' }}" target="_blank" rel="noopener">View the invoice</a></p>
+    {% if card %}<form method="post" action="/p/{{ p.token }}/pay/{{ kind }}"><button type="submit" class="btn cta-olive">Pay by card</button></form>{% endif %}
+    <p class="quote-text">{{ money.how or ('Prefer a transfer? Reply to our email and we will send the details.') }}</p>
+  {% elif now == 'materials' %}
+    <h2>Send us your files</h2>
+    <p>Create your account with <strong>{{ q.client_email }}</strong> at <a href="{{ signup }}">{{ signup }}</a> and upload the video there, or tell us below how you are sending it.</p>
+    <form method="post" action="/p/{{ p.token }}/materials">
+      <label>How and when you are sending the files<textarea name="note" rows="3" required>{{ p.materials_note }}</textarea></label>
+      <button type="submit" class="btn secondary">Let us know</button>
+    </form>
+  {% elif now == 'production' %}
+    <h2>We are working on it</h2>
+    <p>We will email you when your delivery is ready.{% if p.changes %} We have your requested changes.{% endif %}</p>
+  {% elif now == 'review' %}
+    <h2>Your delivery is ready</h2>
+    <ul>{% for o in orders %}<li><a href="/p/{{ p.token }}/files/{{ o['id'] }}.zip">Download: {{ o['original_filename'] }}</a></li>{% endfor %}</ul>
+    <p class="muted">Each download holds the final mix, the voice and background tracks, subtitles and the script. Please answer within 5 business days.</p>
+    <form method="post" action="/p/{{ p.token }}/review">
+      <label>Your full name<input name="full_name" maxlength="120" autocomplete="name"></label>
+      <button type="submit" name="answer" value="accept" class="btn cta-olive">Accept the delivery</button>
+    </form>
+    <form method="post" action="/p/{{ p.token }}/review">
+      <label>Or tell us what to change<textarea name="changes" rows="4" maxlength="3000"></textarea></label>
+      <button type="submit" name="answer" value="changes" class="btn secondary">Ask for changes</button>
+    </form>
+  {% elif now == 'feedback' %}
+    <h2>How did we do?</h2>
+    <form method="post" action="/p/{{ p.token }}/feedback">
+      <fieldset class="project-rating"><legend>Your rating</legend>{% for n in (1, 2, 3, 4, 5) %}<label class="checkbox"><input type="radio" name="rating" value="{{ n }}" required> {{ n }}</label>{% endfor %}</fieldset>
+      <label>What went well, and what should we do better?<textarea name="comment" rows="4" maxlength="2000"></textarea></label>
+      <label class="checkbox"><input type="checkbox" name="may_quote" value="1"> You may quote my comment with my company's name.</label>
+      <button type="submit" class="btn cta-olive">Send</button>
+    </form>
+  {% else %}
+    <h2>All done. Thank you.</h2>
+    <p>It was a pleasure. When you have your next project, <a href="/dubbing/quote">ask for a quote</a> or reply to any of our emails.</p>
+  {% endif %}
+  </section>
+
+  <section class="quote-answer">
+    <h2>Your documents</h2>
+    <ul>
+      <li><a href="/p/{{ p.token }}/documents/quotation" target="_blank" rel="noopener">Quotation</a></li>
+      <li><a href="/p/{{ p.token }}/documents/service_agreement" target="_blank" rel="noopener">Services agreement</a>{% if p.agreement_name %} (signed by {{ p.agreement_name }}){% endif %}</li>
+      <li><a href="/p/{{ p.token }}/documents/statement_of_work" target="_blank" rel="noopener">Statement of work</a></li>
+      <li><a href="/p/{{ p.token }}/documents/nda" target="_blank" rel="noopener">Confidentiality agreement</a></li>
+      <li><a href="/p/{{ p.token }}/documents/deposit_invoice" target="_blank" rel="noopener">First invoice</a>{% if p.deposit_at %} (paid){% endif %}</li>
+      {% if p.delivered_at or p.accepted_at %}<li><a href="/p/{{ p.token }}/documents/final_invoice" target="_blank" rel="noopener">Final invoice</a>{% if p.final_at %} (paid){% endif %}</li>{% endif %}
+    </ul>
+    <p class="muted">Questions? Reply to our email or write to hello@kauli-forgemedia.com.</p>
+  </section>
+</main>
+{% endblock %}

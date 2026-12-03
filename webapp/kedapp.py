@@ -12,6 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from kauli import dub_levels
 
+from . import contractors
 from . import dub_flow, kedapp_api, kedapp_jobs, kedapp_media, kedapp_render, kedapp_state
 
 router = APIRouter(prefix="/staff/kedapp")
@@ -48,15 +49,17 @@ def guide(request: Request):
 
 @router.get("/{order_id}/editor", response_class=HTMLResponse)
 def editor(request: Request, order_id: str):
-    user = _staff(request)
-    if not user:
-        return RedirectResponse("/login")
+    user = A.current_user(request)
     order = A.db.get_order(order_id)
+    if not _staff(request) and not contractors.may_edit(user, order):
+        return RedirectResponse("/login")
     if not kedapp_jobs.is_dub(order) or dub_flow.stage(order) == dub_flow.TRANSCRIPT:
         return RedirectResponse(f"/staff/orders/{order_id}/editor?app=ereri", status_code=303)
     if A._load_job(order) is None:
         return HTMLResponse("Job hasn't finished processing yet - nothing to edit.", status_code=404)
     finished = order["status"] in ("ready_for_delivery", "delivered", "editor_returned", "returned_to_client")
+    staff = user["role"] == "staff"
     return A.templates.TemplateResponse(request, "kedapp_editor.html", {
-        "user": user, "order": order, "return_reasons": A.db.RETURN_REASONS, "can_finish": not finished,
+        "user": user, "order": order, "return_reasons": A.db.RETURN_REASONS, "can_finish": staff and not finished,
+        "is_staff": staff,
         "level": kedapp_jobs.level_for(order)})

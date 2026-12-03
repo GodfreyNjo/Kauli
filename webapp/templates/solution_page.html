@@ -701,6 +701,16 @@
   </section>
   {% endif %}
 
+  {% if request.url.path == '/solutions/video-dubbing' %}
+  <section class="m-section" id="dubbing-levels">
+    <div class="m-inner narrow" style="text-align:center">
+      <h2 class="m-h2">A series, a film or a brand campaign?</h2>
+      <p class="m-lede">See our four dubbing levels, from AI to directed studio dubbing, and ask for a written quote.</p>
+      <a class="btn cta-olive" href="/dubbing" data-cta="solution-dub-levels">Dubbing levels and quotes</a>
+    </div>
+  </section>
+  {% endif %}
+
   {% if related_pages %}
   <section class="m-section" id="related-services" style="border-top:1px solid var(--border-subtle);">
     <div class="m-inner">

@@ -8,7 +8,7 @@
 <div class="kd-app" id="kd-app" data-order="{{ order['id'] }}">
   <header class="kd-top">
     <div class="kd-top-left">
-      <a class="kd-ib" href="/staff/orders/{{ order['id'] }}" title="Back to the job" aria-label="Back to the job" data-icon="back"></a>
+      <a class="kd-ib" href="{{ '/staff/orders/' ~ order['id'] if is_staff else '/actor' }}" title="Back to the job" aria-label="Back to the job" data-icon="back"></a>
       <strong class="kd-brand">KeDApp</strong>
       <span class="kd-save" id="kd-save" role="status" aria-live="polite">Loading</span>
     </div>
@@ -29,9 +29,11 @@
       <button type="button" class="kd-ib" data-pop="profile" title="Customer notes and glossary" aria-label="Translation profile" data-icon="profile"></button>
       <button type="button" class="kd-ib" data-pop="keys" title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts" data-icon="keys"></button>
       <span class="kd-sep" aria-hidden="true"></span>
+      {% if is_staff %}
       <a class="kd-ib" href="/staff/orders/{{ order['id'] }}/editor?app=ereri" title="Open the transcript in Ereri" aria-label="Open the transcript in Ereri" data-icon="ereri"></a>
       <button type="button" class="kd-ib" data-dialog="kd-dlg-message" title="Message the team" aria-label="Message the team" data-icon="mail"></button>
       <a class="kd-ib" href="/staff/orders/{{ order['id'] }}/delivery-pack.zip" title="Download the delivery pack: mix, voices, background, subtitles, script" aria-label="Download the delivery pack" data-icon="download" download></a>
+      {% endif %}
       {% if can_finish %}
       <button type="button" class="kd-btn" data-dialog="kd-dlg-return" title="Return this job"><span data-icon="returnJob" data-size="17"></span>Return</button>
       <button type="button" class="kd-btn primary" data-dialog="kd-dlg-finish" id="kd-finish-open" title="Finish and send to the customer"><span data-icon="finish" data-size="17"></span>Finish</button>

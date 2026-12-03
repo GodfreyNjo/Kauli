@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<header class="rp-head"><div><h1>Projects</h1><p>Every accepted quote, and the step it is on.</p></div></header>
+<div class="card sales-table">
+  {% if projects %}
+  <table class="cl-table">
+    <thead><tr><th>Quotation</th><th>Client</th><th>Project</th><th>Value</th><th>Now</th><th>Rating</th></tr></thead>
+    <tbody>{% for p in projects %}
+      <tr><td><a href="/staff/projects/{{ p.id }}">{{ p.quote.number }}</a></td><td>{{ p.quote.company or p.quote.client_name }}</td><td>{{ p.quote.title }}</td>
+        <td>${{ '{:,.2f}'.format(p.money.total) }}</td><td>{{ p.step }}{% if p.changes and not p.delivered_at %}<br><span class="muted">changes asked</span>{% endif %}</td>
+        <td>{{ p.rating ~ ' / 5' if p.rating else '-' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No projects yet. One starts when a client accepts a quote.</p>{% endif %}
+</div>
+{% endblock %}

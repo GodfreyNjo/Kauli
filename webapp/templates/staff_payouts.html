@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Contractor pay{% endblock %}
+{% block content %}
+<header class="rp-head">
+  <div><h1>Monthly pay run</h1><p>Approved work not yet paid. Each month's approved work is paid {{ pay_day }}: send each payment, then record its reference.</p></div>
+  <div class="rp-head-actions">
+    <a class="rp-btn" href="/staff/payouts?tax={{ '' if withhold else '1' }}">{{ 'Do not deduct' if withhold else 'Deduct' }} withholding tax</a>
+    <a class="rp-btn primary" href="/staff/payouts/file.csv?tax={{ '1' if withhold else '' }}">Download payment file</a>
+  </div>
+</header>
+{% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
+<p class="muted">Withholding tax uses Kenya's published rates on professional fees (5% resident, 20% non-resident). Confirm with your accountant whether and when it applies.</p>
+
+<div class="card sales-table">
+  {% if lines %}
+  <table class="cl-table">
+    <thead><tr><th>Contractor</th><th>Pay to</th><th>Jobs</th><th>Gross</th><th>Tax</th><th>Pay</th><th>Record payment</th></tr></thead>
+    <tbody>{% for line in lines %}
+      <tr><td><a href="/staff/contractors/{{ line.actor_id }}">{{ line.name }}</a></td>
+        <td>{{ methods.get(line.payout.get('method'), 'No payment details yet') }}<br><span class="muted">{{ line.payout.get('handle', '') }}</span></td>
+        <td>{{ line.jobs|length }}</td><td>${{ '%.2f'|format(line.gross) }}</td><td>${{ '%.2f'|format(line.tax) }}</td><td><strong>${{ '%.2f'|format(line.net) }}</strong></td>
+        <td><form method="post" action="/staff/payouts/pay" class="sales-actions">
+          <input type="hidden" name="actor_id" value="{{ line.actor_id }}"><input type="hidden" name="tax" value="{{ '1' if withhold else '' }}">
+          <input name="reference" placeholder="Payment reference" aria-label="Payment reference" required><button class="rp-btn primary">Paid</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">Nothing is waiting to be paid.</p>{% endif %}
+</div>
+
+{% if runs %}
+<div class="card sales-table">
+  <h2>Past payments</h2>
+  <table class="cl-table"><thead><tr><th>Pay run</th><th>Contractor</th><th>Paid (gross)</th><th></th></tr></thead>
+    <tbody>{% for r in runs %}<tr><td>{{ r.run }}</td><td>{{ r.name }}</td><td>${{ '%.2f'|format(r.gross) }}</td>
+      <td><a class="rp-link" href="/staff/payouts/statement/{{ r.run }}/{{ r.actor_id }}" target="_blank" rel="noopener">Statement</a></td></tr>{% endfor %}</tbody></table>
+</div>
+{% endif %}
+{% endblock %}

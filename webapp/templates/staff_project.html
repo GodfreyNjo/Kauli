@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Project {{ q.number }}{% endblock %}
+{% block content %}
+<a href="/staff/projects" class="muted">&larr; All projects</a>
+<header class="rp-head">
+  <div><h1>{{ q.company or q.client_name }}</h1><p>{{ q.title }} &middot; <a href="/staff/quotes/{{ q.id }}">{{ q.number }}</a> &middot; US${{ '{:,.2f}'.format(money.total) }}</p></div>
+  <div class="rp-head-actions"><a class="rp-btn" href="/staff/quotes/{{ q.id }}/documents">Documents</a><a class="rp-btn primary" href="{{ link }}" target="_blank" rel="noopener">The client's page</a></div>
+</header>
+{% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
+<p class="muted">Client link: <span class="quote-link">{{ link }}</span></p>
+
+<div class="card">
+  <ol class="project-steps">{% for s in steps %}<li class="{{ 'done' if s.done else 'now' if s.now else '' }}">{{ s.label }}</li>{% endfor %}</ol>
+  {% if p.agreement_name %}<p>Agreement signed by {{ p.agreement_name }}.</p>{% endif %}
+  {% if p.materials_note %}<p class="quote-text">Client on files: {{ p.materials_note }}</p>{% endif %}
+  {% for c in p.changes %}<p class="quote-text">Change asked {{ c.at|int|timestamp_to_str }}: {{ c.text }}</p>{% endfor %}
+  {% if p.rating %}<p><strong>Rated {{ p.rating }} / 5.</strong> {{ p.feedback }} {% if p.may_quote %}<span class="muted">(may be quoted)</span>{% endif %}</p>{% endif %}
+</div>
+
+<div class="card sales-form">
+  <h2>Jobs on this project</h2>
+  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}">{{ o['original_filename'] }}</a> ({{ o['status'] }})
+    <form method="post" style="display:inline"><input type="hidden" name="value" value="{{ o['id'] }}"><button class="rp-btn" name="action" value="unlink">Remove</button></form></li>
+    {% else %}<li class="muted">No job linked yet.</li>{% endfor %}</ul>
+  <form method="post" class="sales-actions">
+    <select name="value" aria-label="One of the client's orders"><option value="">The client's orders</option>
+      {% for o in theirs %}<option value="{{ o.id }}">{{ o.original_filename }} ({{ o.status }})</option>{% endfor %}</select>
+    <button class="rp-btn" name="action" value="link">Link</button>
+  </form>
+  <form method="post" class="sales-actions"><input name="value" placeholder="Or an order number" aria-label="Order number"><button class="rp-btn" name="action" value="link">Link</button></form>
+  <p class="muted">Give the work to independent contractors from <a href="/staff/contractors">their pages</a>.</p>
+</div>
+
+<div class="card sales-form">
+  <h2>Record</h2>
+  <form method="post" class="sales-actions">{% if not p.materials_at %}<button class="rp-btn" name="action" value="materials">Files received</button>{% else %}<span class="muted">Files received.</span>{% endif %}</form>
+  <form method="post" class="sales-actions">{% if not p.delivered_at %}<button class="rp-btn primary" name="action" value="deliver">Deliver to the client</button><span class="muted">Link the finished job first.</span>{% else %}<span class="muted">Delivered.</span>{% endif %}</form>
+  {% if not p.deposit_at %}<form method="post" class="sales-actions"><input name="value" required placeholder="Payment reference" aria-label="Deposit reference"><button class="rp-btn" name="action" value="deposit">Record first payment (US${{ '{:,.2f}'.format(money.deposit) }})</button></form>{% else %}<p class="muted">First payment: {{ p.deposit_ref }}</p>{% endif %}
+  {% if not p.final_at %}<form method="post" class="sales-actions"><input name="value" required placeholder="Payment reference" aria-label="Balance reference"><button class="rp-btn" name="action" value="balance">Record balance (US${{ '{:,.2f}'.format(money.balance) }})</button></form>{% else %}<p class="muted">Balance: {{ p.final_ref }}</p>{% endif %}
+</div>
+{% endblock %}

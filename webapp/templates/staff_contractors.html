@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}Independent contractors{% endblock %}
+{% block content %}
+<header class="rp-head">
+  <div><h1>Independent contractors</h1><p>The freelancers we give work to. <a href="/staff/voice-actors">Voice casting and past payouts</a></p></div>
+</header>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<div class="card sales-table">
+  {% if people %}
+  <table class="cl-table">
+    <thead><tr><th>Name</th><th>Services</th><th>Languages</th><th>Rate</th><th>Agreement</th><th>Account</th></tr></thead>
+    <tbody>{% for p in people %}
+      <tr><td><a href="/staff/contractors/{{ p.id }}">{{ p.name }}</a><br><span class="muted">{{ p.email }}</span></td>
+        <td>{{ p.services|join(', ') or '-' }}</td><td>{{ p.languages }}</td>
+        <td>{{ '$%.2f'|format(p.rate_per_min_usd) if p.rate_per_min_usd else '-' }}</td>
+        <td>{{ 'Signed' if p.signed else 'Not signed' }}</td><td>{{ 'Yes' if p.user_id else 'Invited' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No contractors yet. Add the first one below.</p>{% endif %}
+</div>
+<form method="post" action="/staff/contractors" class="card sales-form">
+  <h2>Add a contractor</h2>
+  <div class="dub-two">
+    <label>Full name *<input name="name" required></label>
+    <label>Email *<input name="email" type="email" required></label>
+    <label>Languages (comma separated) *<input name="languages" required placeholder="sw, en"></label>
+    <label>Usual rate ($ per finished minute)<input name="rate" inputmode="decimal"></label>
+  </div>
+  <fieldset class="contractor-services"><legend>Services *</legend>
+    {% for key, label in services.items() %}<label class="checkbox"><input type="checkbox" name="services" value="{{ key }}"> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <button type="submit" class="rp-btn primary">Add contractor</button>
+  <p class="muted">They create their own account by signing up with this email, then sign the agreement.</p>
+</form>
+{% endblock %}

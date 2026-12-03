@@ -213,7 +213,7 @@
         <div class="snav-sec"><span>Operations</span></div>
         {{ snav('/staff/jobs', 'Jobs', 'checklist', ['/staff/jobs', '/staff/orders'], [('/staff/exceptions', 'Exceptions', 'alert', '/staff/exceptions'), ('/staff/reports', 'Content reports', 'alert', '/staff/reports')]) }}
         {{ snav('/staff/leads', 'CRM', 'target', ['/staff/leads']) }}
-        {{ snav('/staff/quotes', 'Quotes', 'paper', ['/staff/quotes'], [('/staff/companies', 'Companies', 'users', '/staff/companies')]) }}
+        {{ snav('/staff/quotes', 'Quotes', 'paper', ['/staff/quotes'], [('/staff/projects', 'Projects', 'checklist', '/staff/projects'), ('/staff/companies', 'Companies', 'users', '/staff/companies')]) }}
         {{ snav('/staff/customers', 'Customers', 'users', ['/staff/customers'], [('/staff/engagement', 'Engagement', 'pulse', '/staff/engagement'), ('/staff/lifecycle', 'Lifecycle emails', 'mail', '/staff/lifecycle'), ('/staff/winback', 'Win-back', 'target', '/staff/winback'), ('/staff/exit-feedback', 'Exit feedback', 'message', '/staff/exit-feedback')]) }}
         {{ snav('/staff/support', 'Support', 'message', ['/staff/support']) }}
         {{ snav('/staff/integrations', 'Integrations', 'puzzle', ['/staff/integrations']) }}
@@ -238,7 +238,7 @@
         {{ snav('/status', 'Status', 'pulse', ['=/status']) }}
         {% if user['is_admin'] %}
         <div class="snav-sec"><span>Admin</span></div>
-        {{ snav('/staff/admin', 'Admin', 'shield', ['/staff/admin'], [('/staff/voice-actors', 'Voice talent', 'mic', '/staff/voice-actors'), ('/staff/security', 'Security log', 'lock', '/staff/security'), ('/staff/diagnostics', 'Diagnostics', 'alert', '/staff/diagnostics')]) }}
+        {{ snav('/staff/admin', 'Admin', 'shield', ['/staff/admin'], [('/staff/contractors', 'Independent contractors', 'users', '/staff/contractors'), ('/staff/payouts', 'Contractor pay', 'card', '/staff/payouts'), ('/staff/security', 'Security log', 'lock', '/staff/security'), ('/staff/diagnostics', 'Diagnostics', 'alert', '/staff/diagnostics')]) }}
         {% endif %}
         {% elif user['role'] == 'voice_actor' %}
         <a href="/actor" class="{{ 'active' if request.url.path == '/actor' else '' }}">{{ nav_icon('briefcase') }}<span class="label">My jobs</span></a>

@@ -2,9 +2,7 @@
 {% block title %}My jobs{% endblock %}
 {% block content %}
 <h1>Welcome, {{ actor['name'] }}</h1>
-<p class="muted" style="margin-top:0;">Every job cast to you, most recent first. Read the script, record it
-   synced to the source video/audio, then upload the finished file - that becomes what the client
-   downloads, replacing the AI dub automatically.</p>
+<p class="muted" style="margin-top:0;">You work with us as an independent contractor. Your assigned work is below.</p>
 
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
 {% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
@@ -20,11 +18,11 @@
      and we'll update it on our side.</p>
 </div>
 
-{% if not orders %}
-<div class="card">
-  <p class="muted">No jobs cast to you yet - you'll get an email the moment one is.</p>
-</div>
-{% else %}
+{% include "_contractor_work.html" %}
+
+{% if orders %}
+<h2>Voice recordings</h2>
+<p class="muted">Read the script, record it in time with the source, then upload the finished file: it becomes what the client downloads.</p>
 {% for order in orders %}
 <div class="card">
   <h2 style="margin-top:0;">{{ order['original_filename'] }}</h2>

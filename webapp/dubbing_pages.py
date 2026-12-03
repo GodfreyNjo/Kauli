@@ -6,7 +6,7 @@ import html
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import db, dubbing_services, ga_events, notifications, rate_limit, sales_db
+from . import db, dubbing_services, ga_events, mailer, notifications, rate_limit, sales_db
 
 router = APIRouter()
 A = None
@@ -36,6 +36,27 @@ def sitemap_entries(base: str) -> list[tuple[str, str]]:
     return [(f"{base}/dubbing", "0.8"), (f"{base}/dubbing/quote", "0.5")]
 
 
+HOW_IT_WORKS = (
+    ("Tell us about the project", "Order online, or send a quote request with your languages, length and deadline."),
+    ("Get a written quote", "A clear price, the work it covers and the terms, on a private page you can accept."),
+    ("Sign and start", "Sign the agreement online, pay to start and send your files."),
+    ("We dub and check", "Translation, voices, direction and mixing, checked by people at the level you chose."),
+    ("Review your delivery", "Download the mix, tracks, subtitles and script. Accept it or ask for changes."),
+    ("Done", "Pay the balance and tell us how it went."),
+)
+QUESTIONS = (
+    ("What do I need to send?", "The video, and where you have them the script, names and spellings, and separate "
+                                "music and effects tracks."),
+    ("Can you use our speakers' own voices?", "Yes, when each speaker has given written consent. Without it we use "
+                                              "other voices or voice actors."),
+    ("How long does it take?", "Online orders show the time before you pay. Quoted projects have dates in the quote."),
+    ("Do you do lip-sync or 5.1 surround?", "Not today. We match timing to the speech and deliver stereo."),
+    ("What if something is not right?", "Ask for changes from your project page. Quoted projects include two rounds."),
+    ("Is our material kept private?", "Yes. We sign a confidentiality agreement and use your material only for your "
+                                      "project."),
+)
+
+
 @router.get("/dubbing", response_class=HTMLResponse)
 def dubbing(request: Request):
     base, market = A._site_base(request), A._display_market(request)
@@ -43,7 +64,9 @@ def dubbing(request: Request):
               for level in dubbing_services.LEVELS]
     return A.templates.TemplateResponse(request, "dubbing.html", {
         **A._marketing_context(home="/", market=market), "title": TITLE, "description": DESCRIPTION, "levels": levels,
-        "jsonld": [A._breadcrumb_jsonld(base, [("Kauli", "/"), ("Dubbing", "/dubbing")])]})
+        "how": HOW_IT_WORKS, "questions": QUESTIONS,
+        "jsonld": [A._faq_jsonld(list(QUESTIONS)),
+                   A._breadcrumb_jsonld(base, [("Kauli", "/"), ("Dubbing", "/dubbing")])]})
 
 
 def _form_page(request: Request, form: dict, error: str | None = None, status: int = 200):
@@ -79,6 +102,14 @@ def _summary(form: dict) -> str:
     return "\n".join(lines + (["", form["message"]] if form["message"] else []))
 
 
+def _acknowledge(email: str) -> None:
+    """Tell the person their request arrived. Nothing they typed goes into this message."""
+    if mailer.email_configured():
+        mailer.send_email(email, "We have your dubbing request",
+                          "<p>Thank you. We have your dubbing request and will reply with questions or a written "
+                          "quote.</p><p>Kauli</p>")
+
+
 def _record(request: Request, form: dict) -> str:
     lead_id = db.create_lead(form["name"], form["email"], None, form["company"] or None, _summary(form), None,
                              source="dubbing", volume_estimate=f"{form['episodes'] or 1} x {form['minutes']} min",
@@ -108,5 +139,6 @@ async def send_quote_request(request: Request, website: str = Form("")):
     if problem:
         return _form_page(request, form, problem, 400)
     _record(request, form)
+    _acknowledge(form["email"])
     ga_events.send_event(ga_events.client_id_from_request(request), "generate_lead", {"kind": "dubbing"})
     return RedirectResponse("/dubbing/quote?sent=1", status_code=303)

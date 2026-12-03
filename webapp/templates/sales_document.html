@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block theme %}light{% endblock %}
 {% block body_class %}m-public quote-body{% endblock %}
-{% block title %}{{ name }} {{ q.number }}{% endblock %}
+{% block title %}{{ name }} {{ number }}{% endblock %}
 {% block head_extra %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <main class="quote-sheet doc-sheet">
@@ -9,7 +9,7 @@
     <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40">
     <div class="quote-answer-tools">
       <button type="button" class="btn secondary quote-print" onclick="window.print()">Print or save as PDF</button>
-      <a class="btn secondary quote-print" href="/staff/quotes/{{ q.id }}/documents/{{ kind }}.docx">Word</a>
+      {% if word_url %}<a class="btn secondary quote-print" href="{{ word_url }}">Word</a>{% endif %}
     </div>
   </header>
   {% for block in blocks %}

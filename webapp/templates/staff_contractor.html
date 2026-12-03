@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block theme %}dark{% endblock %}
+{% block title %}{{ p['name'] }}{% endblock %}
+{% block content %}
+<a href="/staff/contractors" class="muted">&larr; All contractors</a>
+<header class="rp-head">
+  <div><h1>{{ p['name'] }}</h1>
+    <p>{{ p['email'] }} &middot; {{ p['languages'] }}
+      {% if not p['user_id'] %}&middot; Invited: ask them to sign up with this email at <span class="quote-link">{{ signup }}</span>{% endif %}</p></div>
+  <div class="rp-head-actions"><a class="rp-btn" href="/contractor-agreement/{{ p['id'] }}" target="_blank" rel="noopener">Agreement: {{ 'signed' if agreement else 'not signed' }}</a></div>
+</header>
+{% if notice %}<p class="ok">{{ notice }}</p>{% endif %}
+
+<form method="post" action="/staff/contractors/{{ p['id'] }}/services" class="card sales-form">
+  <h2>Services</h2>
+  <fieldset class="contractor-services">
+    {% for key, label in services.items() %}<label class="checkbox"><input type="checkbox" name="services" value="{{ key }}" {{ 'checked' if key in theirs else '' }}> {{ label }}</label>{% endfor %}
+  </fieldset>
+  <button type="submit" class="rp-btn">Save services</button>
+</form>
+
+<div class="card sales-table">
+  <h2>Work</h2>
+  <p class="muted">Owed: ${{ '%.2f'|format(owed) }} &middot; Paid: ${{ '%.2f'|format(paid) }}</p>
+  {% if assignments %}
+  <table class="cl-table">
+    <thead><tr><th>Job</th><th>Role</th><th>Pay</th><th>Due</th><th>Status</th><th>Next step</th></tr></thead>
+    <tbody>{% for a in assignments %}
+      <tr><td><a href="/staff/orders/{{ a.order_id }}">{{ a.original_filename or a.order_id }}</a></td>
+        <td>{{ service_names.get(a.role, a.role) }}</td><td>${{ '%.2f'|format(a.pay) }}<br><span class="muted">{{ '%g'|format(a.minutes) }} min at ${{ '%.2f'|format(a.rate_per_min) }}{% if a.bonus_per_min %} + ${{ '%.2f'|format(a.bonus_per_min) }} extra{% endif %}</span></td>
+        <td>{{ a.due or '-' }}</td><td>{{ a.status }}{% if a.paid_reference %}<br><span class="muted">{{ a.paid_reference }}</span>{% endif %}</td>
+        <td><form method="post" action="/staff/contractors/{{ p['id'] }}/assignments/{{ a.id }}" class="sales-actions">
+          {% if a.status == 'assigned' %}<button class="rp-btn" name="status" value="cancelled">Cancel</button>
+          {% elif a.status == 'submitted' %}<button class="rp-btn primary" name="status" value="approved">Approve</button><button class="rp-btn" name="status" value="assigned">Send back</button>
+          {% elif a.status == 'approved' %}<a class="rp-link" href="/staff/payouts">In the next pay run</a>
+          {% endif %}</form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">No work assigned yet.</p>{% endif %}
+</div>
+
+<form method="post" action="/staff/contractors/{{ p['id'] }}/assign" class="card sales-form">
+  <h2>Assign work</h2>
+  <div class="dub-two">
+    <label>Job<select name="order_id" required><option value="">Choose a job</option>
+      {% for o in orders %}<option value="{{ o.id }}">{{ o.original_filename[:60] }} ({{ o.source_lang }} to {{ o.target_lang }}, {{ '%.0f'|format(o.duration_minutes or 0) }} min)</option>{% endfor %}</select></label>
+    <label>Role<select name="role">{% for key, label in services.items() %}<option value="{{ key }}" {{ 'selected' if key in theirs[:1] else '' }}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Rate ($ per minute; empty: usual)<input name="rate" inputmode="decimal" placeholder="{{ '%.2f'|format(p['rate_per_min_usd'] or 0) if p['rate_per_min_usd'] else 'by role' }}"></label>
+    <label>Extra for rush or difficulty ($ per minute)<input name="bonus" inputmode="decimal"></label>
+    <label>Minutes (empty: the job's length)<input name="minutes" inputmode="decimal"></label>
+    <label>Due<input name="due" placeholder="10 December"></label>
+  </div>
+  <label>Instructions<textarea name="instructions" rows="3"></textarea></label>
+  <p class="muted">Usual rates per finished minute: {% for key, value in rate_card.items() %}{{ services.get(key, key) }} ${{ '%.2f'|format(value) }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
+  <button type="submit" class="rp-btn primary">Assign</button>
+  <p class="muted">A dubbing editor can open the dubbing editor for this job once they have signed the agreement. They cannot finish or deliver it: that stays with staff.</p>
+</form>
+{% endblock %}
