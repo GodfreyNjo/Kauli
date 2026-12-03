@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS projects (
     materials_at REAL,
     materials_note TEXT NOT NULL DEFAULT '',
     order_ids TEXT NOT NULL DEFAULT '[]',
+    frame_rate TEXT NOT NULL DEFAULT '24',          -- of the client's picture, for the studio pack
+    tc_start TEXT NOT NULL DEFAULT '00:00:00:00',
     delivered_at REAL,
     changes TEXT NOT NULL DEFAULT '[]',
     accepted_at REAL,

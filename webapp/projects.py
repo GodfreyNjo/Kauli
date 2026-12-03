@@ -16,8 +16,8 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from starlette.background import BackgroundTask
 
-from . import billing, db, delivery_pack, mailer, notifications, project_flow, projects_db, rate_limit, sales_db
-from . import sales_documents
+from . import billing, db, delivery_pack, delivery_push, mailer, notifications, project_flow, projects_db
+from . import rate_limit, sales_db, sales_documents, studio_pack
 
 router = APIRouter()
 A = None
@@ -205,9 +205,8 @@ def feedback(request: Request, token: str, rating: str = Form(""), comment: str 
     return RedirectResponse(f"/p/{token}", status_code=303)
 
 
-@router.get("/p/{token}/files/{order_id}.zip")
-def files(request: Request, token: str, order_id: str):
-    """The delivery pack of one of the project's jobs, once it has been delivered."""
+def _delivered_pack(token: str, order_id: str, studio: bool):
+    """The delivery or studio pack of one of the project's jobs, once it has been delivered."""
     project = projects_db.by_token(token)
     if not project or not project["delivered_at"] or order_id not in project["order_ids"]:
         return _gone()
@@ -217,8 +216,37 @@ def files(request: Request, token: str, order_id: str):
         return _gone()
     handle = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)    # noqa: SIM115 - removed after it is sent
     handle.close()
-    delivery_pack.build(order, job, handle.name)
-    return FileResponse(handle.name, media_type="application/zip", filename=f"delivery_{order_id}.zip",
+    if studio:
+        studio_pack.build(order, job, handle.name, project["frame_rate"], project["tc_start"])
+    else:
+        delivery_pack.build(order, job, handle.name)
+    name = f"{'studio' if studio else 'delivery'}_{order_id}.zip"
+    return FileResponse(handle.name, media_type="application/zip", filename=name,
+                        background=BackgroundTask(Path(handle.name).unlink, missing_ok=True))
+
+
+@router.get("/p/{token}/files/{order_id}.zip")
+def files(request: Request, token: str, order_id: str):
+    return _delivered_pack(token, order_id, studio=False)
+
+
+@router.get("/p/{token}/studio/{order_id}.zip")
+def studio_files(request: Request, token: str, order_id: str):
+    return _delivered_pack(token, order_id, studio=True)
+
+
+@router.get("/staff/orders/{order_id}/studio-pack.zip")
+def staff_studio_pack(request: Request, order_id: str, fps: str = "24", tc: str = "00:00:00:00"):
+    if not _staff(request):
+        return RedirectResponse("/login", status_code=303)
+    order = db.get_order(order_id)
+    job = A._load_job(order) if order else None
+    if job is None:
+        return HTMLResponse("This job is not ready yet.", status_code=404)
+    handle = tempfile.NamedTemporaryFile(suffix=".zip", delete=False)    # noqa: SIM115 - removed after it is sent
+    handle.close()
+    studio_pack.build(order, job, handle.name, fps, tc)
+    return FileResponse(handle.name, media_type="application/zip", filename=f"kauli_{order_id}_studio.zip",
                         background=BackgroundTask(Path(handle.name).unlink, missing_ok=True))
 
 
@@ -248,7 +276,22 @@ def staff_project(request: Request, project_id: str, notice: str = ""):
         "user": user, "p": project, "q": quote, "steps": project_flow.steps(project),
         "money": project_flow.money(quote), "link": _link(A._site_base(request), project),
         "theirs": sales_db.company_orders(quote["client_email"]),
-        "linked": [o for o in (db.get_order(i) for i in project["order_ids"]) if o], "notice": notice})
+        "linked": [o for o in (db.get_order(i) for i in project["order_ids"]) if o], "notice": notice,
+        "frame_rates": studio_pack.FRAME_RATES})
+
+
+def _deliver(request: Request, project: dict) -> str:
+    """Mark the project delivered, push the files to the client's own system where they set one up, and email them."""
+    projects_db.update(project["id"], {"delivered_at": time.time()})
+    quote, base = project_flow.quote_of(project), A._site_base(request)
+    orders = [o for o in (db.get_order(i) for i in project["order_ids"]) if o]
+    pushed = sum(delivery_push.push(A, base, project, quote, order) for order in orders)
+    sent = _email(quote["client_email"], f"Your delivery is ready: {quote['number']}",
+                  [f"Hello {html.escape(quote['client_name'])},",
+                   "Your files are ready. Download them, then accept the delivery or tell us what to change."],
+                  _link(base, project))
+    told = "the client emailed" if sent else "send the client the project link"
+    return f"Delivered: {told}" + (f"; {pushed} job(s) pushed to their system" if pushed else "")
 
 
 def _staff_action(request: Request, project: dict, action: str, value: str) -> str:
@@ -264,23 +307,22 @@ def _staff_action(request: Request, project: dict, action: str, value: str) -> s
     if action == "materials":
         projects_db.update(project["id"], {"materials_at": time.time()})
         return "Files marked as received"
+    if action == "timing" and "|" in value:
+        fps, start = studio_pack.check_timing(*value.split("|", 1))
+        projects_db.update(project["id"], {"frame_rate": fps, "tc_start": start})
+        return f"Studio pack timing: {fps} fps from {start}"
     if action == "deliver" and project["order_ids"]:
-        projects_db.update(project["id"], {"delivered_at": time.time()})
-        quote = project_flow.quote_of(project)
-        sent = _email(quote["client_email"], f"Your delivery is ready: {quote['number']}",
-                      [f"Hello {html.escape(quote['client_name'])},",
-                       "Your files are ready. Download them, then accept the delivery or tell us what to change."],
-                      _link(A._site_base(request), project))
-        return "Delivered and the client emailed" if sent else "Delivered: send the client the project link"
+        return _deliver(request, project)
     return "Nothing changed: check the details"
 
 
 @router.post("/staff/projects/{project_id}")
-def staff_record(request: Request, project_id: str, action: str = Form(""), value: str = Form("")):
+def staff_record(request: Request, project_id: str, action: str = Form(""), value: str = Form(""),
+                 fps: str = Form(""), start: str = Form("")):
     if not _staff(request):
         return RedirectResponse("/login", status_code=303)
     project = projects_db.get(project_id)
     if not project:
         return RedirectResponse("/staff/projects", status_code=303)
-    notice = _staff_action(request, project, action, value.strip())
+    notice = _staff_action(request, project, action, value.strip() or f"{fps}|{start}")
     return RedirectResponse(f"/staff/projects/{project_id}?notice={notice}", status_code=303)

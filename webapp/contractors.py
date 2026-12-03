@@ -9,14 +9,14 @@ from __future__ import annotations
 import html
 
 from fastapi import APIRouter, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
-from . import contractor_pay, contractors_db, db, notifications, rate_limit, sales_documents
+from . import contractor_pay, contractors_db, db, notifications, pay_model, pay_quote, rate_limit, sales_documents
 from .contractor_agreement import AGREEMENT_VERSION, agreement_blocks
 
 router = APIRouter()
 A = None
-SERVICES = {"voice_actor": "Voice actor", "translator": "Translator and script adapter",
+SERVICES = {"voice_actor": "Voice actor", "transcriber": "Transcriber", "translator": "Translator and script adapter",
             "dubbing_editor": "Dubbing editor", "audio_engineer": "Audio engineer", "reviewer": "Quality reviewer",
             "project_manager": "Project manager"}
 EDITABLE = ("awaiting_review", "editor_returned")      # an order whose dub can still be worked on
@@ -71,7 +71,7 @@ def portal_context(actor: dict) -> dict:
             "agreement": signed(actor["id"]), "agreement_version": AGREEMENT_VERSION, "owed": owed, "paid": paid,
             "editable": EDITABLE, "payout": contractors_db.payout_details(actor["id"]),
             "methods": contractor_pay.METHODS, "residencies": contractor_pay.TAX_RESIDENCY,
-            "rate_card": contractor_pay.RATE_CARD, "pay_day": contractor_pay.PAY_DAY}
+            "ranges": pay_model.RANGES, "flat": pay_model.FLAT, "pay_day": contractor_pay.PAY_DAY}
 
 
 # ------------------------------------------------------------------------------------------------ staff
@@ -122,6 +122,8 @@ def contractor(request: Request, actor_id: str, notice: str = ""):
     return A.templates.TemplateResponse(request, "staff_contractor.html", {
         "user": user, "p": actor, "services": SERVICES, "theirs": contractors_db.services(actor_id),
         "orders": contractors_db.assignable_orders(), "signup": f"{A._site_base(request)}/signup",
+        "difficulties": pay_model.DIFFICULTY, "levels": pay_model.LEVELS, "contents": pay_model.CONTENT,
+        "clients": pay_model.CLIENTS,
         "notice": notice, **portal_context(actor)})
 
 
@@ -134,6 +136,19 @@ async def save_services(request: Request, actor_id: str):
     return RedirectResponse(f"/staff/contractors/{actor_id}?notice=Services+saved", status_code=303)
 
 
+@router.get("/staff/pay-rate")
+def pay_rate(request: Request, order_id: str = "", role: str = "", difficulty: str = "", level: str = "",
+             content: str = "", client: str = ""):
+    """The pay model's suggestion, shown on the assign form before anything is saved."""
+    if not _admin(request):
+        return JSONResponse({"error": "sign in"}, status_code=401)
+    order = db.get_order(order_id)
+    if not order or role not in SERVICES:
+        return JSONResponse({"error": "Choose a job and a role."}, status_code=400)
+    return pay_quote.for_job(A, order, role, {"difficulty": difficulty, "level": level, "content": content,
+                                              "client": client})
+
+
 @router.post("/staff/contractors/{actor_id}/assign")
 async def assign(request: Request, actor_id: str):
     user = _admin(request)
@@ -142,14 +157,17 @@ async def assign(request: Request, actor_id: str):
         return _login()
     data = await request.form()
     text = {name: str(data.get(name) or "").strip()
-            for name in ("order_id", "role", "rate", "bonus", "minutes", "due", "instructions")}
+            for name in ("order_id", "role", "rate", "bonus", "minutes", "due", "instructions", "difficulty", "level",
+                         "content", "client")}
     order, role = db.get_order(text["order_id"]), text["role"]
     if not order or role not in SERVICES:
         return RedirectResponse(f"/staff/contractors/{actor_id}?notice=Choose+a+job+and+a+role", status_code=303)
-    usual = actor["rate_per_min_usd"] or contractor_pay.RATE_CARD.get(role, 0)
+    suggested = pay_quote.for_job(A, order, role, text)
     minutes = _money(text["minutes"]) if text["minutes"] else round(order["duration_minutes"] or 0, 2)
+    typed = _money(text["rate"]) if text["rate"] else None
     contractors_db.assign(actor_id, order["id"], role, {
-        "rate_per_min": _money(text["rate"]) if text["rate"] else usual, "bonus_per_min": _money(text["bonus"]) or 0,
+        "rate_per_min": suggested["rate"] if typed is None else typed, "bonus_per_min": _money(text["bonus"]) or 0,
+        "rate_basis": suggested["why"] if typed is None else "Typed by staff.",
         "minutes": minutes or 0, "due": text["due"][:60], "instructions": text["instructions"][:2000]}, user["id"])
     return RedirectResponse(f"/staff/contractors/{actor_id}?notice=Work+assigned", status_code=303)
 

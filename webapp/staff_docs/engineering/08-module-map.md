@@ -38,11 +38,12 @@ docstring instead, then run the script.
 | `connections.py` | 634 | One-click integrations: Connect, sign in on the provider's own page, "Connection successful", then a few switches |
 | `content_reports.py` | 154 | Reporting content: anyone can tell us a shared page or an upload is illegal, infringes copyright, is harmful, or exposes someone's private information, and staff act on it |
 | `contractor_agreement.py` | 50 | The independent contractor agreement, as the same plain blocks the sales documents use |
-| `contractor_pay.py` | 146 | Paying independent contractors: per finished minute, once a month, with a statement |
-| `contractors.py` | 221 | Independent contractors: the freelancers Kauli gives work to |
-| `contractors_db.py` | 160 | Storage for independent contractors: what each offers, the agreement they signed and the work assigned to them |
+| `contractor_pay.py` | 143 | Paying independent contractors: per finished minute, once a month, with a statement |
+| `contractors.py` | 239 | Independent contractors: the freelancers Kauli gives work to |
+| `contractors_db.py` | 163 | Storage for independent contractors: what each offers, the agreement they signed and the work assigned to them |
 | `db.py` | 5735 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
 | `delivery_pack.py` | 83 | The delivery pack of a dub: the files a production company asks for, in one download |
+| `delivery_push.py` | 52 | Pushing a delivery to the client, so nobody has to come and fetch it |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
@@ -51,7 +52,7 @@ docstring instead, then run the script.
 | `draft_audio.py` | 145 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
 | `dubbing_pages.py` | 144 | The public dubbing pages: the four levels, and the inquiry form behind the quote button |
-| `dubbing_services.py` | 112 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
+| `dubbing_services.py` | 113 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
@@ -112,6 +113,8 @@ docstring instead, then run the script.
 | `order_instructions.py` | 72 | Change an order's instructions after reaching the payment page, then carry on paying |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
 | `page_translate.py` | 434 | Every page in the visitor's own language, not just the screens we translated by hand |
+| `pay_model.py` | 90 | What a piece of contractor work is worth, per finished minute |
+| `pay_quote.py` | 49 | The pay model applied to a real job: what is known about its level, content and client is filled in from the project, quote and company it belongs to; staff choices come first |
 | `pay_reminder.py` | 162 | The payment reminder: someone placed an order, did not pay, and was never told it is still waiting |
 | `pay_retry.py` | 190 | One checkout per order: paying again is never refused, and the same order cannot be paid for twice |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
@@ -120,8 +123,8 @@ docstring instead, then run the script.
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `project_flow.py` | 38 | Where a project stands, from an accepted quote to a client who has had the work and said how it went |
-| `projects.py` | 286 | A client's project, end to end |
-| `projects_db.py` | 107 | Storage for client projects: one for each accepted quote, with what has happened and when |
+| `projects.py` | 328 | A client's project, end to end |
+| `projects_db.py` | 109 | Storage for client projects: one for each accepted quote, with what has happened and when |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
 | `provider_health.py` | 571 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
@@ -144,6 +147,7 @@ docstring instead, then run the script.
 | `staff_decks.py` | 76 | The slide decks staff can download from Staff > Resources: one each for customers, investors, impact partners and recruiting language experts, as PowerPoint (to edit and present) and PDF (to send and ... |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
 | `start_intents.py` | 84 | From a button on the pricing page to the account, with the choice already made |
+| `studio_pack.py` | 190 | The studio pack: a dub laid out the way a film or broadcast post-production team takes it |
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |
 | `supabase_auth.py` | 414 | Thin wrapper around supabase-py for email/password auth |

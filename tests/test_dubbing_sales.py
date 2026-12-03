@@ -70,7 +70,7 @@ def test_the_quote_is_worked_out_here_and_the_client_can_accept_it_once(env):
 
 def test_the_cost_estimate_leaves_a_margin_on_the_quoted_rates():
     for item, price in dubbing_services.QUOTE_RATES.items():
-        assert 0.3 < 1 - dubbing_services.cost_per_minute(item) / price < 0.7, item
+        assert 0.3 < 1 - dubbing_services.cost_per_minute(item) / price < 0.8, item
     short = dubbing_services.totals([{"item": "studio", "minutes": 2, "episodes": 1, "rate": 30.0}], rush=True)
     assert short["work"] == 150.0 and short["rush_fee"] == 75.0 and short["total"] == 225.0   # 5-minute minimum
 

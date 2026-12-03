@@ -27,7 +27,7 @@
     <thead><tr><th>Job</th><th>Role</th><th>Pay</th><th>Due</th><th>Status</th><th>Next step</th></tr></thead>
     <tbody>{% for a in assignments %}
       <tr><td><a href="/staff/orders/{{ a.order_id }}">{{ a.original_filename or a.order_id }}</a></td>
-        <td>{{ service_names.get(a.role, a.role) }}</td><td>${{ '%.2f'|format(a.pay) }}<br><span class="muted">{{ '%g'|format(a.minutes) }} min at ${{ '%.2f'|format(a.rate_per_min) }}{% if a.bonus_per_min %} + ${{ '%.2f'|format(a.bonus_per_min) }} extra{% endif %}</span></td>
+        <td>{{ service_names.get(a.role, a.role) }}</td><td>${{ '%.2f'|format(a.pay) }}<br><span class="muted" title="{{ a.rate_basis }}">{{ '%g'|format(a.minutes) }} min at ${{ '%.2f'|format(a.rate_per_min) }}{% if a.bonus_per_min %} + ${{ '%.2f'|format(a.bonus_per_min) }} extra{% endif %}</span></td>
         <td>{{ a.due or '-' }}</td><td>{{ a.status }}{% if a.paid_reference %}<br><span class="muted">{{ a.paid_reference }}</span>{% endif %}</td>
         <td><form method="post" action="/staff/contractors/{{ p['id'] }}/assignments/{{ a.id }}" class="sales-actions">
           {% if a.status == 'assigned' %}<button class="rp-btn" name="status" value="cancelled">Cancel</button>
@@ -39,20 +39,42 @@
   {% else %}<p class="muted">No work assigned yet.</p>{% endif %}
 </div>
 
-<form method="post" action="/staff/contractors/{{ p['id'] }}/assign" class="card sales-form">
+<form method="post" action="/staff/contractors/{{ p['id'] }}/assign" class="card sales-form" id="assign-form">
   <h2>Assign work</h2>
   <div class="dub-two">
     <label>Job<select name="order_id" required><option value="">Choose a job</option>
       {% for o in orders %}<option value="{{ o.id }}">{{ o.original_filename[:60] }} ({{ o.source_lang }} to {{ o.target_lang }}, {{ '%.0f'|format(o.duration_minutes or 0) }} min)</option>{% endfor %}</select></label>
     <label>Role<select name="role">{% for key, label in services.items() %}<option value="{{ key }}" {{ 'selected' if key in theirs[:1] else '' }}>{{ label }}</option>{% endfor %}</select></label>
-    <label>Rate ($ per minute; empty: usual)<input name="rate" inputmode="decimal" placeholder="{{ '%.2f'|format(p['rate_per_min_usd'] or 0) if p['rate_per_min_usd'] else 'by role' }}"></label>
+    <label>How hard is it?<select name="difficulty"><option value="">Work it out from the job</option>{% for key, row in difficulties.items() %}<option value="{{ key }}">{{ row[0] }}</option>{% endfor %}</select></label>
+    <label>Service level<select name="level"><option value="">From the job</option>{% for key, row in levels.items() %}<option value="{{ key }}">{{ row[0] }}</option>{% endfor %}</select></label>
+    <label>Content<select name="content"><option value="">From the job</option>{% for key, row in contents.items() %}<option value="{{ key }}">{{ row[0] }}</option>{% endfor %}</select></label>
+    <label>Client<select name="client"><option value="">From the job</option>{% for key, row in clients.items() %}<option value="{{ key }}">{{ row[0] }}</option>{% endfor %}</select></label>
+    <label>Rate ($ per minute; empty: the model's)<input name="rate" inputmode="decimal"></label>
     <label>Extra for rush or difficulty ($ per minute)<input name="bonus" inputmode="decimal"></label>
     <label>Minutes (empty: the job's length)<input name="minutes" inputmode="decimal"></label>
     <label>Due<input name="due" placeholder="10 December"></label>
   </div>
   <label>Instructions<textarea name="instructions" rows="3"></textarea></label>
-  <p class="muted">Usual rates per finished minute: {% for key, value in rate_card.items() %}{{ services.get(key, key) }} ${{ '%.2f'|format(value) }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
+  <p class="pay-suggestion" id="pay-suggestion" role="status">Choose a job and a role to see the suggested rate.</p>
+  <p class="muted">Per finished minute: {% for key, span in ranges.items() %}{{ services.get(key, key) }} ${{ '%.2f'|format(span[0]) }} to ${{ '%.2f'|format(span[1]) }}; {% endfor %}{% for key, value in flat.items() %}{{ services.get(key, key) }} ${{ '%.2f'|format(value) }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>
   <button type="submit" class="rp-btn primary">Assign</button>
   <p class="muted">A dubbing editor can open the dubbing editor for this job once they have signed the agreement. They cannot finish or deliver it: that stays with staff.</p>
 </form>
+<script>
+  // the pay model's suggestion follows the choices on the form
+  (() => {
+    const form = document.getElementById('assign-form'), out = document.getElementById('pay-suggestion');
+    const names = ['order_id', 'role', 'difficulty', 'level', 'content', 'client'];
+    let asked = 0;
+    form.addEventListener('change', async () => {
+      if (!form.elements.order_id.value) return;
+      const query = new URLSearchParams(names.map((n) => [n, form.elements[n].value]));
+      const mine = ++asked;
+      const res = await fetch(`/staff/pay-rate?${query}`).catch(() => null);
+      const data = res ? await res.json().catch(() => null) : null;
+      if (mine !== asked) return;
+      out.textContent = data && res.ok ? `Suggested: $${data.rate.toFixed(2)} a minute. ${data.why}` : 'No suggestion for that.';
+    });
+  })();
+</script>
 {% endblock %}

@@ -16,9 +16,6 @@ from . import contractors_db, db
 
 router = APIRouter()
 A = None
-# the usual US dollars per finished minute for each service: a new assignment starts here
-RATE_CARD = {"translator": 3.0, "dubbing_editor": 2.5, "audio_engineer": 2.0, "reviewer": 0.8, "project_manager": 0.9,
-             "voice_actor": 2.5}
 METHODS = {"mpesa": "M-Pesa (phone number)", "paypal": "PayPal (email)", "wise": "Wise (email)",
            "bank": "Bank transfer (we ask for the details separately)"}
 # Kenya's published withholding rates on professional fees; an accountant confirms whether and when they apply

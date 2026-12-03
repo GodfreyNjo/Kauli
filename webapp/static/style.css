@@ -11307,3 +11307,4 @@ html[data-theme="dark"] body.staff-ui :is(.wup-window, .ow-panel, .modal-panel, 
 .project-now input:not([type=checkbox]):not([type=radio]), .project-now textarea { display: block; width: 100%; max-width: 460px; box-sizing: border-box; margin: 4px 0 12px; }
 .project-now .checkbox { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
 .project-rating { border: 0; padding: 0; display: flex; gap: 14px; }
+.pay-suggestion { font-weight: 600; margin: 8px 0; }

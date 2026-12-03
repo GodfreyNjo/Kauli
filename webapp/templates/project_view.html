@@ -39,7 +39,8 @@
     <p>We will email you when your delivery is ready.{% if p.changes %} We have your requested changes.{% endif %}</p>
   {% elif now == 'review' %}
     <h2>Your delivery is ready</h2>
-    <ul>{% for o in orders %}<li><a href="/p/{{ p.token }}/files/{{ o['id'] }}.zip">Download: {{ o['original_filename'] }}</a></li>{% endfor %}</ul>
+    <ul>{% for o in orders %}<li><a href="/p/{{ p.token }}/files/{{ o['id'] }}.zip">Download: {{ o['original_filename'] }}</a>
+      &middot; <a href="/p/{{ p.token }}/studio/{{ o['id'] }}.zip">Studio pack for editing software</a></li>{% endfor %}</ul>
     <p class="muted">Each download holds the final mix, the voice and background tracks, subtitles and the script. Please answer within 5 business days.</p>
     <form method="post" action="/p/{{ p.token }}/review">
       <label>Your full name<input name="full_name" maxlength="120" autocomplete="name"></label>

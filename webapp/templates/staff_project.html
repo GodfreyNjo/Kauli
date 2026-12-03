@@ -33,6 +33,17 @@
 </div>
 
 <div class="card sales-form">
+  <h2>Studio pack timing</h2>
+  <form method="post" class="sales-actions">
+    <label>Frame rate<select name="fps">{% for f in frame_rates %}<option {{ 'selected' if p.frame_rate == f else '' }}>{{ f }}</option>{% endfor %}</select></label>
+    <label>Picture start timecode<input name="start" value="{{ p.tc_start }}" placeholder="10:00:00:00"></label>
+    <button class="rp-btn" name="action" value="timing">Save timing</button>
+  </form>
+  <p class="muted">Ask the client for these: the files are stamped with them so they drop into place. Delivering also pushes the file links to the webhook in the client's account, if they set one.</p>
+  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}/studio-pack.zip?fps={{ p.frame_rate }}&tc={{ p.tc_start }}">Studio pack: {{ o['original_filename'] }}</a></li>{% endfor %}</ul>
+</div>
+
+<div class="card sales-form">
   <h2>Record</h2>
   <form method="post" class="sales-actions">{% if not p.materials_at %}<button class="rp-btn" name="action" value="materials">Files received</button>{% else %}<span class="muted">Files received.</span>{% endif %}</form>
   <form method="post" class="sales-actions">{% if not p.delivered_at %}<button class="rp-btn primary" name="action" value="deliver">Deliver to the client</button><span class="muted">Link the finished job first.</span>{% else %}<span class="muted">Delivered.</span>{% endif %}</form>

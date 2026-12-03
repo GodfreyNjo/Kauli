@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS contractor_assignments (
     instructions TEXT NOT NULL DEFAULT '',
     rate_per_min REAL NOT NULL DEFAULT 0,
     bonus_per_min REAL NOT NULL DEFAULT 0,     -- extra for rush or difficult work
+    rate_basis TEXT NOT NULL DEFAULT '',       -- why this rate, as the pay model put it
     minutes REAL NOT NULL DEFAULT 0,
     due TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'assigned',   -- assigned | submitted | approved | paid | cancelled
@@ -87,9 +88,11 @@ def sign(actor_id: str, version: str, name: str, ip: str) -> None:
 def assign(actor_id: str, order_id: str, role: str, values: dict, created_by: str) -> str:
     assignment_id = uuid.uuid4().hex[:12]
     _query("INSERT INTO contractor_assignments (id, actor_id, order_id, role, instructions, rate_per_min, "
-           "bonus_per_min, minutes, due, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+           "bonus_per_min, minutes, due, created_by, created_at, rate_basis) "
+           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
            (assignment_id, actor_id, order_id, role, values["instructions"], values["rate_per_min"],
-            values["bonus_per_min"], values["minutes"], values["due"], created_by, time.time()), write=True)
+            values["bonus_per_min"], values["minutes"], values["due"], created_by, time.time(),
+            values.get("rate_basis", "")), write=True)
     return assignment_id
 
 

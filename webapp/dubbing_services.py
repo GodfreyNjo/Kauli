@@ -4,13 +4,13 @@ One place, so the public page, the quote builder and the margin shown to staff c
 customer orders on the site (Instant AI, Reviewed) take their price from billing.py. Professional and Studio are sold by
 quote: the public page shows no price for them, and the rate here is the one a new quote starts with.
 
-The cost figures are planning estimates for an East African team, not measured: change COST_* as real figures come in.
+The cost figures are planning estimates: contractor pay comes from pay_model, the rest is estimated, not measured.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import billing
+from . import billing, pay_model
 
 SETUP_FEE_USD = 150.0              # once per series: casting, voice set-up, glossary
 SETUP_COST_USD = 40.0
@@ -60,18 +60,14 @@ QUOTE_ITEMS = {
 }
 QUOTE_RATES = {"professional": 20.0, "studio": 30.0, "studio_actors": 79.0}
 
-# estimated work for a 24-minute episode: (hours, US dollars an hour)
-_ROLES = {
-    "professional": {"transcript": (2.0, 12), "adaptation": (3.0, 12), "dub edit": (4.0, 10), "mix": (2.0, 15),
-                     "quality check": (1.2, 12), "management": (1.0, 15)},
-    "studio": {"transcript": (2.0, 12), "adaptation": (4.0, 12), "dub edit": (6.0, 10), "mix": (3.2, 15),
-               "quality check": (1.6, 12), "management": (1.5, 15)},
-    "studio_actors": {"transcript": (2.0, 12), "adaptation": (4.0, 12), "dub edit": (4.0, 10), "mix": (3.2, 15),
-                      "quality check": (1.6, 12), "management": (1.5, 15)},
-}
-# software for each; with voice actors also their fees, the studio and a director
-_OTHER = {"professional": 10.0, "studio": 15.0, "studio_actors": 5.0 + 360 + 120 + 150}
-_EPISODE_MINUTES = 24.0
+# what each quoted level is estimated to pay per finished minute: (role, level, difficulty used for the estimate)
+_CREW = (("transcriber", 1), ("translator", 1), ("dubbing_editor", 1), ("audio_engineer", 1), ("reviewer", 1),
+         ("project_manager", 1))
+_HARDNESS = {"professional": ("professional", 0.5, "corporate", "business"),
+             "studio": ("studio", 0.7, "film_tv", "studio_client"),
+             "studio_actors": ("studio", 0.7, "film_tv", "studio_client")}
+_SOFTWARE_PER_MINUTE = {"professional": 0.4, "studio": 0.6, "studio_actors": 0.2}
+_STUDIO_AND_DIRECTOR_PER_MINUTE = 11.25              # booking a room and a director for human voice actors
 OVERHEAD_AND_REVISIONS = 0.35
 _AI_PER_MINUTE = 0.15
 
@@ -84,10 +80,15 @@ def rate(item: str, market: str = "intl") -> float:
 
 
 def cost_per_minute(item: str) -> float:
-    """What a finished minute is estimated to cost us, with overheads and revisions."""
-    if item in _ROLES:
-        labour = sum(hours * per_hour for hours, per_hour in _ROLES[item].values())
-        return (labour + _OTHER[item]) / _EPISODE_MINUTES * (1 + OVERHEAD_AND_REVISIONS)
+    """What a finished minute is estimated to cost us, with overheads and revisions: the crew at the contractor pay
+    model's rates, plus software, and for voice actors their fee, the studio and a director."""
+    if item in _HARDNESS:
+        level, hard, content, client = _HARDNESS[item]
+        direct = sum(pay_model.suggest(role, hard, level, content, client) * n for role, n in _CREW)
+        direct += _SOFTWARE_PER_MINUTE[item]
+        if item == "studio_actors":
+            direct += pay_model.FLAT["voice_actor"] + _STUDIO_AND_DIRECTOR_PER_MINUTE
+        return direct * (1 + OVERHEAD_AND_REVISIONS)
     review = billing.human_review_cost_per_min() if item == "reviewed" else 0.0
     return (_AI_PER_MINUTE + review) * (1 + OVERHEAD_AND_REVISIONS)
 
