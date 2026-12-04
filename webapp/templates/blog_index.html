@@ -46,7 +46,7 @@
       {% for post in posts %}
       <a href="/blog/{{ post['slug'] }}" class="m-blog-card" data-category="{{ post['category'] or '' }}">
         {% if post['cover_image_path'] %}
-        <div class="m-blog-card-visual m-blog-card-photo" style="background-image:url('/blog-cover/{{ post['id'] }}');" aria-hidden="true"></div>
+        <div class="m-blog-card-visual m-blog-card-photo" aria-hidden="true"><img src="/blog-cover/{{ post['id'] }}?w=640" srcset="/blog-cover/{{ post['id'] }}?w=480 480w, /blog-cover/{{ post['id'] }}?w=960 960w" sizes="(max-width: 700px) 100vw, 400px" alt="" width="640" height="336" loading="{{ 'eager' if loop.index <= 2 else 'lazy' }}" decoding="async"></div>
         {% else %}
         <div class="m-blog-card-visual" data-category="{{ post['category'] or '' }}" aria-hidden="true">
           <svg viewBox="0 0 200 100" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">

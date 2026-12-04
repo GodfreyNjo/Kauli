@@ -272,6 +272,7 @@
           </div>
         </div>
         {% set hd = hero_demo() %}
+        <script type="application/ld+json">{{ demo_video(demo_scenario('video'), 'en', 'vid-video-en', 'Narrator').jsonld|tojson }}</script>
         <div class="hz-demo hx-subs">
           <div class="hx-vidbox">
             <video id="hx-demo" class="hx-demo" controls playsinline preload="none" poster="/static/demo/vid-video-en.jpg" src="/static/demo/vid-video-en.mp4" aria-label="Demo video: the same video in another language, with subtitles"></video>
@@ -370,7 +371,7 @@
           <span class="svc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></svg></span>
           <h3>Video dubbing</h3>
           <p>Natural-sounding voiceovers in <a href="/human-review">selected languages</a>.</p>
-          <a class="svc-link" href="/solutions/video-dubbing">Learn more <i aria-hidden="true">&rarr;</i></a>
+          <a class="svc-link" href="/dubbing">Learn more <i aria-hidden="true">&rarr;</i></a>
         </article>
       </div>
       <div class="svc-wide">

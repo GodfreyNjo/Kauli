@@ -28,7 +28,7 @@
     </fieldset>
 
     <details class="dm-pair" id="dm-pair">
-      <summary aria-label="Choose the language"><span class="dm-side" id="dm-from"></span><svg class="dm-to-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span class="dm-side" id="dm-to"></span><svg class="dm-chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></summary>
+      <summary aria-label="Choose the language"><span class="dm-side" id="dm-from"><i class="lang-flag flag-en" aria-hidden="true"></i><span>English</span></span><svg class="dm-to-arrow" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>{% set _L = demo.languages.get(demo.language) or {} %}<span class="dm-side" id="dm-to">{% if _L.flag %}<i class="lang-flag {{ _L.flag }}" aria-hidden="true"></i>{% endif %}<span>{{ _L.name }}</span></span><svg class="dm-chev" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5l3.5 3.5 3.5-3.5"/></svg></summary>
       <div class="dm-pair-panel">
         <fieldset class="dm-fieldset">
           <legend class="dm-pair-label">Language</legend>

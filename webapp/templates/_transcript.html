@@ -1,0 +1,28 @@
+{#- A collapsible, searchable transcript. The words are in the page (search engines read them); static/transcript.js
+    adds search, jumping the player to a line and following along. `media` is the id of the audio or video it belongs to.
+    Use: {% from "_transcript.html" import transcript %}{{ transcript(lines, media="pod-audio", title="Transcript") }} -#}
+{% macro transcript(lines, media="", title="Transcript", lang="", open=false, note="") -%}
+<section class="tx" data-media="{{ media }}"{% if lang %} lang="{{ lang }}"{% endif %}>
+  <details class="tx-box"{% if open %} open{% endif %}>
+    <summary><span class="tx-title">{{ title }}</span><span class="tx-count">{{ lines|length }} {{ 'line' if lines|length == 1 else 'lines' }}</span></summary>
+    {% if lines|length > 4 %}
+    <div class="tx-tools">
+      <label class="tx-find"><span class="sr-only">Search the transcript</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" class="tx-search" placeholder="Search the transcript" autocomplete="off"></label>
+      <span class="tx-found" role="status" aria-live="polite"></span>
+      <button type="button" class="tx-print">Print</button>
+    </div>
+    {% endif %}
+    <ol class="tx-lines">
+      {% for line in lines %}
+      <li{% if line.t is not none %} data-t="{{ line.t }}"{% endif %}{% if line.lang %} lang="{{ line.lang }}"{% endif %}>
+        {% if line.t is not none and media %}<button type="button" class="tx-time" aria-label="Play from {{ line.stamp }}">{{ line.stamp }}</button>{% elif line.stamp %}<span class="tx-time">{{ line.stamp }}</span>{% endif %}
+        <p>{% if line.who %}<b class="tx-who">{{ line.who }}</b> {% endif %}<span class="tx-words">{{ line.text }}</span></p>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if note %}<p class="tx-note">{{ note }}</p>{% endif %}
+  </details>
+</section>
+{%- endmacro %}

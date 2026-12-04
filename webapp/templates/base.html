@@ -325,6 +325,7 @@
     </div>
     <div class="cookie-actions">
       <button type="button" class="btn secondary" id="cookie-notice-manage" data-cookie-prefs-open>Manage preferences</button>
+      <button type="button" class="btn secondary" id="cookie-notice-decline">Necessary only</button>
       <button type="button" id="cookie-notice-accept" class="btn">Accept all</button>
     </div>
   </div>
@@ -395,6 +396,8 @@
       var declineBtn = document.getElementById("cookie-prefs-decline");
 
       function getConsent() {
+        // Global Privacy Control is a refusal made in the browser itself: honoured as "necessary only"
+        if (navigator.globalPrivacyControl === true) return "declined";
         try { return localStorage.getItem(CONSENT_KEY); } catch (e) { return null; }
       }
       function setConsent(v) {
@@ -467,6 +470,10 @@
           else { setConsent("declined"); deleteGaCookies(); }
           hideBanner(); closePrefs();
         });
+      }
+      var noticeDecline = document.getElementById("cookie-notice-decline");
+      if (noticeDecline) {
+        noticeDecline.addEventListener("click", function () { setConsent("declined"); deleteGaCookies(); hideBanner(); });
       }
       if (declineBtn) {
         declineBtn.addEventListener("click", function () {

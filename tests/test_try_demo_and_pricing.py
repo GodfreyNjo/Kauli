@@ -90,7 +90,7 @@ def test_pricing_is_one_clear_choice_with_two_plans_and_a_custom_one(client):
     section = re.search(r'<section class="m-section" id="pricing">.*?</section>', html, re.S).group(0)
     assert "Pay only<br>for what you use." in section
     assert section.count('<article class="pz-plan') == 3
-    assert re.findall(r'<article class="pz-plan[^"]*"[^>]*>\s*(?:<span[^>]*>[^<]*</span>\s*)?<h4>([^<]+)</h4>', section) == ["Pro", "Premium", "Enterprise"]
+    assert re.findall(r'<article class="pz-plan[^"]*"[^>]*>\s*(?:<span[^>]*>[^<]*</span>\s*)?<h3>([^<]+)</h3>', section) == ["Pro", "Premium", "Enterprise"]
     assert "Free</div>" not in section and 'href="/demo?interest=enterprise"' in section
     # no region is named in the public pricing, and no local currency is pushed on everyone
     for region in ("Kenya", "East Africa", "US &amp; international", "KES", "KSh"):

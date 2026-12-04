@@ -33,7 +33,7 @@ import httpx
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
-from . import db
+from . import db, transcripts
 
 router = APIRouter()
 A = None
@@ -268,8 +268,25 @@ def _public(ep) -> dict:
     d["has_audio"] = bool(ep["audio_url"]) and ep["audio_url"].startswith("https://")
     d["minutes"] = round((ep["duration_s"] or 0) / 60) or None
     d["date"] = datetime.fromtimestamp(ep["published_at"] or ep["created_at"], tz=timezone.utc).strftime("%d %b %Y")
-    d["transcript_paragraphs"] = [p for p in re.split(r"\n\s*\n|\n", ep["transcript_text"] or "") if p.strip()]
+    d["transcript_lines"] = transcripts.lines_from_text(ep["transcript_text"] or "")
     return d
+
+
+def _episode_jsonld(request: Request, ep: dict) -> dict:
+    base = A._site_base(request)
+    data = {"@context": "https://schema.org", "@type": "PodcastEpisode", "name": ep["title"],
+            "description": (ep["description"] or ep["title"])[:300], "url": f"{base}/podcast/{ep['id']}",
+            "datePublished": datetime.fromtimestamp(ep["published_at"] or ep["created_at"], tz=timezone.utc)
+            .date().isoformat(),
+            "partOfSeries": {"@type": "PodcastSeries", "name": ep.get("show_title") or "Kauli Guides",
+                             "url": f"{base}/podcast"}}
+    if ep["has_audio"]:
+        data["associatedMedia"] = {"@type": "MediaObject", "contentUrl": ep["audio_url"]}
+    if ep["minutes"]:
+        data["timeRequired"] = f"PT{ep['minutes']}M"
+    if ep["transcript_lines"]:
+        data["transcript"] = transcripts.plain(ep["transcript_lines"])
+    return data
 
 
 @router.get("/podcast", response_class=HTMLResponse)
@@ -288,7 +305,9 @@ def podcast_episode(request: Request, episode_id: str):
     ep = get_episode(episode_id)
     if not ep or ep["hidden"]:
         return HTMLResponse("Episode not found.", status_code=404)
-    return A.templates.TemplateResponse(request, "podcast_episode.html", _ctx(request, ep=_public(ep)))
+    shown = _public(ep)
+    return A.templates.TemplateResponse(request, "podcast_episode.html",
+                                        _ctx(request, ep=shown, jsonld=_episode_jsonld(request, shown)))
 
 
 # ------------------------------------------------------------------------------------------------ the webhook that delivers a transcript

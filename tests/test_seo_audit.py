@@ -172,6 +172,7 @@ def test_the_call_center_offering_is_on_the_site_with_a_demo_and_a_guide(env):
 def test_the_promo_video_is_not_on_the_public_site(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
     html = env.client.get("/").text
-    assert "i6R3flz8V1I" not in html and 'id="watch"' not in html and "VideoObject" not in html and "promo-thumbnail" not in html
+    assert "i6R3flz8V1I" not in html and 'id="watch"' not in html and "promo-thumbnail" not in html
+    assert "youtube.com" not in html.split('"VideoObject"', 1)[-1].split("</script>")[0]       # only the demo video has markup
     for path in ("/solutions/call-centers", "/blog", "/try"):
         assert "i6R3flz8V1I" not in env.client.get(path).text, path

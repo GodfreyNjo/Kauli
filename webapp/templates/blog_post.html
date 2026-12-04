@@ -2,7 +2,7 @@
 {% block theme %}light{% endblock %}
 {% block body_class %}m-public{% endblock %}
 {% block title %}{{ post['title'] }}{% endblock %}
-{% block og_image %}<meta property="og:image" content="{{ site_origin() }}{{ '/blog-cover/' + post['id'] if post['cover_image_path'] else '/static/kauli-social.png' }}">{% endblock %}
+{% block og_image %}<meta property="og:image" content="{{ site_origin() }}{{ '/blog-cover/' + post['id'] + '?w=1200&f=jpg' if post['cover_image_path'] else '/static/kauli-social.png' }}">{% endblock %}
 {% block head_extra %}
 {% if post['description'] %}<meta name="description" content="{{ post['description'] }}">{% endif %}
 <meta property="og:title" content="{{ post['title'] }}">
@@ -15,7 +15,7 @@
   "@type": "Article",
   "headline": "{{ post['title']|replace('\\', '\\\\')|replace('"', '\\"') }}",
   {% if post['description'] %}"description": {{ post['description']|tojson }},{% endif %}
-  "image": "{{ site_origin() }}{{ '/blog-cover/' + post['id'] if post['cover_image_path'] else '/static/kauli-logo-full.png' }}",
+  "image": "{{ site_origin() }}{{ '/blog-cover/' + post['id'] + '?w=1200&f=jpg' if post['cover_image_path'] else '/static/kauli-logo-full.png' }}",
   "inLanguage": "en-US",
   "author": { "@type": "Person", "name": "{{ author_name }}",
               "worksFor": { "@type": "Organization", "name": "Forge Media Services" } },
@@ -58,7 +58,7 @@
        &middot; {{ post['body_html']|reading_time }}</p>
     <h1 class="m-h2" style="text-align:left;">{{ post['title'] }}</h1>
     {% if post['cover_image_path'] %}
-    <img src="/blog-cover/{{ post['id'] }}" alt="{{ post['title'] }}" class="m-blog-hero-image" loading="eager">
+    <img src="/blog-cover/{{ post['id'] }}?w=1200" srcset="/blog-cover/{{ post['id'] }}?w=640 640w, /blog-cover/{{ post['id'] }}?w=1200 1200w" sizes="(max-width: 760px) 100vw, 720px" alt="{{ post['title'] }}" class="m-blog-hero-image" width="1200" height="630" loading="eager" fetchpriority="high">
     {% endif %}
 
     {% set post_url = site_origin() + '/blog/' + post['slug'] %}

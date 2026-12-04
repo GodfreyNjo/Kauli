@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12362 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12365 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -21,6 +21,7 @@ docstring instead, then run the script.
 | `blog_dubbing.py` | 168 | The guide to dubbing for film, series and other long-form work |
 | `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
 | `blog_guides.py` | 783 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_images.py` | 50 | Blog cover pictures at the size a page shows them |
 | `blog_language_guides.py` | 355 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_repurposing.py` | 130 | A guide to content repurposing: what to make from one recording and how Kauli's services do each step |
@@ -125,7 +126,7 @@ docstring instead, then run the script.
 | `pay_retry.py` | 190 | One checkout per order: paying again is never refused, and the same order cannot be paid for twice |
 | `paystack_setup.py` | 132 | Create (or find) Kauli's monthly and yearly plans on Paystack and print the environment lines that switch them on |
 | `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
-| `podcast.py` | 503 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
+| `podcast.py` | 522 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `project_flow.py` | 38 | Where a project stands, from an accepted quote to a client who has had the work and said how it went |
@@ -163,6 +164,7 @@ docstring instead, then run the script.
 | `transcript_alerts.py` | 112 | An email to staff when speech recognition gives a customer a very poor transcript, so it can be looked into |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 138 | Nothing is transcribed twice |
+| `transcripts.py` | 62 | Transcripts on public pages: one shape for every page that shows one (podcast episodes, demo videos) |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
 | `ui_text.py` | 1821 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_cards.py` | 15 | Words for account home cards added after the main catalog (which may not grow): (title, hint) by language |

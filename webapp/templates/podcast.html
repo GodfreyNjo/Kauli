@@ -36,10 +36,10 @@
         {% if e.description %}<p class="pod-desc">{{ e.description[:280] }}{% if e.description|length > 280 %}&hellip;{% endif %}</p>{% endif %}
         {% if e.has_audio %}<audio controls preload="none" src="{{ e.audio_url }}" class="pod-audio">Your browser cannot play this audio. <a href="{{ e.audio_url }}">Download it</a>.</audio>
         {% elif e.embed %}<iframe title="{{ e.title }} on Spotify" src="{{ e.embed }}" width="100%" height="152" frameborder="0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>{% endif %}
-        {% if e.transcript_paragraphs %}
+        {% if e.transcript_lines %}
         <details class="pod-transcript"><summary>Read the transcript</summary>
-          <div class="pod-text" translate="no">{% for p in e.transcript_paragraphs[:40] %}<p>{{ p }}</p>{% endfor %}</div>
-          {% if e.transcript_paragraphs|length > 40 %}<p><a href="/podcast/{{ e.id }}">Read the full transcript</a></p>{% endif %}
+          <div class="pod-text" translate="no">{% for l in e.transcript_lines[:40] %}<p>{% if l.stamp %}<span class="tx-time">{{ l.stamp }}</span> {% endif %}{% if l.who %}<b>{{ l.who }}</b> {% endif %}{{ l.text }}</p>{% endfor %}</div>
+          {% if e.transcript_lines|length > 40 %}<p><a href="/podcast/{{ e.id }}">Read the full transcript</a></p>{% endif %}
         </details>
         {% endif %}
       </li>
