@@ -1,0 +1,53 @@
+"""Fixes from walking through the customer account as a customer (December 2026)."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent))
+from test_order_flow import env, wav_bytes  # noqa: E402,F401
+
+STATIC = Path(__file__).parent.parent / "webapp" / "static"
+BROWSER = {"accept": "text/html,application/xhtml+xml"}
+
+
+def test_a_bare_not_found_message_becomes_a_page_with_a_way_back(env):
+    page = env.client.get("/account/orders/nope123456", headers=BROWSER)
+    assert page.status_code == 404 and '<main class="fe-page"' in page.text
+    assert "Order not found." in page.text and 'href="/account"' in page.text and "Go to your orders" in page.text
+    assert page.headers["x-robots-tag"] == "noindex"
+    program = env.client.get("/account/orders/nope123456")                     # programs keep the plain answer
+    assert program.status_code == 404 and "fe-page" not in program.text
+
+
+def test_an_order_we_cannot_take_is_refused_before_the_file_is_uploaded(env):
+    form = {"service_level": "dub", "review_tier": "ai", "source_lang": "en", "target_lang": "sw", "minutes": "2"}
+    answer = env.client.post("/account/orders/quote", data=form).json()      # no translator connected in tests
+    assert answer.get("blocked") and "translation" in answer["blocked"].lower()
+    same = env.client.post("/account/orders/quote", data={**form, "service_level": "transcribe"}).json()
+    assert "blocked" not in same
+    script = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert "payUrl && payUrl.blocked" in script and 'setAttribute("data-phase", "error")' in script
+
+
+def test_the_order_page_is_named_after_the_file_and_says_what_it_holds(env, wav_bytes):
+    order = env.order_from(env.place(wav_bytes))
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert "<title>clip.wav" in page and f"<title>Order {order['id']}" not in page
+    assert "Transcript &amp; translation" not in page
+
+
+def test_files_the_visitor_picks_can_be_measured_and_played_before_upload(env):
+    policy = env.client.get("/").headers["content-security-policy"]
+    assert "media-src 'self' blob:" in policy and "default-src 'self'" in policy
+
+
+def test_the_order_window_keeps_its_choices_in_view(env):
+    script = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert "extrasBox.open = true" not in script                  # the extras no longer open over the main choices
+    assert "hrOptions.hidden = isAiTier" in script and 'titles[selected.value]' in script
+    assert "function bindFoldAway" in script
+
+
+def test_minutes_left_are_written_with_thousands_separators(env):
+    template = (Path(__file__).parent.parent / "webapp" / "templates" / "billing.html").read_text(encoding="utf-8")
+    assert '"%.1f"|format(free_minutes_remaining)' not in template and "'{:,.1f}'" in template

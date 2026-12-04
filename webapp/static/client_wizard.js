@@ -545,9 +545,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // Clean-up costs less on an Instant AI order.
     const cleanupUnit = isAiTier && audioCleanupRateAi ? audioCleanupRateAi : audioCleanupRate;
     [].forEach.call(document.querySelectorAll(".cleanup-price"), (el) => { el.textContent = "+" + formatMoney(cleanupUnit) + "/min"; });
-    // A dub has its own extras (voice, voice actor, cloning consent): show them the first time a dub is chosen.
-    const extrasBox = $("#extras");
-    if (extrasBox && selected && selected.value === "dub" && !extrasBox.dataset.shown) { extrasBox.open = true; extrasBox.dataset.shown = "1"; }
+    // A dub has its own extras (voice, voice actor, cloning consent). They stay folded until asked for: opened by
+    // themselves they covered the service and language choices.
     // How exact the transcript is, and the other advanced options, are instructions for a human editor. Instant AI has none, so they
     // are hidden for it (the server ignores them too) and shown again when Human review is chosen.
     ["verbatim-fieldset", "verbatim-note", "advanced-settings", "speaker-label-field"].forEach((id) => { const el = $("#" + id); if (el) el.hidden = isAiTier; });
@@ -555,6 +554,11 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // Choosing Human review opens its options (speaker labels, how exact the transcript is) right under the choice; Instant AI closes them.
     const hrOptions = $("#hr-options");
     if (hrOptions && hrOptions.dataset.tier !== tier) { hrOptions.dataset.tier = tier; hrOptions.open = !isAiTier; }
+    if (hrOptions) hrOptions.hidden = isAiTier;                   // nothing in it applies to Instant AI
+    // the window's title says what this order does
+    const upTitle = $(".up-title");
+    const titles = { transcribe: "Transcribe", translate: "Translate", dub: "Dub" };
+    if (upTitle && selected && titles[selected.value]) upTitle.textContent = titles[selected.value];
     const cleanNote = $("#ai-clean-note");
     if (cleanNote) cleanNote.hidden = !isAiTier;
     if (isAiTier) { const clean = $('input[name="instr_verbatim_level"][value="clean_read"]'); if (clean) clean.checked = true; }
@@ -922,6 +926,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
     function failUpload(message) {
       progressLabel.textContent = message;
+      progressWrap.setAttribute("data-phase", "error");               // no spinner over an error: nothing is happening any more
+      const heading = $("#wup-title"); if (heading) heading.textContent = kT("This could not be set up");
       if (submitBtn) submitBtn.disabled = false;
       kpUp({ active: false, error: message });
     }
@@ -1261,14 +1267,15 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // Any trouble asking also resolves to null, so a problem here can never stop an order.
     function askPrepay() {
       return new Promise((resolve) => {
-        if (fileQueue.length !== 1 || fileDurationMinutes == null) { resolve(null); return; }
+        if (fileQueue.length !== 1) { resolve(null); return; }
         const fd = new FormData(form);
         fd.delete("audio"); fd.delete("style_guide");
-        fd.set("minutes", String(fileDurationMinutes));
+        fd.set("minutes", String(fileDurationMinutes || 0));
         fd.set("name", fileQueue[0].name);
         fetch("/account/orders/quote", { method: "POST", body: fd, credentials: "same-origin" })
           .then((r) => (r.ok ? r.json() : null))
-          .then((d) => resolve(d && d.can_prepay && d.needs_payment && d.prepay_url ? d.prepay_url : null))
+          .then((d) => resolve(d && d.blocked ? { blocked: d.blocked }
+            : (d && d.can_prepay && d.needs_payment && d.prepay_url ? d.prepay_url : null)))
           .catch(() => resolve(null));
       });
     }
@@ -1284,6 +1291,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
              pct: 0, url: null, error: null });
 
       progressWrap.hidden = false;
+      if (progressWrap.getAttribute("data-phase") === "error") progressWrap.removeAttribute("data-phase");
+      const setUpHeading = $("#wup-title"); if (setUpHeading) setUpHeading.textContent = kT("Your file is being set up");
       progressFill.classList.remove("indeterminate");
       progressFill.style.width = "0%";
       if (submitBtn) submitBtn.disabled = true;
@@ -1294,6 +1303,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         // Pay first, then upload: when this order is going to need payment, the customer pays before a single byte of the file goes up.
         progressLabel.textContent = kT("Checking your price");
         askPrepay().then((payUrl) => {
+          if (payUrl && payUrl.blocked) { failUpload(payUrl.blocked); return; }       // nothing uploaded for an order we cannot take
           if (payUrl) { kpUp({ active: false, error: null }); window.location.href = payUrl; return; }
           uploadFileDirectToR2(fileQueue[0], formData);
         });
@@ -1355,6 +1365,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     window.kpFiles.list("order").then((files) => {
       if (!files.length || fileQueue.length) { if (cameBackFromPaying() && !fileQueue.length) prepaidBanner(kT("Payment received. Choose your file and press Submit. You will not be charged again.")); return; }
       addFiles(files, true);
+      document.querySelectorAll(".src-note").forEach((n) => { n.hidden = true; });       // "choose your file again" no longer applies
       // "Your entered data is still here. Start over": nothing is uploaded until Submit, and Start over empties the list
       const banner = $("#ow-restored");
       if (banner) {
@@ -1412,8 +1423,19 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     });
   }
 
+  // The extras and the human review options open as a small drop-down: a click elsewhere or Escape folds them away.
+  function bindFoldAway() {
+    const folds = ["#extras", "#hr-options"].map((s) => $(s)).filter(Boolean);
+    document.addEventListener("click", (e) => { folds.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      folds.forEach((d) => { if (d.open) { d.open = false; d.querySelector("summary").focus(); } });
+    });
+  }
+
   function init() {
     if (!$("#order-form")) return;
+    bindFoldAway();
     bindStartOver();
     bindPrefsReset($("#order-form"));
     bindWizardNav();

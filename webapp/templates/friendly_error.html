@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block theme %}light{% endblock %}
+{% block body_class %}m-public{% endblock %}
+{% block title %}{{ message.rstrip('.') }}{% endblock %}
+{% block head_extra %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+<main class="fe-page" id="main-content">
+  <a href="/" class="fe-logo"><img src="/static/kauli-logo-nav-sm.png" alt="Kauli" width="148" height="40"></a>
+  <section class="fe-card">
+    <p class="nf-code">{{ code }}</p>
+    <h1>{{ message }}</h1>
+    <p>{{ hint }}</p>
+    <div class="fe-actions">
+      {% for href, label in links %}<a href="{{ href }}" class="btn {{ 'cta-olive' if loop.first else 'secondary' }}">{{ label }}</a>{% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

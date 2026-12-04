@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Order {{ order['id'] }}{% endblock %}
+{% block title %}{{ order['original_filename'] or ('Order ' ~ order['id']) }}{% endblock %}
 {% block content %}
 {% macro free_plan_form(charge, order_id, subscribed) %}
 {% if subscribed %}
@@ -161,7 +161,7 @@
     <div class="order-workspace-transcript">
       <div class="order-transcript-header">
         <div>
-          <h2 style="margin:0; font-size:1.05rem;">Transcript &amp; translation</h2>
+          <h2 style="margin:0; font-size:1.05rem;">{{ 'Transcript' if order['service_level'] == 'transcribe' or order['source_lang'] == order['target_lang'] else 'Transcript & translation' }}</h2>
           <p class="muted" style="font-size:0.78rem; margin:2px 0 0;">{{ job.segments|selectattr('segment_type', 'equalto', 'speech')|list|length }} {{ 'AI-generated' if order['review_tier'] == 'ai' else 'human-reviewed' }} segment{{ '' if job.segments|selectattr('segment_type', 'equalto', 'speech')|list|length == 1 else 's' }}</p>
         </div>
         <div class="order-transcript-langs">

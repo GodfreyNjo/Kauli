@@ -11352,3 +11352,22 @@ button.tx-time { cursor: pointer; } button.tx-time:hover { text-decoration: unde
 .dv-line small { color: #33445c; background: #fff; padding: 0 4px; border-radius: 4px; }
 .tk-announce > a, .ch-links a, .ch-foot a { display: inline-block; padding-block: 4px; }
 .pwa-install-dismiss { min-width: 32px; min-height: 32px; }
+/* account walk-through 2026-12: one sign on the extras fold, and the footer note clear of the assistant link */
+.extras-box > summary::after, .extras-box[open] > summary::after { content: none; }
+#new-project.ow-open .wizard-actions-spacer { display: flex; justify-content: flex-end; min-width: 0; padding-right: 12px; }
+#new-project.ow-open .kp-restore-x { display: none; }       /* the window has its own close button beside it */
+#wizard-upload-progress[data-phase="error"] .wup-ringbox, #wizard-upload-progress[data-phase="error"] .wup-wave { display: none; }
+/* an error a person meets (webapp/friendly_errors.py) */
+.fe-page { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 24px; padding: 32px 16px; background: var(--bg); }
+.fe-card { max-width: 460px; padding: 32px 28px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--panel, #fff); text-align: center; box-shadow: 0 18px 40px -28px rgba(8, 40, 72, .35); }
+.fe-card h1 { margin: 4px 0 8px; font-size: 1.45rem; color: var(--heading-ink); }
+.fe-card p { margin: 0; color: var(--muted); }
+.fe-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
+/* account walk-through 2026-12 */
+@media (max-width: 700px) { .nav-grp-row > a { flex: 0 0 auto; } }          /* the phone menu: no squashed icon */
+.ws3-settings, .ws3-all, .ws3-link { min-height: 32px; display: inline-flex; align-items: center; }
+.ws3-tile small.is-live { color: #11692f; }
+.as-count { background: #c4262e; }
+.ask-send { min-height: 40px; }
+.breadcrumb { display: inline-block; padding-block: 4px; }
+.ig3-initial { text-shadow: 0 0 1px rgba(0, 0, 0, .35); }

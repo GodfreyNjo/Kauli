@@ -92,14 +92,14 @@
       <h2 id="us-title" class="bl3-title">Included minutes</h2>
       <div class="bl3-meter">
         <span class="billing-snapshot-label">Included minutes left</span>
-        <p class="bl3-big"><b>{{ "%.1f"|format(free_minutes_remaining) }}</b> <small>/ {{ '{:,.0f}'.format(total_min) }}</small><span class="bl3-pct">{{ "%.0f"|format(left_pct) }}%</span></p>
+        <p class="bl3-big"><b>{{ ('{:,.0f}' if free_minutes_remaining|round(0) == free_minutes_remaining else '{:,.1f}').format(free_minutes_remaining) }}</b> <small>/ {{ '{:,.0f}'.format(total_min) }}</small><span class="bl3-pct">{{ "%.0f"|format(left_pct) }}%</span></p>
         <div class="billing-progress-track"><div class="billing-progress-fill" style="width: {{ left_pct }}%;"></div></div>
         <small class="muted">{{ "%.1f"|format(left_pct) }}% remaining &middot; Transcription &amp; translation</small>
       </div>
       {% if has_human %}
       <div class="bl3-meter is-human">
         <span class="billing-snapshot-label">Human-reviewed minutes left</span>
-        <p class="bl3-big"><b>{{ human_minutes_left(user) }}</b> <small>/ {{ has_human|int }}</small><span class="bl3-pct">{{ "%.1f"|format(human_minutes_left(user)|float / has_human * 100) }}%</span></p>
+        <p class="bl3-big">{% set hm = human_minutes_left(user)|float %}<b>{{ ('{:,.0f}' if hm|round(0) == hm else '{:,.1f}').format(hm) }}</b> <small>/ {{ '{:,.0f}'.format(has_human) }}</small><span class="bl3-pct">{{ "%.1f"|format(human_minutes_left(user)|float / has_human * 100) }}%</span></p>
         <div class="billing-progress-track"><div class="billing-progress-fill" style="width: {{ human_minutes_left(user)|float / has_human * 100 }}%;"></div></div>
       </div>
       {% endif %}

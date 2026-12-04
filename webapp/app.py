@@ -60,7 +60,7 @@ from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio  # noqa: E402
 from . import companies, contractor_pay, contractors, delivery_pack, dubbing_pages, projects, quotes  # noqa: E402
-from . import blog_images, demos, sales_documents, transcripts  # noqa: E402
+from . import blog_images, demos, friendly_errors, sales_documents, transcripts  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
@@ -517,6 +517,7 @@ _CSP = (
     "https://accounts.google.com https://www.googleapis.com https://content.googleapis.com https://api.dropboxapi.com https://login.live.com; "
     "frame-src https://calendly.com https://*.calendly.com https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com "
     "https://docs.google.com https://content.googleapis.com https://www.dropbox.com; "
+    "media-src 'self' blob:; "                       # the visitor's own file, measured or played back before upload
     "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; "
     "form-action 'self' https://checkout.paystack.com"
 )
@@ -7441,6 +7442,20 @@ def _prepay_params(source) -> dict:
             "rush": bool(get("rush"))}
 
 
+def _cannot_do(user, params: dict) -> str | None:
+    """Why this order could not be taken (for now, a language pair no translator can do), worked out the way the order
+    itself is, so the form can say so before the file is uploaded."""
+    level = billing.SERVICE_LEVELS.get(params["service_level"])
+    if not level or not level["mt"] or not params["target_lang"] or params["target_lang"] == params["source_lang"]:
+        return None
+    plan = billing.effective_plan(user, db.get_subscription_current(user["client_scope_id"]))
+    plan_mt = billing.PLANS[plan]["mt"]
+    if plan_mt == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
+        plan_mt = "local"
+    tier = "ai" if params["review_tier"] == "ai" else "human"
+    return _pick_mt(params["source_lang"], params["target_lang"], plan_mt, tier, minutes=params["minutes"])[1]
+
+
 @app.post("/account/orders/quote")
 async def client_order_quote(request: Request):
     """What this order will cost, asked by the order form before anything is uploaded. Read-only."""
@@ -7451,6 +7466,9 @@ async def client_order_quote(request: Request):
     q = _prepay_quote(user, params["minutes"], params["service_level"], params["review_tier"], params["source_lang"], params["target_lang"],
                       params["has_addons"], params["rush"])
     out = {k: v for k, v in q.items() if k != "cost"}
+    problem = _cannot_do(user, params)
+    if problem:
+        out["blocked"] = problem                         # said before the upload, not after it
     if q.get("can_prepay") and q.get("needs_payment"):
         request.session["prepay"] = {k: params[k] for k in ("minutes", "service_level", "review_tier", "source_lang", "target_lang", "name")}
         out["prepay_url"] = "/account/pay-first"
@@ -12332,6 +12350,7 @@ contractors.register(sys.modules[__name__])           # independent contractors:
 contractor_pay.register(sys.modules[__name__])        # their monthly pay run and statements
 projects.register(sys.modules[__name__])              # a client's project from accepted quote to feedback
 demos.register(sys.modules[__name__])                 # demos on a prospect's own clip, before the full work
+friendly_errors.register(sys.modules[__name__])       # a one-line error shown to a person gets the site and a way back
 delivery_pack.register(sys.modules[__name__])         # staff: a dub's files in one download
 order_delete.register(sys.modules[__name__])          # a customer deletes an order and its files
 job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again
