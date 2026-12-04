@@ -151,7 +151,7 @@ def test_without_a_plan_nobody_can_edit_or_download(env, wav_bytes):
     conn.close()
     oid = original["id"]
     assert env.client.post(f"/account/orders/{oid}/transcript", json={"edits": []}).status_code == 403                 # edit
-    for kind in ("docx", "txt", "srt", "source", "audio", "dubbed", "burned"):
+    for kind in ("docx", "txt", "srt", "audio", "dubbed", "burned"):       # results; their own upload ("source") plays
         r = env.client.get(f"/account/orders/{oid}/download/{kind}", follow_redirects=False)
         assert r.status_code in (303, 403, 404) and "choose_plan" in r.headers.get("location", "choose_plan"), kind
     assert env.client.get(f"/account/orders/{oid}/export?format=docx").status_code == 403                              # export

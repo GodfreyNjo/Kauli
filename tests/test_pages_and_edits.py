@@ -189,7 +189,7 @@ def test_the_service_step_keeps_extras_in_one_collapsed_section_and_names_no_ven
     for vendor in ("ElevenLabs", "Claude", "Anthropic", "Transkriptor", "Groq", "AssemblyAI", "Godfrey"):
         assert vendor not in step, vendor
     assert "+$" in extras and "/min" in extras
-    assert "extrasBox.open = true" in env.client.get("/static/client_wizard.js").text         # a dub opens its own extras
+    assert "extrasBox.open = true" not in env.client.get("/static/client_wizard.js").text    # extras stay folded until asked for
 
 
 # ------------------------------------------------------------------------------------------------ the order list
