@@ -71,5 +71,5 @@ def test_nothing_plays_and_nothing_breaks_when_the_original_is_gone(env, wav_byt
     order = _finished(env, wav_bytes)
     Path(order["audio_path"]).unlink()
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert 'class="order-audio-stage"' not in page and "Transcript &amp; translation" in page
+    assert 'class="order-audio-stage"' not in page and 'class="order-transcript-header"' in page
     assert env.client.get(f"/account/orders/{order['id']}/download/source").status_code == 404

@@ -51,3 +51,34 @@ def test_the_order_window_keeps_its_choices_in_view(env):
 def test_minutes_left_are_written_with_thousands_separators(env):
     template = (Path(__file__).parent.parent / "webapp" / "templates" / "billing.html").read_text(encoding="utf-8")
     assert '"%.1f"|format(free_minutes_remaining)' not in template and "'{:,.1f}'" in template
+
+
+def test_the_attention_badge_counts_only_what_waits_on_the_customer(env, wav_bytes):
+    order = env.order_from(env.place(wav_bytes))                       # Instant AI: being made, nothing to do
+    conn = env.db.get_conn()
+    conn.execute("UPDATE orders SET status = 'processing' WHERE id = ?", (order["id"],))
+    conn.commit()
+    conn.close()
+    assert 'class="nav-badge"' not in env.client.get("/account/home").text
+    env.order_from(env.place(wav_bytes, review_tier="human"))           # waits for payment: that is on the customer
+    assert 'class="nav-badge"' in env.client.get("/account/home").text
+
+
+def test_a_customer_can_play_their_own_upload_before_choosing_a_plan(env, wav_bytes):
+    order = env.order_from(env.place(wav_bytes))
+    conn = env.db.get_conn()
+    conn.execute("UPDATE users SET plan_chosen_at = NULL WHERE id = 'u1'")
+    conn.commit()
+    conn.close()
+    played = env.client.get(f"/account/orders/{order['id']}/download/source")
+    assert played.status_code == 200 and played.headers["content-type"].startswith("audio/")
+    assert "inline" in played.headers.get("content-disposition", "inline")
+    kept = env.client.get(f"/account/orders/{order['id']}/download/transcript")    # results still wait for a plan
+    assert kept.status_code in (303, 404)
+
+
+def test_the_order_details_name_the_languages_and_the_service(env, wav_bytes):
+    order = env.order_from(env.place(wav_bytes))
+    page = env.client.get(f"/account/orders/{order['id']}").text
+    assert "accurate AI transcription and translation" not in page
+    assert "en → en" not in page

@@ -1542,7 +1542,7 @@ templates.env.globals["provider_switch"] = provider_health.switch_panel      # t
 templates.env.globals["integration_state"] = lambda pid: "live" if (pid in ("discord", "calendar") or connections.configured(pid)) else "soon"
 templates.env.globals["bank_ok"] = _bank_transfer_ok
 templates.env.globals["mpesa_ok"] = _mobile_money_ok
-templates.env.globals["pending_count"] = lambda u: db.pending_orders_count(u["client_scope_id"]) if (u and u["role"] == "client") else 0
+templates.env.globals["pending_count"] = lambda u: _needs_you_count(u) if (u and u["role"] == "client") else 0
 templates.env.globals["plan_chosen"] = lambda u: bool(u) and (u["role"] != "client" or _plan_chosen(u["client_scope_id"]))
 
 
@@ -5615,6 +5615,14 @@ def _attention_kind(order) -> str:
     return "review" if order["status"] in ("awaiting_review", "editor_returned") else "progress"
 
 
+NEEDS_YOU = ("pay", "input", "charge")
+
+
+def _needs_you_count(user) -> int:
+    """The menu's badge: orders waiting on the customer, not ones that are simply being made."""
+    return sum(1 for o in db.list_pending_orders(user["client_scope_id"]) if _attention_kind(o) in NEEDS_YOU)
+
+
 @app.get("/account/pending", response_class=HTMLResponse)
 def client_pending(request: Request, page: int = 1, tab: str = ""):
     """Orders that are not finished yet, with the one thing each is waiting for."""
@@ -9547,8 +9555,8 @@ def download_deliverable(request: Request, order_id: str, kind: str):
     # An order's status says exactly that: 'pending_payment' means it
     # hasn't been covered yet; anything else means it has. Staff bypass
     # this (they need the files to do review work) - only gated for the
-    # client who owns the order.
-    if user["role"] == "client":
+    # client who owns the order. Their own upload ("source") always plays back in the page: it is not a result.
+    if user["role"] == "client" and kind != "source":
         if order["status"] == "pending_payment":
             return RedirectResponse(f"/account/orders/{order_id}/pay", status_code=303)
         if order["difficulty_surcharge_status"] == "pending_approval":
@@ -9620,8 +9628,8 @@ def download_deliverable(request: Request, order_id: str, kind: str):
                         headers={"Content-Disposition": f'attachment; filename="{stem}_transcript.{kind}"'})
 
     if kind == "source":
-        # The file the client uploaded, for the preview player on the order page (same payment and plan gates as
-        # every other download above). Served inline, with range support, so video can be scrubbed.
+        # The client's own upload, for the order page's player: it plays before a plan or payment (gated, the player
+        # sat at 0:00 and looked broken). Served inline, with range support, so video can be scrubbed.
         import mimetypes
         src = Path(order["audio_path"] or "")
         if not src.is_file():
