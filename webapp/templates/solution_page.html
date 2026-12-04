@@ -240,7 +240,7 @@
         {% set _en = demo_video(_scn, 'en', 'vid-video-en', 'Narrator') %}{% set _es = demo_video(_scn, 'es', 'vid-video-es', 'Narrador') %}
         <div class="sp-vid-tx">{{ transcript(_en.lines + _es.lines, title="What they say", lang="") }}</div>
         <script type="application/ld+json">{{ [_en.jsonld, _es.jsonld]|tojson }}</script>
-        <script src="/static/transcript.js?v=1" defer></script>
+        <script src="/static/transcript.js?v={{ static_version('transcript.js') }}" defer></script>
       </div>
       {% endif %}
     </div>

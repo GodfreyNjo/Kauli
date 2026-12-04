@@ -88,6 +88,7 @@
   function entryFor(form) { for (var i = 0; i < forms.length; i++) if (forms[i].form === form) return forms[i]; return null; }
 
   function save(entry) {
+    if (entry.sent) return;                                        // a form that has been sent keeps nothing back
     var changes = changesOf(entry), hook = hooks[entry.form.id], extra = hook && hook.get ? hook.get() : null;
     var meaningful = extra && Object.keys(extra).some(function (k) { return extra[k] && extra[k] !== 1; });
     if (!changes.length && !meaningful) { del("f:" + entry.key); return; }
@@ -105,10 +106,10 @@
     (draft.c || []).forEach(function (rec) {
       var el = byName[rec.n + "\u0000" + rec.i];
       if (!el) return;
-      if (el.type === "checkbox" || el.type === "radio") { if (el.value !== rec.v) return; el.checked = !!rec.c; }
+      if (el.type === "checkbox" || el.type === "radio") { if (el.value !== rec.v || el.checked === !!rec.c) return; el.checked = !!rec.c; }
       else if (el.tagName === "SELECT" && el.multiple) { Array.prototype.forEach.call(el.options, function (o) { o.selected = (rec.v || []).indexOf(o.value) >= 0; }); }
-      else if (el.tagName === "SELECT") { if (!Array.prototype.some.call(el.options, function (o) { return o.value === rec.v; })) return; el.value = rec.v; }
-      else el.value = rec.v;
+      else if (el.tagName === "SELECT") { if (el.value === rec.v || !Array.prototype.some.call(el.options, function (o) { return o.value === rec.v; })) return; el.value = rec.v; }
+      else { if (el.value === rec.v) return; el.value = rec.v; }          // already what the page shows: nothing was kept
       touched.push(el);
     });
     touched.forEach(function (el) {                                // let the page's own code react (prices, previews, show/hide)
@@ -150,16 +151,26 @@
   document.addEventListener("submit", function (e) {
     var en = entryFor(e.target);
     if (!en || en.form.hasAttribute("data-draft-keep")) return;     // a form that sends itself in the background clears its own draft once it has gone
-    setTimeout(function () { if (!e.defaultPrevented) { clearTimeout(en.timer); del("f:" + en.key); } }, 0);
+    en.sent = true;                                                // now: the page may unload before the line below runs
+    setTimeout(function () {
+      if (e.defaultPrevented) { en.sent = false; return; }          // the page stopped the send: keep saving what is typed
+      clearTimeout(en.timer); en.timer = null; del("f:" + en.key);
+    }, 0);
   });
-  function flush() { forms.forEach(function (en) { if (en.timer) { clearTimeout(en.timer); en.timer = null; save(en); } }); }
+  function flush() {
+    forms.forEach(function (en) {
+      if (!en.timer) return;
+      clearTimeout(en.timer); en.timer = null;
+      if (en.sent) del("f:" + en.key); else save(en);
+    });
+  }
   window.addEventListener("pagehide", flush);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") flush(); });
 
   window.kpDrafts = {
     hooks: hooks,
     touch: function (form) { var en = form && entryFor(form); if (en) schedule(en); },
-    clear: function (form) { var en = form && entryFor(form); if (en) { clearTimeout(en.timer); del("f:" + en.key); } },
+    clear: function (form) { var en = form && entryFor(form); if (en) { clearTimeout(en.timer); en.timer = null; del("f:" + en.key); } },
     put: put, get: get, del: del,                                   // for editors that keep their own state: kpDrafts.put("note:12", {...})
     clearAll: function () { allKeys("kp:d:").forEach(function (k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }); }
   };

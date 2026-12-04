@@ -82,3 +82,11 @@ def test_the_order_details_name_the_languages_and_the_service(env, wav_bytes):
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert "accurate AI transcription and translation" not in page
     assert "en → en" not in page
+
+
+def test_a_saved_form_leaves_nothing_behind_and_scripts_refresh_after_a_change(env):
+    script = (STATIC / "persist.js").read_text(encoding="utf-8")
+    assert "if (entry.sent) return;" in script and "en.sent = true;" in script
+    assert "if (en.sent) del(" in script                                # the unload save does not write it back
+    home = env.client.get("/account/home").text
+    assert "/static/persist.js?v=2" not in home and "/static/persist.js?v=" in home
