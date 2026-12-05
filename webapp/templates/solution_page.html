@@ -518,6 +518,7 @@
      A page can give its own short wording in choose_ui; a page without it gets cards built from its "choose" list ("Best for" as the line),
      so every page has the same look. The full text of every option stays under "Learn more". #}
   {% if page.levels_page %}
+  {% if promo %}{% include "_promo_youtube.html" %}{% endif %}
   {% include "_dubbing_levels.html" %}
   {% elif choose %}
   {% set ch_icons = I %}

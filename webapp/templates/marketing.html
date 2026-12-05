@@ -395,6 +395,7 @@
       <p class="hd-more"><a href="/try">Open the full demo <span aria-hidden="true">&rarr;</span></a></p>
     </div>
   </section>
+  {% set promo = public_promo("promo-translation") %}{% if promo %}{% include "_promo_youtube.html" %}{% endif %}
 
   <section class="m-section" id="why">
     <div class="m-inner">

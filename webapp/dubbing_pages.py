@@ -8,7 +8,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import db, dubbing_services, email_check, ga_events, mailer, notifications, quote_funnel, rate_limit
-from . import sales_db
+from . import resource_videos, sales_db
 
 router = APIRouter()
 A = None
@@ -95,7 +95,7 @@ def dubbing(request: Request):
     page = A.SOLUTION_PAGES["video-dubbing"]
     page = {**page, "faq": page["faq"] + [{"q": q, "a": a} for q, a in QUESTIONS]}
     return A.render_solution(request, "video-dubbing", page, levels=levels, how=HOW_IT_WORKS,
-                             offers=_offers(base, levels))
+                             offers=_offers(base, levels), promo=resource_videos.public("promo-dubbing"))
 
 
 def _form_page(request: Request, form: dict, error: str | None = None, status: int = 200, step: str = "details"):

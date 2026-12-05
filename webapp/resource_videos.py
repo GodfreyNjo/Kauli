@@ -28,12 +28,17 @@ VIDEOS = {
                         "Your home, placing an order, your transcript, downloads, dubbing, billing and help."),
     "studios": ("clients", "kauli-for-studios", "Kauli for studios and production houses",
                 "Dubbing levels, asking for a quote, approving it, your project page and delivery."),
-    "promo-dubbing": ("staff", "kauli-dubbing-promo", "Dubbing promo (YouTube)", "For YouTube and social posts."),
-    "promo-translation": ("staff", "kauli-translation-promo", "Translation promo (YouTube)",
-                          "For YouTube and social posts."),
+    "promo-dubbing": ("clients", "kauli-dubbing-promo", "See Kauli dub a video",
+                      "A product video in English, then dubbed into Spanish, German, Chinese and Swahili."),
+    "promo-translation": ("clients", "kauli-translation-promo", "Translate any recording",
+                          "Every word written down and translated, with speakers labeled and lines timed."),
 }
 # The YouTube id of each video once it is uploaded (the part after youtu.be/), e.g. "getting-started": "i6R3flz8V1I".
-YOUTUBE = {"getting-started": "C3SgAfzaoF8", "studios": "IDW9TOdnkhk", "promo-dubbing": "", "promo-translation": ""}
+YOUTUBE = {"getting-started": "C3SgAfzaoF8", "studios": "IDW9TOdnkhk", "promo-dubbing": "WhluyfO2DTA",
+           "promo-translation": "p3Dn8uO-0-c"}
+# Promos also shown on a public page once on YouTube: slug -> (poster in webapp/static, title).
+PUBLIC = {"promo-dubbing": ("/static/demo/promo-dubbing.jpg", "See Kauli dub a video"),
+          "promo-translation": ("/static/demo/promo-translation.jpg", "Translate any recording")}
 KINDS = {"mp4": ("video/mp4", "Video"), "jpg": ("image/jpeg", "Thumbnail"), "srt": ("text/plain", "Captions")}
 FILE_KINDS = {"mp4": "", "jpg": "-thumbnail", "srt": ""}      # the thumbnail is <stem>-thumbnail.jpg
 
@@ -44,6 +49,7 @@ def register(app_module) -> None:
     app_module.app.include_router(router)
     app_module.templates.env.globals["staff_videos"] = staff_list
     app_module.templates.env.globals["welcome_video"] = welcome_video
+    app_module.templates.env.globals["public_promo"] = public
 
 
 def _path(slug: str, kind: str) -> Path | None:
@@ -72,6 +78,14 @@ def welcome_video(user) -> dict | None:
     except (KeyError, IndexError, TypeError):
         return None
     return next((v for v in for_client(user) if v["slug"] == "getting-started"), None)
+
+
+def public(slug: str) -> dict | None:
+    """A promo for a public page (only once it is on YouTube, which is contacted only when play is pressed)."""
+    if slug not in PUBLIC or not YOUTUBE.get(slug):
+        return None
+    poster, title = PUBLIC[slug]
+    return {"youtube": YOUTUBE[slug], "poster": poster, "title": title}
 
 
 def staff_list() -> list[dict]:
