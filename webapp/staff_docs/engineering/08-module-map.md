@@ -165,7 +165,7 @@ docstring instead, then run the script.
 | `transcript_alerts.py` | 112 | An email to staff when speech recognition gives a customer a very poor transcript, so it can be looked into |
 | `transcript_export.py` | 174 | Plain-text and Word (.docx) transcript exports, built on demand from a finished job's segments - the formats people expect from a transcription service, next to the existing SRT |
 | `transcript_reuse.py` | 138 | Nothing is transcribed twice |
-| `transcripts.py` | 62 | Transcripts on public pages: one shape for every page that shows one (podcast episodes, demo videos) |
+| `transcripts.py` | 63 | Transcripts on public pages: one shape for every page that shows one (podcast episodes, demo videos) |
 | `typed_language.py` | 24 | Orders transcribed by hand (no speech model for the language) may be typed in another language: Swahili typed for Kikuyu audio, say |
 | `ui_text.py` | 1821 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_cards.py` | 15 | Words for account home cards added after the main catalog (which may not grow): (title, hint) by language |
