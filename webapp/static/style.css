@@ -11453,7 +11453,8 @@ html[data-theme="dark"] .ct-assigned { background: #1d3a6b; color: #cfe0ff; }
 .sb-upgrade:hover { filter: brightness(1.06); }
 .sb-upgrade-ic { display: grid; place-items: center; flex-shrink: 0; }
 .sidebar-nav + .sb-upgrade { margin-top: auto; }
-@media (min-width: 901px) { body.client-ui .sidebar { height: 100vh; } body.client-ui .sidebar-nav { margin-bottom: 14px; } }
+/* The list never shrinks under the button: when Settings is open and the menu is taller than the screen, it scrolls. */
+@media (min-width: 901px) { body.client-ui .sidebar { height: 100vh; } body.client-ui .sidebar-nav { flex: 1 0 auto; margin-bottom: 14px; } .sb-plan, .sb-upgrade { flex-shrink: 0; } }
 .sidebar.collapsed .sb-plan { padding: 8px 4px; justify-items: center; }
 .sidebar.collapsed .sb-plan-name { font-size: 0.7rem; }
 .sidebar.collapsed .sb-upgrade { justify-content: center; padding: 10px 0; }
