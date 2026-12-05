@@ -70,7 +70,7 @@ def test_staff_download_every_file_and_customers_cannot(env, tmp_path):
     assert env.client.get("/staff/resources/videos/promo-dubbing.srt").status_code == 200
     assert env.client.get("/staff/resources/videos/promo-dubbing.exe").status_code == 404
     page = env.client.get("/staff/resources").text
-    assert 'href="/staff/resources/videos/getting-started.mp4" download' in page and "Customers (Resources)" in page
+    assert 'href="/staff/resources/media"' in page            # every file, with its tracks, is in the media library
 
 
 def test_the_dubbing_promo_plays_on_the_dubbing_page_once_on_youtube(env):

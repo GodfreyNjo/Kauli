@@ -10,9 +10,9 @@ docstring instead, then run the script.
 |---|---:|---|
 | `access_audit.py` | 81 | Who looked at a customer's recording, and who confirmed consent to clone a voice: both go to security_events |
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
-| `account_hub.py` | 1369 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
+| `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12399 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12400 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -107,6 +107,7 @@ docstring instead, then run the script.
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
 | `mailer.py` | 332 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
+| `media_library.py` | 271 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
 | `meeting_bot.py` | 174 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
 | `meeting_notes.py` | 86 | When a meeting Kauli attended has become a transcript, write its notes (summary, decisions, action items) without anyone asking, and, if the customer switched it on for their calendar, email those not... |
@@ -142,7 +143,7 @@ docstring instead, then run the script.
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
-| `resource_videos.py` | 113 | Kauli's own videos, kept on this server rather than on YouTube: a walk-through for every customer, one for studios and production houses, and the promos |
+| `resource_videos.py` | 136 | Kauli's own videos, kept on this server rather than on YouTube: a walk-through for every customer, one for studios and production houses, and the promos |
 | `sales_db.py` | 191 | Storage for dubbing inquiries, quotes and company accounts |
 | `sales_document_text.py` | 234 | The wording of each sales document, as plain blocks that can be shown on a page or written to a Word file |
 | `sales_documents.py` | 177 | Staff: the documents a client project needs, built from its quote |
@@ -226,6 +227,7 @@ docstring instead, then run the script.
 | `check_whitespace.py` | 33 | Fails when a file has trailing whitespace or no final newline |
 | `eval_asr.py` | 72 | Measure transcription providers on the same recordings, so we know where our own model is good enough and where an outside provider is still needed |
 | `eval_languages.py` | 203 | Measure our own models, language by language, against real recordings and human translations (Google's FLEURS: the same sentences read aloud and translated by people in about 100 languages) |
+| `export_media_library.py` | 214 | Gathers every video and audio piece Kauli has made into one folder for the staff media library, with each piece's separate audio: the voice on its own, the music, the sound effects, and music and effe... |
 | `export_model_quality.py` | 35 | Turn the language evaluation (scripts/eval_languages.py -> results.jsonl) into kauli/providers/own_model_quality.json, the file that decides where our own models go first |
 | `generate_module_map.py` | 73 | Writes the module map page of the engineering guide from the modules' own docstrings |
 | `kikuyu_draft_eval.py` | 39 | Measure the Kikuyu draft model on a real recording: how many characters and words does a person have to fix? |
@@ -233,6 +235,7 @@ docstring instead, then run the script.
 | `make_demo_music.py` | 95 | Background music for the demo videos, composed by ElevenLabs Music (instrumental, no vocals), so it sounds like a real track rather than a synthesizer loop |
 | `make_demo_videos.py` | 440 | Render the demo videos shown on /try: people on screen who speak with the pre-rendered ElevenLabs voices, with the captions burned into the picture |
 | `make_podcast_episode.py` | 345 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
+| `make_podcast_film_episode.py` | 361 | Kauli Guides episode 3, "Dubbing a Film": the two hosts, plus short film scenes written and produced for the episode ("Rain", a family drama, and "Third Floor", a night stakeout) played in English and... |
 | `make_podcast_youtube.py` | 393 | The YouTube version of a podcast episode: a 1080p video, a thumbnail, channel art and captions |
 | `make_promo_music.py` | 173 | Original music for the Kauli promo video, synthesized here so there is nothing to license |
 | `make_promo_video.py` | 563 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |

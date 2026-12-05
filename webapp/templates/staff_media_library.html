@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block theme %}{{ theme }}{% endblock %}
+{% block title %}Media library{% endblock %}
+{% block content %}
+<p class="ml-back"><a href="/staff/resources">&larr; Resources</a></p>
+<h1>Media library</h1>
+<p class="muted ml-lede">Every video and audio piece we have made, with each separate track. Play, download, or send a
+  file through the pipeline to fix it.</p>
+
+{% if error %}<p class="ml-msg ml-err" role="alert">{{ error }}</p>{% endif %}
+{% if started %}<p class="ml-msg" role="status">Job started: <a href="/staff/orders/{{ started }}">open job {{ started }}</a>. It runs like any other job.</p>{% endif %}
+
+<nav class="ml-jump" aria-label="Groups">
+  {% for g in groups %}<a href="#g-{{ loop.index }}">{{ g }}</a>{% endfor %}
+</nav>
+
+{% for g in groups %}
+<section class="ml-group" id="g-{{ loop.index }}" aria-labelledby="g-{{ loop.index }}-h">
+  <h2 id="g-{{ loop.index }}-h">{{ g }}</h2>
+  {% for it in items if it.group == g %}
+  <article class="card ml-item" id="{{ it.slug }}">
+    <header class="ml-head">
+      <div>
+        <h3>{{ it.title }}</h3>
+        <p class="muted">{{ it.about }}</p>
+      </div>
+    </header>
+
+    {% if it.main %}
+    {% set mi = it.files.index(it.main) %}
+    <div class="ml-player">
+      {% if it.main.ext in ('.mp4', '.mov', '.webm') %}
+      <video controls preload="metadata" playsinline src="/staff/resources/media/{{ it.slug }}/{{ mi }}" data-ml-player aria-label="{{ it.title }}"></video>
+      {% else %}
+      <audio controls preload="none" src="/staff/resources/media/{{ it.slug }}/{{ mi }}" data-ml-player aria-label="{{ it.title }}"></audio>
+      {% endif %}
+      <p class="ml-now muted">Playing: <span data-ml-now>{{ it.main.label }}</span></p>
+    </div>
+    {% endif %}
+
+    <table class="ml-files">
+      <thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for f in it.files %}
+      <tr>
+        <td>{{ f.label }}{% if f.note %} <span class="muted ml-note">{{ f.note }}</span>{% endif %}</td>
+        <td class="muted">{{ f.size }}</td>
+        <td class="ml-acts">
+          {% if f.playable %}<button type="button" class="btn secondary ml-play" data-ml-src="/staff/resources/media/{{ it.slug }}/{{ loop.index0 }}" data-ml-label="{{ f.label }}" data-ml-video="{{ 1 if f.ext in ('.mp4', '.mov', '.webm') else 0 }}">Play</button>{% endif %}
+          <a class="btn secondary" href="/staff/resources/media/{{ it.slug }}/{{ loop.index0 }}?download=1">Download</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+
+    {% set playable = it.files | selectattr('playable') | list %}
+    <div class="ml-tools">
+      {% if playable %}
+      <details class="ml-tool">
+        <summary>Send to the pipeline</summary>
+        <form method="post" action="/staff/resources/media/{{ it.slug }}/pipeline" class="ml-form">
+          <label>File
+            <select name="file_index">
+              {% for f in it.files if f.playable %}<option value="{{ it.files.index(f) }}">{{ f.label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Job
+            <select name="service">{% for k, v in services.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+          </label>
+          <label>From
+            <select name="source_lang">{% for code, name in languages.items() %}<option value="{{ code }}"{% if code == 'en' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+          </label>
+          <label>Into
+            <select name="target_lang">{% for code, name in languages.items() %}<option value="{{ code }}"{% if code == 'es' %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+          </label>
+          <label>Level
+            <select name="level">{% for k, v in levels.items() %}<option value="{{ k }}"{% if k == 'reviewed' %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+          </label>
+          <button type="submit" class="btn">Start job</button>
+        </form>
+      </details>
+      {% endif %}
+      <details class="ml-tool">
+        <summary>Add a file</summary>
+        <form method="post" action="/staff/resources/media/{{ it.slug }}/add" enctype="multipart/form-data" class="ml-form">
+          <label>Name <input type="text" name="label" maxlength="80" placeholder="Fixed Spanish dub"></label>
+          <label>File <input type="file" name="file" required></label>
+          <button type="submit" class="btn">Upload</button>
+        </form>
+      </details>
+    </div>
+
+    {% if it.job_rows %}
+    <div class="ml-jobs">
+      <h4>Jobs from this item</h4>
+      <ul>
+        {% for j in it.job_rows %}<li><a href="/staff/orders/{{ j.id }}">{{ j.id }}</a> <span class="muted">{{ j.what }} &middot; {{ j.status }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
+
+<script>
+  [].forEach.call(document.querySelectorAll(".ml-play"), function (b) {
+    b.addEventListener("click", function () {
+      var item = b.closest(".ml-item"), box = item.querySelector(".ml-player");
+      var old = box.querySelector("[data-ml-player]"), isVideo = b.dataset.mlVideo === "1";
+      var el = old;
+      if ((old.tagName === "VIDEO") !== isVideo) {           // swap between a video and an audio player
+        el = document.createElement(isVideo ? "video" : "audio");
+        el.controls = true; el.setAttribute("data-ml-player", ""); el.setAttribute("playsinline", "");
+        old.replaceWith(el);
+      }
+      el.src = b.dataset.mlSrc;
+      el.setAttribute("aria-label", b.dataset.mlLabel);
+      item.querySelector("[data-ml-now]").textContent = b.dataset.mlLabel;
+      el.play();
+    });
+  });
+</script>
+{% endblock %}

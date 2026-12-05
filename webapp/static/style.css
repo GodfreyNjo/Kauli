@@ -11552,3 +11552,36 @@ html[data-theme=dark] .name-ask input { background: #0f1b31; border-color: #2a3b
 .wl-x { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
 .wl-x:hover { background: var(--surface-2, #eef3fb); }
 .wl-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Staff > Resources > Media library */
+.ml-back { margin: 0 0 6px; font-size: 0.9rem; }
+.ml-lede { margin-top: 0; max-width: 70ch; }
+.ml-msg { padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border, #2a3b5c); background: var(--surface-2, rgba(255, 255, 255, 0.04)); }
+.ml-err { border-color: #d9534f; }
+.ml-jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 6px; }
+.ml-jump a { padding: 6px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border, #2a3b5c); text-decoration: none; font-size: 0.88rem; }
+.ml-group { margin-top: 22px; }
+.ml-group > h2 { font-size: 1.1rem; margin: 0 0 10px; }
+.ml-item { margin-bottom: 14px; }
+.ml-head h3 { margin: 0; font-size: 1.05rem; }
+.ml-head p { margin: 4px 0 0; }
+.ml-player { margin: 12px 0 4px; max-width: 720px; }
+.ml-player video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: var(--radius-sm); }
+.ml-player audio { display: block; width: 100%; }
+.ml-now { margin: 6px 0 0; font-size: 0.85rem; }
+.ml-files { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.92rem; }
+.ml-files th { text-align: left; font-weight: 600; font-size: 0.8rem; padding: 6px 8px; border-bottom: 1px solid var(--border, #2a3b5c); }
+.ml-files td { padding: 6px 8px; border-bottom: 1px solid var(--border, #2a3b5c); vertical-align: middle; }
+.ml-acts { text-align: right; white-space: nowrap; }
+.ml-acts .btn { padding: 5px 12px; font-size: 0.85rem; margin-left: 6px; }
+.ml-note { font-size: 0.8rem; }
+.ml-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.ml-tool { flex: 1 1 320px; border: 1px solid var(--border, #2a3b5c); border-radius: var(--radius-sm); padding: 8px 12px; }
+.ml-tool summary { cursor: pointer; font-weight: 600; font-size: 0.92rem; }
+.ml-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; }
+.ml-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; }
+.ml-form select, .ml-form input { width: 100%; min-height: 38px; }
+.ml-jobs { margin-top: 12px; font-size: 0.9rem; }
+.ml-jobs h4 { margin: 0 0 4px; font-size: 0.88rem; }
+.ml-jobs ul { margin: 0; padding-left: 18px; }
+@media (max-width: 640px) { .ml-files thead { display: none; } .ml-files td { display: block; border: 0; padding: 2px 0; } .ml-files tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--border, #2a3b5c); } .ml-acts { text-align: left; } .ml-acts .btn { margin: 4px 6px 0 0; } }
