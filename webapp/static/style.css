@@ -11537,3 +11537,15 @@ html[data-theme=dark] .name-ask input { background: #0f1b31; border-color: #2a3b
 .name-ask .ns-actions { display: flex; align-items: center; gap: 8px; margin: 0; }
 @media (max-width: 600px) { .name-ask .ns-actions { flex: 1 1 100%; } .name-ask input { flex: 1; width: auto; min-width: 0; } }
 .rs-own { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); background: #0b1a30; }
+/* a new customer's welcome window with the 2-minute tour (_welcome_video.html) */
+.wl-dialog { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 24px 24px 18px; border: 1px solid var(--border-subtle); border-radius: 16px; background: var(--surface, #fff); color: inherit; position: relative; }
+.wl-dialog::backdrop { background: rgba(8, 14, 30, 0.6); backdrop-filter: blur(4px); }
+.wl-dialog h2 { margin: 0 0 4px; color: var(--heading-ink); font-size: 1.4rem; }
+.wl-dialog > p { margin: 0; }
+.wl-player { margin: 16px 0 14px; }
+.wl-player .promo-video, .wl-player .rs-own { border-radius: var(--radius); overflow: hidden; }
+.wl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.wl-note { margin-top: 12px !important; font-size: .85rem; }
+.wl-x { position: absolute; top: 10px; right: 12px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.wl-x:hover { background: var(--surface-2, #eef3fb); }
+.wl-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

@@ -1,0 +1,14 @@
+{# One of our own videos (webapp/resource_videos.py): from YouTube once it is uploaded (YouTube is only contacted when
+   the customer presses play), else from our server with no download button. Needs `v` from for_client(). #}
+{% if v.youtube %}
+<div class="promo-video" data-video-id="{{ v.youtube }}">
+  <button type="button" class="promo-play" aria-label="Play: {{ v.title }}">
+    {% if v.poster %}<img src="/account/resources/video/{{ v.slug }}.jpg" alt="" width="1280" height="720" loading="lazy">{% endif %}
+    <span class="promo-play-icon" aria-hidden="true"></span>
+  </button>
+</div>
+{% else %}
+<video class="rs-own" controls controlslist="nodownload noremoteplayback" disablepictureinpicture preload="metadata" playsinline
+       oncontextmenu="return false"{% if v.poster %} poster="/account/resources/video/{{ v.slug }}.jpg"{% endif %}
+       src="/account/resources/video/{{ v.slug }}.mp4" aria-label="{{ v.title }}"></video>
+{% endif %}

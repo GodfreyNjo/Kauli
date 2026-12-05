@@ -16,9 +16,7 @@
     <div class="rs-videos">
       {% for v in own_videos %}
       <article class="rs-video">
-        <video class="rs-own" controls controlslist="nodownload noremoteplayback" disablepictureinpicture preload="metadata" playsinline
-               oncontextmenu="return false"{% if v.poster %} poster="/account/resources/video/{{ v.slug }}.jpg"{% endif %}
-               src="/account/resources/video/{{ v.slug }}.mp4" aria-label="{{ v.title }}"></video>
+        {% include "_own_video.html" %}
         <h3>{{ v.title }}</h3>
         <p class="muted">{{ v.about }}</p>
       </article>

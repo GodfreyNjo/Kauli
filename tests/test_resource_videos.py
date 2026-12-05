@@ -1,8 +1,7 @@
-"""Kauli's own videos: customers watch them under Resources with no download button or link; the studios video is
-for studio and company customers only; staff download every file from Staff > Resources."""
+"""Kauli's own videos: customers watch them under Resources with no download button or link (or from YouTube once
+uploaded); a new account is offered the walk-through once on Home; staff download every file from Staff > Resources."""
 import re
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -32,26 +31,28 @@ def test_customers_watch_the_walkthrough_without_a_download(env, tmp_path):
     assert 'src="/account/resources/video/getting-started.mp4"' in page and 'controlslist="nodownload' in page
     learn = page.split('id="rs-learn"')[1].split("</section>")[0]
     assert "/staff/resources/videos/" not in page and not re.search(r"\sdownload[\s>=]", learn)    # no download link
-    assert "studios.mp4" not in page and "promo-dubbing" not in page          # not a studio, and promos are staff-only
+    assert 'src="/account/resources/video/studios.mp4"' in page                  # the studios video is for everyone
+    assert "promo-dubbing" not in page                                              # promos are staff-only
     r = env.client.get("/account/resources/video/getting-started.mp4")
     assert r.status_code == 200 and r.headers["content-type"] == "video/mp4"
     assert "attachment" not in r.headers.get("content-disposition", "")
-    assert env.client.get("/account/resources/video/studios.mp4").status_code == 404
     assert env.client.get("/account/resources/video/promo-dubbing.mp4").status_code == 404
     assert env.client.get("/account/resources/video/..%2F..%2Fkauli.mp4").status_code == 404
 
 
-def test_a_studio_with_a_quote_also_sees_the_studios_video(env, tmp_path):
+def test_once_on_youtube_the_video_plays_from_there(env, tmp_path):
     _files(env, tmp_path)
-    from webapp import sales_db
-    conn = sales_db._conn()
-    conn.execute("INSERT INTO quotes (id, number, token, client_name, client_email, status, created_at) "
-                 "VALUES ('q1', 'Q-1', 'tok', 'Ann', 'CLIENT@example.com', 'sent', ?)", (time.time(),))
-    conn.commit()
-    conn.close()
+    env.monkeypatch.setitem(resource_videos.YOUTUBE, "getting-started", "abcDEF12345")
     page = env.client.get("/account/resources").text
-    assert 'src="/account/resources/video/studios.mp4"' in page
-    assert env.client.get("/account/resources/video/studios.mp4").status_code == 200
+    assert 'data-video-id="abcDEF12345"' in page and 'src="/account/resources/video/getting-started.mp4"' not in page
+
+
+def test_a_new_account_is_offered_the_tour_once_on_home(env, tmp_path):
+    _files(env, tmp_path)
+    home = env.client.get("/account/home").text
+    assert 'id="welcome-dlg"' in home and "Welcome aboard" in home and "Maybe later" in home
+    assert env.client.post("/account/tour/seen").json() == {"ok": True}
+    assert 'id="welcome-dlg"' not in env.client.get("/account/home").text       # never again; it stays in Resources
 
 
 def test_staff_download_every_file_and_customers_cannot(env, tmp_path):
@@ -63,4 +64,4 @@ def test_staff_download_every_file_and_customers_cannot(env, tmp_path):
     assert env.client.get("/staff/resources/videos/promo-dubbing.srt").status_code == 200
     assert env.client.get("/staff/resources/videos/promo-dubbing.exe").status_code == 404
     page = env.client.get("/staff/resources").text
-    assert 'href="/staff/resources/videos/getting-started.mp4" download' in page and "Studios and companies" in page
+    assert 'href="/staff/resources/videos/getting-started.mp4" download' in page and "Staff only" in page

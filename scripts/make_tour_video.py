@@ -22,6 +22,9 @@ import time
 import httpx
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from make_promo_video import smooth_zoom  # noqa: E402  (the shake-free push-in, shared with the promos)
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOGO = ROOT / "webapp" / "static" / "kauli-logo-nav-light.png"
 W, H, FPS = 1920, 1080, 30
@@ -246,20 +249,18 @@ def step_clip(i: int, s: dict, folder: pathlib.Path, work: pathlib.Path, secs: f
     spotlight(folder / "screens" / f"{s['name']}.png", s.get("rect"), base)
     chips(s["title"], title)
     caps = caption_chunks(s["vo"], vo_secs)
-    inputs, overlays = ["-loop", "1", "-i", base, "-i", title], []
+    inputs, overlays = ["-i", work / f"bg-{i:02d}.mp4", "-i", title], []
     for k, (text, a, b) in enumerate(caps):
         png = work / f"cap-{i:02d}-{k}.png"
         caption_png(text, png)
         inputs += ["-i", png]
         overlays.append((k + 2, LEAD + a, LEAD + b))
-    frames = int(secs * FPS)
     rect = s.get("rect") or [0, 0, 0, 0]
     cx, cy = (rect[0] + rect[2] / 2, rect[1] + rect[3] / 2) if rect[2] else (W / 2, H / 2)
     zoom = 1.0 if rect[2] > W * 0.7 or rect[3] > H * 0.7 else 1.10
-    z = f"1+{zoom - 1:.3f}*on/{frames}"
-    graph = [f"[0:v]scale={W * 2}:{H * 2},zoompan=z='{z}':x='max(0,min(iw-iw/zoom,{cx * 2:.0f}-iw/zoom/2))':"
-             f"y='max(0,min(ih-ih/zoom,{cy * 2:.0f}-ih/zoom/2))':d={frames}:s={W}x{H}:fps={FPS},"
-             f"fade=t=in:st=0:d=0.3,fade=t=out:st={secs - 0.3:.2f}:d=0.3[bg]", "[bg][1:v]overlay=0:0[v0]"]
+    smooth_zoom(Image.open(base), secs, lambda n, total: 1 + (zoom - 1) * n / total, (cx, cy), work / f"bg-{i:02d}.mp4",
+                fps=FPS)
+    graph = [f"[0:v]fade=t=in:st=0:d=0.3,fade=t=out:st={secs - 0.3:.2f}:d=0.3[bg]", "[bg][1:v]overlay=0:0[v0]"]
     last = "v0"
     for k, (idx, a, b) in enumerate(overlays):
         graph.append(f"[{last}][{idx}:v]overlay=0:0:enable='between(t,{a:.2f},{b:.2f})'[v{k + 1}]")

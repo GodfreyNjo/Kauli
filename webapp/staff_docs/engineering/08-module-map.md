@@ -142,7 +142,7 @@ docstring instead, then run the script.
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
-| `resource_videos.py` | 123 | Kauli's own videos, kept on this server rather than on YouTube: a walk-through for every customer, one for studios and production houses, and the promos |
+| `resource_videos.py` | 113 | Kauli's own videos, kept on this server rather than on YouTube: a walk-through for every customer, one for studios and production houses, and the promos |
 | `sales_db.py` | 191 | Storage for dubbing inquiries, quotes and company accounts |
 | `sales_document_text.py` | 234 | The wording of each sales document, as plain blocks that can be shown on a page or written to a Word file |
 | `sales_documents.py` | 177 | Staff: the documents a client project needs, built from its quote |
@@ -235,9 +235,9 @@ docstring instead, then run the script.
 | `make_podcast_episode.py` | 345 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
 | `make_podcast_youtube.py` | 393 | The YouTube version of a podcast episode: a 1080p video, a thumbnail, channel art and captions |
 | `make_promo_music.py` | 173 | Original music for the Kauli promo video, synthesized here so there is nothing to license |
-| `make_promo_video.py` | 523 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
-| `make_service_promos.py` | 261 | Two more YouTube promos built with the same machinery as scripts/make_promo_video.py: one for dubbing, one for translation |
-| `make_tour_video.py` | 347 | A narrated walk-through video made from screenshots of the real app |
+| `make_promo_video.py` | 563 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
+| `make_service_promos.py` | 262 | Two more YouTube promos built with the same machinery as scripts/make_promo_video.py: one for dubbing, one for translation |
+| `make_tour_video.py` | 367 | A narrated walk-through video made from screenshots of the real app |
 | `make_youtube_demos.py` | 206 | Makes the YouTube versions of the interactive demos: for each use case, the English original upscaled to 1080p with a short title card and an end card, plus a 1280x720 thumbnail and the title and desc... |
 | `prepare_madlad.py` | 29 | Fetch Google's MADLAD-400 3B translation model (Apache-2.0) and convert it to a compact CTranslate2 int8 folder that Kauli can run on the server's CPU (kauli.providers.mt.MadladMT) |
 | `quality_gate.py` | 190 | The quality gate: new code must meet the standard, and old code may not get worse |

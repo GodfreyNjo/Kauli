@@ -261,6 +261,26 @@ def write_srt(scene: dict, path: pathlib.Path) -> None:
     path.write_text("\n".join(rows), encoding="utf-8")
 
 
+def smooth_zoom(img: Image.Image, secs: float, zoom_at, center: tuple[float, float], out: pathlib.Path,
+                size: tuple[int, int] = (W, H), fps: int = FPS) -> pathlib.Path:
+    """A slow push in or out without the shake: every frame is cut at sub-pixel positions (ffmpeg's zoompan rounds
+    to whole pixels, so a slow zoom jitters). zoom_at(frame, frames) gives the zoom; center is the point to move to."""
+    img = img.convert("RGB")
+    frames, (iw, ih), (cx, cy) = max(1, int(round(secs * fps))), img.size, center
+    proc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s",
+                             f"{size[0]}x{size[1]}", "-r", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "medium",
+                             "-crf", "12", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
+    for n in range(frames):
+        z = zoom_at(n, frames)
+        w, h = iw / z, ih / z
+        x0, y0 = min(max(cx - w / 2, 0.0), iw - w), min(max(cy - h / 2, 0.0), ih - h)
+        proc.stdin.write(img.resize(size, Image.BICUBIC, box=(x0, y0, x0 + w, y0 + h)).tobytes())
+    proc.stdin.close()
+    if proc.wait():
+        raise SystemExit(f"ffmpeg could not write {out}")
+    return out
+
+
 def build_scene(i: int, s: dict, work: pathlib.Path) -> tuple[pathlib.Path, bool]:
     base, real = base_image(s, i)
     base_path, ov_path, srt_path, out = work / f"base{i}.png", work / f"ov{i}.png", work / f"cap{i}.srt", work / f"scene{i}.mp4"
@@ -268,10 +288,11 @@ def build_scene(i: int, s: dict, work: pathlib.Path) -> tuple[pathlib.Path, bool
     overlay_png(s, ov_path)
     write_srt(s, srt_path)
     d = s["dur"]
-    zoom = "min(1+0.00035*on,1.14)" if i % 2 == 0 else "max(1.14-0.00035*on,1.0)"
-    inputs = ["-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", base_path,
-              "-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", ov_path]
-    graph = [f"[0:v]zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={FPS},setsar=1[bg]",
+    def zoom(n: int, _frames: int) -> float:              # in on even scenes, out on odd ones
+        return min(1 + 0.00035 * n, 1.14) if i % 2 == 0 else max(1.14 - 0.00035 * n, 1.0)
+    moving = smooth_zoom(base, d, zoom, (base.width / 2, base.height / 2), work / f"bg{i}.mp4")
+    inputs = ["-i", moving, "-loop", "1", "-framerate", str(FPS), "-t", f"{d:.3f}", "-i", ov_path]
+    graph = ["[0:v]setsar=1[bg]",
              f"[1:v]format=rgba,fade=t=in:st=0.45:d=0.4:alpha=1[ov]", "[bg][ov]overlay=0:0[v1]"]
     last = "v1"
     clips = s.get("inset") or []
@@ -442,6 +463,25 @@ def voice_inputs(tl: list[dict]) -> tuple[list, list]:
     return inputs, labels
 
 
+def music_gaps(tl: list[dict]) -> str:
+    """A volume expression that takes the music away while a demo clip plays with its own sound (its own music
+    would compete), easing out and back in over half a second."""
+    windows = []
+    for s in (s for s in tl if s.get("inset_audio")):
+        at = s["start"] + s.get("inset_at", 0)
+        for name, secs in s.get("inset") or []:
+            if name.endswith(".mp4") and not name.startswith("screens/"):
+                windows.append((at, at + secs))
+            at += secs
+    if not windows:
+        return "1"
+    inside = [f"clip((t-{a - 0.5:.2f})/0.5,0,1)*clip(({b + 0.5:.2f}-t)/0.5,0,1)" for a, b in windows]
+    level = inside[0]
+    for more in inside[1:]:
+        level = f"max({level},{more})"
+    return f"1-0.97*{level}"
+
+
 def mix_and_mux(tl: list[dict], silent: pathlib.Path, total: float, work: pathlib.Path, all_photos: bool) -> pathlib.Path:
     """Voice, effects and music mixed (the music ducks under the voice) and joined to the picture."""
     if MUSIC_BED.exists() and not USE_SYNTH_MUSIC:
@@ -472,7 +512,7 @@ def mix_and_mux(tl: list[dict], silent: pathlib.Path, total: float, work: pathli
     if n_fx:
         graph.append("".join(f"[x{k}]" for k in range(n_fx)) + f"amix=inputs={n_fx}:duration=longest:dropout_transition=0,volume={n_fx}[sfx]")
     mi = n + n_fx
-    graph.append(f"[{mi}:a]aresample=48000,volume={music_gain}[m]")
+    graph.append(f"[{mi}:a]aresample=48000,volume={music_gain},volume=eval=frame:volume='{music_gaps(tl)}'[m]")
     graph.append("[m][vokey]sidechaincompress=threshold=0.02:ratio=7:attack=15:release=450[duck]")
     mix_in = "[duck][vo]" + ("[sfx]" if n_fx else "")
     graph.append(f"{mix_in}amix=inputs={2 + (1 if n_fx else 0)}:duration=longest:dropout_transition=0,volume={2 + (1 if n_fx else 0)},"

@@ -1,0 +1,47 @@
+{# A new customer's first visit to Home: the 2-minute walk-through, offered once. Closing it, by either button, Esc or
+   the cross, marks it seen (the same flag as the old spotlight tour), so it never comes back; it stays under Resources. #}
+{% set v = welcome_video(user) %}
+{% if v %}
+<dialog class="wl-dialog" id="welcome-dlg" aria-labelledby="wl-title">
+  <button type="button" class="wl-x" data-wl-close aria-label="Close">&times;</button>
+  <h2 id="wl-title">Welcome aboard</h2>
+  <p class="muted">A 2-minute tour of Kauli.</p>
+  <div class="wl-player">{% include "_own_video.html" %}</div>
+  <div class="wl-actions">
+    <button type="button" class="ds-btn" data-wl-play>Watch the tour</button>
+    <button type="button" class="ds-btn secondary" data-wl-close>Maybe later</button>
+  </div>
+  <p class="muted wl-note">You can watch it any time under <a href="/account/resources">Resources</a>.</p>
+</dialog>
+<script>
+  (function () {
+    var dlg = document.getElementById("welcome-dlg");
+    if (!dlg || !dlg.showModal) return;
+    var seen = false;
+    function markSeen() {
+      if (seen) return; seen = true;
+      fetch("/account/tour/seen", { method: "POST", credentials: "same-origin" }).catch(function () {});
+    }
+    function stop() { var vid = dlg.querySelector("video"); if (vid) vid.pause(); var f = dlg.querySelector("iframe"); if (f) f.remove(); }
+    dlg.addEventListener("close", function () { stop(); markSeen(); });
+    [].forEach.call(dlg.querySelectorAll("[data-wl-close]"), function (b) { b.addEventListener("click", function () { dlg.close(); }); });
+    dlg.querySelector("[data-wl-play]").addEventListener("click", function () {
+      markSeen();
+      var vid = dlg.querySelector("video"), yt = dlg.querySelector(".promo-play");
+      if (vid) vid.play(); else if (yt) yt.click();
+      this.hidden = true;
+    });
+    var box = dlg.querySelector(".promo-video"), btn = box && box.querySelector(".promo-play");
+    if (btn) btn.addEventListener("click", function () {
+      var f = document.createElement("iframe");          // YouTube is only contacted now, because they asked to watch
+      f.src = "https://www.youtube-nocookie.com/embed/" + box.dataset.videoId + "?autoplay=1&rel=0&modestbranding=1";
+      f.title = "Getting started with Kauli";
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      box.replaceChildren(f);
+      markSeen();
+    });
+    dlg.showModal();
+  })();
+</script>
+{% endif %}

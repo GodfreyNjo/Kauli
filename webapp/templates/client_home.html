@@ -27,6 +27,7 @@
   </form>
   {% endif %}
   {% include "_notice_dismiss.html" %}
+  {% include "_welcome_video.html" %}
   <div class="hm-head">
     <h1>{{ t(greeting) }}{% set fn = first_name(user) %}{% if fn %}{{ {'zh': '，', 'ja': '、', 'ar': '،'}.get(ui_lang(), ', ') }}{{ fn }}{% endif %}</h1>
     {% if free_minutes_left and free_minutes_left > 0 %}
