@@ -64,8 +64,8 @@ def test_the_review_step_can_switch_the_delivery_and_instant_ai_says_fast(env):
     assert 'class="tier-badge tier-fast">Fast<' in page and 'id="rv-type"' in page and 'id="rv-rate"' in page
 
 
-def test_a_finished_order_has_the_shortcut_cards_and_the_ready_download_button(env, wav_bytes):
+def test_a_finished_order_has_the_shortcut_cards_and_a_small_ready_mark(env, wav_bytes):
     order = _finished(env, wav_bytes)
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert 'class="mk-quick"' in page and "Summary" in page and "Notes" in page and "Ask AI" in page
-    assert 'class="od-dl" href="#order-files"' in page and 'id="order-files"' in page
+    assert 'class="od-ready-chip"' in page and 'class="od-dl"' not in page and 'id="order-files"' in page

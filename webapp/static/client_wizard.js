@@ -1453,25 +1453,8 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     });
   }
 
-  // "0:10 · $0.36" beside Submit: the total the order summary works out, shown where the decision is made
-  function bindFooterTotal() {
-    const out = $("#ow-total"), total = $("#price-total"), length = $("#price-duration");
-    if (!out || !total) return;
-    const sync = () => {
-      const t = total.textContent.trim(), d = length ? length.textContent.trim().replace(/\s*min$/, "") : "";
-      const known = !!d && !/^[-—]$/.test(d) && (fileQueue.length > 0 || !!resumedUploadKey);
-      out.hidden = !known;
-      out.textContent = known ? d + " · " + (t === "$0.00" ? kT("Free") : t) : "";
-    };
-    const watch = { childList: true, characterData: true, subtree: true };
-    new MutationObserver(sync).observe(total, watch);
-    if (length) new MutationObserver(sync).observe(length, watch);
-    sync();
-  }
-
   function init() {
     if (!$("#order-form")) return;
-    bindFooterTotal();
     bindFoldAway();
     bindStartOver();
     bindPrefsReset($("#order-form"));

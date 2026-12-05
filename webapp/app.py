@@ -58,7 +58,7 @@ from kauli.providers import asr_kikuyu_draft  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio, sidebar_plan  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio, sidebar_plan, user_names  # noqa: E402
 from . import companies, contractor_pay, contractors, delivery_pack, dubbing_pages, projects, quotes  # noqa: E402
 from . import blog_images, demos, friendly_errors, sales_documents, transcripts  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
@@ -3600,20 +3600,18 @@ def _complete_auth_session(request: Request, session, next: str, marketing_conse
     email = session.user.email.strip().lower()
     role, is_admin = _resolve_role_and_admin(email)
     user, was_new = db.get_or_create_user(
-        session.user.id, email, default_role=role,
+        session.user.id, email, default_role=role, display_name=user_names.name_from_auth(session) or None,
         marketing_consent=marketing_consent, consent_ip=request.client.host if request.client else None,
         referred_by_blog_post_id=request.session.get("last_blog_post_id"),
     )
     guest_try.claim(request, email, user["id"])                  # a file tried before signing up becomes theirs
+    user_names.adopt_auth_name(user["id"], email, session)      # Google's real name replaces a stored email handle
     db.log_security_event(
         "signup" if was_new else "login_success", user_id=user["id"], email=email,
         ip_address=rate_limit.client_ip(request), user_agent=request.headers.get("user-agent"),
         detail=login_kind)
-    # GA4's own recommended event names (sign_up/login) - scoped to real
-    # clients only, same reasoning as the welcome-message/notification
-    # block below: a handful of known staff/voice-actor accounts logging
-    # in isn't a marketing conversion, and counting it as one would just
-    # be noise in the real acquisition funnel this exists to make visible.
+    # GA4's own event names (sign_up/login), for real clients only, as with the welcome message below: staff and
+    # voice actors signing in are not marketing conversions and would only be noise in the acquisition funnel.
     if role == "client":
         ga_client_id = ga_events.client_id_from_request(request)
         ga_events.send_event(ga_client_id, "sign_up" if was_new else "login", {"method": login_kind})
@@ -12368,6 +12366,7 @@ demos.register(sys.modules[__name__])                 # demos on a prospect's ow
 friendly_errors.register(sys.modules[__name__])       # a one-line error shown to a person gets the site and a way back
 delivery_pack.register(sys.modules[__name__])         # staff: a dub's files in one download
 order_delete.register(sys.modules[__name__])          # a customer deletes an order and its files
+user_names.register(sys.modules[__name__])            # a real first name instead of the email handle
 job_recovery.register(sys.modules[__name__])          # orders cut off by a restart are picked up again
 pay_retry.register(sys.modules[__name__])             # paying again: never refused, never charged twice
 order_instructions.register(sys.modules[__name__])    # change the instructions of an order that is not paid yet

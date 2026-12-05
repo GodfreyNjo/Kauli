@@ -3,7 +3,7 @@
 {% block title %}Billing and plans{% endblock %}
 {% block content %}
 <noscript><style>.bl2-plans.is-collapsed { display: block; }</style></noscript>
-{% include "_nudges.html" %}
+{% include "_nudges.html" %}{% include "_notice_dismiss.html" %}
 {% from "_ds.html" import ico with context %}
 {% macro plan_action(key, p) %}
   {% set is_owner = user['client_scope_id'] == user['id'] %}

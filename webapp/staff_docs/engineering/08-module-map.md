@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12399 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12398 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -177,6 +177,7 @@ docstring instead, then run the script.
 | `upload_security.py` | 538 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `us_market.py` | 115 | /us: one page for customers in the United States |
 | `usage_prompts.py` | 84 | A kind word when someone has used half, and then most, of this month's free minutes |
+| `user_names.py` | 68 | What to call a customer: their real first name, not the start of their email address |
 | `video_links.py` | 144 | Which video links we will fetch, and what to say when one cannot be fetched |
 | `visitor_flags.py` | 101 | The flags under the home page headline follow where the visitor is: the languages they are most likely to use |
 | `web_security.py` | 96 | Request-level protections that sit in front of every route |
@@ -233,7 +234,8 @@ docstring instead, then run the script.
 | `make_podcast_episode.py` | 345 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
 | `make_podcast_youtube.py` | 393 | The YouTube version of a podcast episode: a 1080p video, a thumbnail, channel art and captions |
 | `make_promo_music.py` | 173 | Original music for the Kauli promo video, synthesized here so there is nothing to license |
-| `make_promo_video.py` | 509 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
+| `make_promo_video.py` | 522 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
+| `make_service_promos.py` | 262 | Two more YouTube promos built with the same machinery as scripts/make_promo_video.py: one for dubbing, one for translation |
 | `make_youtube_demos.py` | 206 | Makes the YouTube versions of the interactive demos: for each use case, the English original upscaled to 1080p with a short title card and an end card, plus a 1280x720 thumbnail and the title and desc... |
 | `prepare_madlad.py` | 29 | Fetch Google's MADLAD-400 3B translation model (Apache-2.0) and convert it to a compact CTranslate2 int8 folder that Kauli can run on the server's CPU (kauli.providers.mt.MadladMT) |
 | `quality_gate.py` | 190 | The quality gate: new code must meet the standard, and old code may not get worse |

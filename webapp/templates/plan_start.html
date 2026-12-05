@@ -1,45 +1,44 @@
 {% extends "base.html" %}
 {% block title %}Confirm your {{ plan['name'] }} plan{% endblock %}
 {% block content %}
-<div class="pay-wrap">
+<div class="pay-wrap pz3-wrap">
   <a href="/account/billing" class="breadcrumb">&larr; Back to plans</a>
   <h1 class="pay-title">Your {{ plan['name'] }} plan</h1>
-  <p class="pay-lede">Everything is filled in. Check it, then continue to payment. Your plan is active as soon as the payment goes through.</p>
+  <p class="pay-lede">Check your plan and continue to payment.</p>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
   {% if already %}
   <div class="pay-card"><p class="ok" style="margin:0;">You already have the {{ plan['name'] }} plan. <a href="/account/billing">See your plan</a></p></div>
   {% else %}
-  <form method="post" action="/account/billing/checkout" id="plan-form" class="pay-grid">
+  {% set badge = {'pro': 'Most flexible', 'premium': 'Video included'}.get(plan_key) %}
+  {% set ic = 'viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' %}
+  <form method="post" action="/account/billing/checkout" id="plan-form" class="pz3">
     <input type="hidden" name="plan" value="{{ plan_key }}">
-    <section class="pay-card pay-summary" aria-labelledby="ps-plan">
-      <h2 class="pay-card-title" id="ps-plan">{{ plan['name'] }}</h2>
-      <p class="pay-card-sub">{{ plan['blurb'] }}</p>
-      <div class="pay-options" role="radiogroup" aria-label="Billing period">
-        <label class="pay-option"><input type="radio" name="interval" value="month" data-price="{{ plan['price_usd'] }}" data-hint="month"{% if interval == 'month' %} checked{% endif %}>
-          <span class="pay-option-body"><strong>Monthly</strong><small>${{ plan['price_usd'] }} a month, renews every month</small></span></label>
-        <label class="pay-option"><input type="radio" name="interval" value="year" data-price="{{ plan['price_usd_year'] }}" data-hint="year"{% if interval == 'year' %} checked{% endif %}>
-          <span class="pay-option-body"><strong>Yearly</strong><small>${{ plan['price_usd_year'] }} a year{% if yearly_saving %} &middot; save {{ yearly_saving }}%{% endif %}</small></span></label>
-      </div>
-      <div class="pay-total"><span>Total today</span><b id="plan-total">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</b></div>
-      {% for key, hint in local_hints.items() %}{% if hint %}<p class="pay-sub" data-for="{{ key }}"{% if key != interval %} hidden{% endif %}>{{ hint }}</p>{% endif %}{% endfor %}
-      <ul class="pz-list" style="margin-top:14px;">
-        <li><strong>{{ '{:,}'.format(plan['included_ai_minutes']|int) }} Instant AI minutes</strong> every month</li>
-        <li><strong>{{ plan['included_human_minutes']|int }} human-reviewed minutes</strong> every month</li>
-        <li>Downloads and delivery unlocked</li>
+    <section class="pay-card pz3-plan" aria-labelledby="ps-plan">
+      <div class="pz3-head"><h2 class="pay-card-title" id="ps-plan">{{ plan['name'] }}</h2>{% if badge %}<span class="pz3-badge">{{ badge }}</span>{% endif %}</div>
+      <ul class="pz3-feats">
+        <li><svg {{ ic|safe }}><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg>{{ '{:,}'.format(plan['included_ai_minutes']|int) }} Instant AI minutes</li>
+        {% if plan['included_human_minutes'] %}<li><svg {{ ic|safe }}><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>{{ plan['included_human_minutes']|int }} human-reviewed minutes</li>{% endif %}
+        {% if plan['support'] and plan['support'] != '-' %}<li><svg {{ ic|safe }}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>{{ plan['support'] }} support</li>{% endif %}
       </ul>
+      <div class="pz3-periods" role="radiogroup" aria-label="Billing period">
+        <label class="pz3-period"><input type="radio" name="interval" value="month" data-price="{{ plan['price_usd'] }}"{% if interval == 'month' %} checked{% endif %}>
+          <span><strong>Monthly</strong><b>${{ plan['price_usd'] }} <small>per month</small></b></span></label>
+        <label class="pz3-period"><input type="radio" name="interval" value="year" data-price="{{ plan['price_usd_year'] }}"{% if interval == 'year' %} checked{% endif %}>
+          <span><strong>Yearly</strong><b>${{ plan['price_usd_year'] }} <small>per year</small>{% if yearly_saving %} <em class="pz3-save">Save {{ yearly_saving }}%</em>{% endif %}</b></span></label>
+      </div>
     </section>
 
-    <section class="pay-card pay-method" aria-labelledby="ps-pay">
+    <section class="pay-card pz3-pay" aria-labelledby="ps-pay">
       <h2 class="pay-card-title" id="ps-pay">Pay with</h2>
-      <p class="pay-card-sub">Your plan is set up the moment the payment is confirmed.</p>
-      <div class="pay-options" role="radiogroup" aria-label="Payment method" id="provider-select">
-        <label class="pay-option{% if not paystack_configured %} is-off{% endif %}">
+      <div class="pz3-methods" role="radiogroup" aria-label="Payment method" id="provider-select">
+        <label class="pz3-method{% if not paystack_configured %} is-off{% endif %}">
           <input type="radio" name="provider" value="paystack" {% if paystack_configured %}checked{% else %}disabled{% endif %}>
-          <span class="pay-option-body"><strong>{% if show_mobile_money %}Card or mobile money{% else %}Card{% endif %}</strong>
-            <small>{% if paystack_configured %}Secure checkout{% else %}Unavailable right now{% endif %}</small></span>
+          <svg {{ ic|safe }}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+          <strong>{% if show_mobile_money %}Card or mobile money{% else %}Card{% endif %}</strong>
+          <span class="pz3-chip">{% if paystack_configured %}Secure{% else %}Unavailable right now{% endif %}</span>
         </label>
         {% if show_mobile_money and mpesa_live %}
-        <label class="pay-option"><input type="radio" name="provider" value="mpesa"><span class="pay-option-body"><strong>M-Pesa direct</strong><small>No card needed</small></span></label>
+        <label class="pz3-method"><input type="radio" name="provider" value="mpesa"><svg {{ ic|safe }}><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><strong>M-Pesa direct</strong><span class="pz3-chip">No card</span></label>
         {% endif %}
       </div>
       {% if show_mobile_money and mpesa_live %}
@@ -47,8 +46,20 @@
         <input type="tel" name="phone" placeholder="2547XXXXXXXX">
       </label>
       {% endif %}
-      <button type="submit" id="plan-go" class="pay-btn">Continue to payment &middot; <span id="plan-go-amount">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</span> <span aria-hidden="true">&rarr;</span></button>
-      <p class="pay-redirect" id="paystack-note"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg>You will pay on a secure page, then come straight back here.</p>
+      <button type="submit" id="plan-go" class="pz3-go">Continue to payment &middot; <span id="plan-go-amount">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</span> <span aria-hidden="true">&rarr;</span></button>
+    </section>
+
+    <section class="pay-card pz3-review" aria-labelledby="ps-review">
+      <h2 class="pay-card-title" id="ps-review">Review and confirm</h2>
+      <p class="pz3-total-label">Total today</p>
+      <b class="pz3-total" id="plan-total">${{ plan['price_usd_year'] if interval == 'year' else plan['price_usd'] }}</b>
+      {% for key, hint in local_hints.items() %}{% if hint %}<p class="pz3-local" data-for="{{ key }}"{% if key != interval %} hidden{% endif %} title="{{ hint }}">{{ ('About ' ~ hint.split('about ', 1)[1].split(' (')[0]) if 'about ' in hint else hint }}</p>{% endif %}{% endfor %}
+      <ul class="pz3-checks">
+        <li>Instant AI minutes</li>
+        {% if plan['included_human_minutes'] %}<li>Human-reviewed minutes</li>{% endif %}
+        <li>Downloads and delivery</li>
+      </ul>
+      <p class="pz3-secure"><svg {{ ic|safe }}><path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z"/></svg>Secure checkout</p>
     </section>
   </form>
   <script>

@@ -217,7 +217,8 @@ def overlay_png(scene: dict, out: pathlib.Path) -> None:
             d.text((W // 2, 360 + i * 100), line, font=f1, fill=(255, 255, 255), anchor="mm")
         d.text((W // 2, 570), "kauli-forgemedia.com", font=font(72), fill=(124, 196, 240), anchor="mm")
         d.rounded_rectangle((W // 2 - 230, 628, W // 2 + 230, 716), radius=44, fill=ORANGE + (255,))
-        d.text((W // 2, 673), "Start free  →", font=font(54), fill=(255, 255, 255), anchor="mm")
+        button = scene.get("cta_button", "Start free  →")
+        d.text((W // 2, 673), button, font=font(54), fill=(255, 255, 255), anchor="mm")
     else:
         fnt = font(76)
         lines = wrap(d, scene["text"], fnt, 1180)
@@ -286,7 +287,9 @@ def build_scene(i: int, s: dict, work: pathlib.Path) -> tuple[pathlib.Path, bool
             labels.append(f"[c{n}]")
         cat = ("".join(labels) + f"concat=n={len(clips)}:v=1:a=0[cc]") if len(clips) > 1 else "[c0]null[cc]"
         graph += [";".join(parts) + ";" + cat,
-                  "[cc]tpad=stop_mode=clone:stop_duration=4,pad=848:484:8:8:color=white,format=rgba,fade=t=in:st=0.9:d=0.35:alpha=1[ins]",
+                  f"[cc]tpad=start_mode=clone:start_duration={s.get('inset_at', 0):.3f}:"
+                  "stop_mode=clone:stop_duration=4,"
+                  "pad=848:484:8:8:color=white,format=rgba,fade=t=in:st=0.9:d=0.35:alpha=1[ins]",
                   "[v1][ins]overlay=W-w-90:300:shortest=1[v2]"]
         last = "v2"
     style = "Alignment=2,MarginV=16,MarginL=48,MarginR=48,FontSize=12,Outline=1.1,Shadow=0.4,BorderStyle=1,Bold=1"
@@ -423,6 +426,22 @@ def render_music(force: bool, dry: bool) -> None:
     print("music bed", f"{duration(MUSIC_BED):.1f}s")
 
 
+def voice_inputs(tl: list[dict]) -> tuple[list, list]:
+    """The voice bus: each scene's voice at its start, plus any demo clip heard in full (the dub), so music ducks."""
+    inputs, labels = [], []
+    for s in tl:
+        inputs += ["-i", AUDIO / f"vo-{s['id']}.mp3"]
+        labels.append((len(labels), int((s["start"] + s["vo_at"]) * 1000)))
+    for s in (s for s in tl if s.get("inset_audio")):
+        at = s["start"] + s.get("inset_at", 0)
+        for name, secs in s.get("inset") or []:
+            if name.endswith(".mp4") and not name.startswith("screens/"):
+                inputs += ["-i", DEMO / name]
+                labels.append((len(labels), int(at * 1000)))
+            at += secs
+    return inputs, labels
+
+
 def mix_and_mux(tl: list[dict], silent: pathlib.Path, total: float, work: pathlib.Path, all_photos: bool) -> pathlib.Path:
     """Voice, effects and music mixed (the music ducks under the voice) and joined to the picture."""
     if MUSIC_BED.exists() and not USE_SYNTH_MUSIC:
@@ -431,13 +450,8 @@ def mix_and_mux(tl: list[dict], silent: pathlib.Path, total: float, work: pathli
     else:
         music, music_gain = compose(music_cues(tl, total), work / "bed.mp3"), 0.8
         print("music: synthesized bed")
-    inputs, vo_labels = [], []
-    n = 0
-    for s in tl:                                            # the voice, each scene at its own start
-        inputs += ["-i", AUDIO / f"vo-{s['id']}.mp3"]
-        ms = int((s["start"] + s["vo_at"]) * 1000)
-        vo_labels.append((n, ms))
-        n += 1
+    inputs, vo_labels = voice_inputs(tl)
+    n = len(vo_labels)
     fx = []
     for s in tl:
         for name, at, gain in s["sfx"]:

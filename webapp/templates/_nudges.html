@@ -1,15 +1,16 @@
 {% set ub = usage_banner(user) %}{% set ps = pro_savings(user) %}
 {% if ub %}
-<div class="nudge nudge-usage level-{{ ub.level }}" role="status">
+<div class="nudge nudge-usage level-{{ ub.level }}" role="status" data-notice="usage-{{ ub.level }}">
   <strong>{% if ub.level >= 80 %}You have {{ '%g'|format(ub.left) }} free minutes left this month.{% else %}You have used half of your free minutes this month.{% endif %}</strong>
-  <span>{{ '%g'|format(ub.used) }} of {{ '%g'|format(ub.total) }} used. They start again every month. After that, pay as you go, with the price shown before you order.</span>
-  <a href="/account/billing#change-plan">See your options</a>
+  <a href="/account/billing#change-plan" class="nudge-go">See options</a>
+  <button type="button" class="notice-x" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
 </div>
 {% endif %}
 {% if ps %}
-<div class="nudge nudge-pro" role="status">
+<div class="nudge nudge-pro" role="status" data-notice="pro-{{ ps.orders }}">
   <strong>A monthly plan would have cost you less.</strong>
   <span>Your last {{ ps.orders }} orders cost ${{ '%.2f'|format(ps.paid) }}. On Pro (${{ ps.pro_price }} a month) those {{ '%g'|format(ps.minutes) }} minutes of Instant AI are included, a difference of ${{ '%.2f'|format(ps.saved) }}.</span>
   <a href="/account/billing#change-plan">Compare plans</a>
+  <button type="button" class="notice-x" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
 </div>
 {% endif %}

@@ -267,7 +267,7 @@ def test_a_short_locked_recording_is_fully_readable_but_still_not_clickable(env,
     page = env.client.get(f"/account/orders/{order['id']}").text
     assert "Quetzal feathers" in page and "tx-unlock-row" not in page and 'class="teaser-hidden"' not in page
     assert 'class="tx-tools tx-tools-locked" inert' in page and "Read the first" not in page
-    assert 'class="od-dl" data-unlock-open' in page                      # the Download button still opens the choice
+    assert 'class="teaser-unlock teaser-unlock-alone" data-unlock-open' in page   # Unlock downloads still opens the choice
 
 
 def test_an_unlocked_order_has_working_tools_and_nothing_blurred(env, wav_bytes):
@@ -285,7 +285,7 @@ def test_the_download_button_of_a_locked_order_opens_the_same_choice(env, wav_by
     env.monkeypatch.setattr(env.app, "_load_job", lambda o: _fake_job())
     _unchoose(env)
     page = env.client.get(f"/account/orders/{order['id']}").text
-    assert 'class="od-dl" data-unlock-open' in page and 'class="od-dl" href="#order-files"' not in page
+    assert 'data-unlock-open' in page and 'class="od-dl"' not in page and 'class="od-ready-chip"' in page
 
 
 def test_the_unlock_window_script_opens_it_and_falls_back_to_the_files():

@@ -33,15 +33,17 @@
       {% if order['is_rush'] %}<span class="status" style="color:var(--err); background:var(--err-soft);">⚡ Rush</span>{% endif %}
     </p>
   </div>
-  <div class="od-state {{ 'od-state--ok' if od_done else ('od-state--bad' if od_bad else 'od-state--busy') }} status-{{ order['status'] }}" role="status">
+  {% if od_done %}
+  <span class="od-ready-chip" role="status"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>Ready</span>
+  {% else %}
+  <div class="od-state {{ 'od-state--bad' if od_bad else 'od-state--busy' }} status-{{ order['status'] }}" role="status">
     <span class="od-state-dot" aria-hidden="true"></span>
     <div>
-      <strong>{{ 'Order ready' if od_done else order['status']|client_status_label }}</strong>
-      <small>{{ 'Your files are ready to download' if od_done else ('Something went wrong. We have been told.' if od_bad else (delivery_estimate(order, paid=order['status'] != 'pending_payment') ~ ' This page updates as it moves along.')) }}</small>
+      <strong>{{ order['status']|client_status_label }}</strong>
+      <small>{{ 'Something went wrong. We have been told.' if od_bad else (delivery_estimate(order, paid=order['status'] != 'pending_payment') ~ ' This page updates as it moves along.') }}</small>
     </div>
-    {% if od_done and order_locked %}<button type="button" class="od-dl" data-unlock-open aria-haspopup="dialog">Download</button>
-    {% elif od_done %}<a class="od-dl" href="#order-files">Download</a>{% endif %}
   </div>
+  {% endif %}
 </div>
 
 {% if order['status'] in ['awaiting_review', 'editor_returned'] %}
@@ -753,10 +755,11 @@
   {% elif order['status'] in ['ready_for_delivery', 'delivered'] and order_locked %}
     {# Only the part of the transcript they may read is shown; at the start of the blurred part, "Unlock whole transcript" opens a window to
        pay for this one (pay as you go) or choose a plan. Choosing a plan, or any payment, opens every transcript (see _activate_payment). #}
-    {% if not (job and job.segments) %}
+    {# A fully readable (short) transcript has no unlock bar in it, so the button stands here instead. #}
+    {% if not (job and job.segments) or not hidden_share %}
     <button type="button" class="teaser-unlock teaser-unlock-alone" data-unlock-open aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-      <span>Unlock whole transcript</span>
+      <span>{{ 'Unlock downloads' if (job and job.segments) else 'Unlock whole transcript' }}</span>
     </button>
     {% endif %}
     <dialog class="unlock-dialog" id="unlock-modal" aria-labelledby="unlock-title">

@@ -11,15 +11,22 @@
   {% if request.query_params.get("cancelled") %}<p class="ok" role="status">Order cancelled. Nothing was charged.</p>{% endif %}
   {% if request.query_params.get("deleted") %}<p class="ok" role="status">Order deleted. Its recording and files are no longer in your account.</p>{% endif %}
   {% if next_step and not winback_offer %}
-  <div class="ds-card wb-banner ns-card"><div class="ns-body"><strong>{{ next_step.title }}</strong> <span class="ns-text">{{ next_step.text }}</span></div>
+  <div class="ds-card wb-banner ns-card" data-notice="ns-{{ next_step.state }}-{{ next_step.url }}"><div class="ns-body"><strong>{{ next_step.title }}</strong> <span class="ns-text">{{ next_step.text }}</span></div>
     <div class="ns-actions">
     {% if next_step.cancel_url %}<form method="post" action="{{ next_step.cancel_url }}"><button type="submit" class="ns-cancel" data-confirm="Cancel this order? Its recording will be removed. Nothing has been charged.">Cancel order</button></form>{% endif %}
-    <a class="ds-btn small" href="{{ next_step.url }}">{{ next_step.cta }}</a></div></div>
+    <a class="ds-btn small" href="{{ next_step.url }}">{{ next_step.cta }}</a><button type="button" class="notice-x" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
   {% endif %}
   {% if winback_offer %}
-  <div class="ds-card wb-banner"><div><strong>A free month, on us.</strong> Welcome back: 30 days of your plan, free, with your personal code.</div>
-    <a class="ds-btn small" href="/account/winback/{{ winback_offer['id'] }}">Get my free month</a></div>
+  <div class="ds-card wb-banner" data-notice="wb-{{ winback_offer['id'] }}"><div><strong>A free month, on us.</strong> Welcome back: 30 days of your plan, free, with your personal code.</div>
+    <div class="ns-actions"><a class="ds-btn small" href="/account/winback/{{ winback_offer['id'] }}">Get my free month</a><button type="button" class="notice-x" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div></div>
   {% endif %}
+  {% if needs_name(user) %}
+  <form method="post" action="/account/name" class="ds-card wb-banner ns-card name-ask" data-notice="name">
+    <label class="ns-body" for="name-ask-in"><strong>Account name</strong></label>
+    <div class="ns-actions"><input id="name-ask-in" name="name" autocomplete="name" placeholder="Your name" required maxlength="80"><button type="submit" class="ds-btn small">Save</button><button type="button" class="notice-x" aria-label="Dismiss" title="Dismiss"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+  </form>
+  {% endif %}
+  {% include "_notice_dismiss.html" %}
   <div class="hm-head">
     <h1>{{ t(greeting) }}{% set fn = first_name(user) %}{% if fn %}{{ {'zh': '，', 'ja': '、', 'ar': '،'}.get(ui_lang(), ', ') }}{{ fn }}{% endif %}</h1>
     {% if free_minutes_left and free_minutes_left > 0 %}

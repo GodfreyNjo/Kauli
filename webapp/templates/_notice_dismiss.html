@@ -1,0 +1,18 @@
+{# The × on home and billing notices. A dismissed notice stays hidden on this device until it changes or the month
+   turns (its data-notice key plus the month is remembered). Runs right after the notices, before the page is drawn. #}
+<script>
+(function () {
+  var store = "kauli_dismissed", month = new Date().toISOString().slice(0, 7), gone = [];
+  try { gone = JSON.parse(localStorage.getItem(store) || "[]"); } catch (e) {}
+  document.querySelectorAll("[data-notice]").forEach(function (el) {
+    var key = el.getAttribute("data-notice") + "@" + month;
+    if (gone.indexOf(key) !== -1) { el.remove(); return; }
+    var x = el.querySelector(".notice-x");
+    if (x) x.addEventListener("click", function () {
+      gone = gone.filter(function (k) { return k.slice(-7) === month; }).concat([key]);
+      try { localStorage.setItem(store, JSON.stringify(gone.slice(-40))); } catch (e) {}
+      el.remove();
+    });
+  });
+})();
+</script>
