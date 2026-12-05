@@ -135,12 +135,12 @@ PROMOS = {
                     music=("A creator's frustration, quiet and wistful", "the idea lands, bright and curious",
                            "upbeat modern build",
                            "pulls right back, soft pads only, very quiet under a demo", "very quiet, soft pads only",
-                           "warm, confident and reassuring", "bright, worldly, rising", "anthemic finish on one "
-                                                                                        "clean chord")),
+                           "warm, confident and reassuring", "bright, worldly, rising",
+                           "anthemic finish on one clean chord")),
     "translation": dict(scenes=TRANSLATION, thumb=("70+", "LANGUAGES."), screens=("translate-window.png",),
                         music=("quiet room, sparse piano", "the idea lands, bright and curious", "upbeat modern build",
-                               "full joyful energy, playful plucks, worldly percussion", "pulls back, warm piano "
-                                                                                         "and pads",
+                               "full joyful energy, playful plucks, worldly percussion",
+                               "pulls back, warm piano and pads",
                                "energy returns, light and productive", "anthemic finish on one clean chord")),
 }
 
@@ -220,11 +220,10 @@ def render_music(spec: dict, dry: bool) -> None:
     for s, mood in zip(tl, spec["music"], strict=True):
         sections.append({"section_name": s["id"], "positive_local_styles": [mood], "negative_local_styles": ["vocals"],
                          "duration_ms": max(3000, int(round(s["dur"] * 1000))), "lines": []})
-    plan = {"positive_global_styles": ["modern corporate pop", "instrumental", "optimistic", "YouTube product "
-                                                                                             "promo", "clean "
-                                                                                                      "polished mix"],
-            "negative_global_styles": ["vocals", "lyrics", "distorted", "dark", "aggressive",
-                                       "lo-fi"], "sections": sections}
+    plan = {"positive_global_styles": ["modern corporate pop", "instrumental", "optimistic",
+                                       "YouTube product promo", "clean polished mix"],
+            "negative_global_styles": ["vocals", "lyrics", "distorted", "dark", "aggressive", "lo-fi"],
+            "sections": sections}
     print(f"music: {total:.1f} seconds")
     if dry:
         return

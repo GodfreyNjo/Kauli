@@ -1363,5 +1363,7 @@ def resources_page(request: Request):
     for post in list(db.list_blog_posts(published_only=True))[:8]:
         row = blog_audio.ready_for(post["id"])
         posts.append({"post": post, "audio": row})
+    from . import resource_videos
     return _render(request, "account_resources.html", user, videos=[v for v in VIDEOS if v.get("id")], posts=posts,
+                   own_videos=resource_videos.for_client(user),
                    podcast_ready=any(p["audio"] and p["audio"]["in_podcast"] for p in posts), base=A._site_base(request))

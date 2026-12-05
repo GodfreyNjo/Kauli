@@ -10,9 +10,9 @@ docstring instead, then run the script.
 |---|---:|---|
 | `access_audit.py` | 81 | Who looked at a customer's recording, and who confirmed consent to clone a voice: both go to security_events |
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
-| `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
+| `account_hub.py` | 1369 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12398 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12399 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -142,6 +142,7 @@ docstring instead, then run the script.
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
 | `repurpose.py` | 198 | Do more with a file the customer already sent: translate it, dub it or have a person check it, without uploading it again |
+| `resource_videos.py` | 123 | Kauli's own videos, kept on this server rather than on YouTube: a walk-through for every customer, one for studios and production houses, and the promos |
 | `sales_db.py` | 191 | Storage for dubbing inquiries, quotes and company accounts |
 | `sales_document_text.py` | 234 | The wording of each sales document, as plain blocks that can be shown on a page or written to a Word file |
 | `sales_documents.py` | 177 | Staff: the documents a client project needs, built from its quote |
@@ -234,8 +235,9 @@ docstring instead, then run the script.
 | `make_podcast_episode.py` | 345 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
 | `make_podcast_youtube.py` | 393 | The YouTube version of a podcast episode: a 1080p video, a thumbnail, channel art and captions |
 | `make_promo_music.py` | 173 | Original music for the Kauli promo video, synthesized here so there is nothing to license |
-| `make_promo_video.py` | 522 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
-| `make_service_promos.py` | 262 | Two more YouTube promos built with the same machinery as scripts/make_promo_video.py: one for dubbing, one for translation |
+| `make_promo_video.py` | 523 | Builds the Kauli promo video ("Type it? Never again.", about 75 seconds, 1920x1080) from the script in marketing/kauli-promo-script.md |
+| `make_service_promos.py` | 261 | Two more YouTube promos built with the same machinery as scripts/make_promo_video.py: one for dubbing, one for translation |
+| `make_tour_video.py` | 347 | A narrated walk-through video made from screenshots of the real app |
 | `make_youtube_demos.py` | 206 | Makes the YouTube versions of the interactive demos: for each use case, the English original upscaled to 1080p with a short title card and an end card, plus a 1280x720 thumbnail and the title and desc... |
 | `prepare_madlad.py` | 29 | Fetch Google's MADLAD-400 3B translation model (Apache-2.0) and convert it to a compact CTranslate2 int8 folder that Kauli can run on the server's CPU (kauli.providers.mt.MadladMT) |
 | `quality_gate.py` | 190 | The quality gate: new code must meet the standard, and old code may not get worse |

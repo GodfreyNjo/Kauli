@@ -10,6 +10,23 @@
     </div>
   </div>
 
+  {% if own_videos %}
+  <section class="hub-card" aria-labelledby="rs-learn">
+    <h2 id="rs-learn">Learn Kauli</h2>
+    <div class="rs-videos">
+      {% for v in own_videos %}
+      <article class="rs-video">
+        <video class="rs-own" controls controlslist="nodownload noremoteplayback" disablepictureinpicture preload="metadata" playsinline
+               oncontextmenu="return false"{% if v.poster %} poster="/account/resources/video/{{ v.slug }}.jpg"{% endif %}
+               src="/account/resources/video/{{ v.slug }}.mp4" aria-label="{{ v.title }}"></video>
+        <h3>{{ v.title }}</h3>
+        <p class="muted">{{ v.about }}</p>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
   {% if videos %}
   <section class="hub-card" aria-labelledby="rs-videos">
     <h2 id="rs-videos">Watch</h2>

@@ -11536,3 +11536,4 @@ html[data-theme=dark] .name-ask input { background: #0f1b31; border-color: #2a3b
 .name-ask .ns-body { flex: 1 1 auto; margin: 0; }
 .name-ask .ns-actions { display: flex; align-items: center; gap: 8px; margin: 0; }
 @media (max-width: 600px) { .name-ask .ns-actions { flex: 1 1 100%; } .name-ask input { flex: 1; width: auto; min-width: 0; } }
+.rs-own { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--radius); background: #0b1a30; }

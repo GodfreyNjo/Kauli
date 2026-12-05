@@ -16,6 +16,29 @@
   </dl>
 </div>
 
+{% set vids = staff_videos() if staff_videos is defined else [] %}
+<div class="card">
+  <h2>Videos</h2>
+  <p class="muted" style="margin-top:0;">Customers watch these under Resources without a download button. Download them here.</p>
+  {% if vids %}
+  <div class="sd-grid">
+    {% for v in vids %}
+    <article class="sd-card">
+      <h3>{{ v.title }}</h3>
+      <p class="sd-for">For: {{ v.audience }}</p>
+      <p class="sd-about">{{ v.about }}</p>
+      <div class="sd-dl">
+        {% for f in v.files %}<a class="btn{{ '' if loop.first else ' secondary' }}" href="/staff/resources/videos/{{ v.slug }}.{{ f.kind }}" download>Download {{ f.label }} <span class="sd-size">{{ f.size }}</span></a>{% endfor %}
+      </div>
+      <p class="muted sd-date">Updated {{ v.updated }}</p>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">No videos on this server yet.</p>
+  {% endif %}
+</div>
+
 {% set decks = staff_decks() if staff_decks is defined else [] %}
 <div class="card">
   <h2>Slide decks</h2>
