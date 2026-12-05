@@ -322,16 +322,27 @@ def mix(folder: pathlib.Path, work: pathlib.Path, silent: pathlib.Path, vo_at: l
         graph.append(f"[{k}:a]aresample=48000,adelay={ms}|{ms}[v{k}]")
     n = len(vo_at)
     graph.append("".join(f"[v{k}]" for k in range(n)) + f"amix=inputs={n}:duration=longest:dropout_transition=0,"
-                 f"volume={n},asplit=2[vo][key]")
+                 f"volume={n},asplit=2[vo][k0]")
+    graph.append("[k0]apad[key]")
     graph.append(f"[{n}:a]aresample=48000,volume=0.32,afade=t=out:st={total - 2.5:.2f}:d=2.5[m]")
     graph.append("[m][key]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=500[duck]")
     graph.append(f"[duck][vo]amix=inputs=2:duration=longest:dropout_transition=0,volume=2,"
-                 f"loudnorm=I=-16:TP=-1.5:LRA=11,atrim=0:{total:.3f}[aout]")
+                 f"loudnorm=I=-16:TP=-1.5:LRA=11,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[aout]")
     mixed = work / "mix.m4a"
     run(["ffmpeg", "-v", "error", "-y", *inputs, "-i", folder / "audio" / "music-bed.mp3", "-filter_complex",
          ";".join(graph), "-map", "[aout]", "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-ac", "2", mixed])
     run(["ffmpeg", "-v", "error", "-y", "-i", silent, "-i", mixed, "-c:v", "copy", "-c:a", "copy",
          "-movflags", "+faststart", "-shortest", out])
+
+
+def remix(folder: pathlib.Path, spec: dict, steps: list[dict]) -> None:
+    work, at, vo_at = folder / "work", 3.5, []
+    for s in steps:
+        vo = folder / "audio" / f"vo-{s['name']}.mp3"
+        vo_at.append((vo, at + LEAD))
+        at += LEAD + duration(vo) + TAIL
+    mix(folder, work, work / "silent.mp4", vo_at, at + 5.0, folder / f"{spec['stem']}.mp4")
+    print("final", folder / f"{spec['stem']}.mp4", f"{at + 5.0:.1f}s")
 
 
 def main() -> None:
@@ -344,6 +355,8 @@ def main() -> None:
     steps = json.loads((folder / "screens" / "shots.json").read_text(encoding="utf-8"))
     if what in ("voice", "all"):
         render_voice(folder, steps, dry)
+    if what == "remix":                              # new sound over the pictures already made
+        remix(folder, TOURS[name], steps)
     if what in ("video", "all") and not dry:
         build(name, folder, TOURS[name], steps)
 
