@@ -1,16 +1,18 @@
-{# A promo on a public page (resource_videos.public): our own poster, and YouTube (no-cookie) is only contacted when
+{# A promo on a public page (resource_videos.public; promo_inline puts it inside the section around it): our own poster, and YouTube (no-cookie) is only contacted when
    the visitor presses play. #}
-<section class="m-section" id="watch">
+{% if not promo_inline %}<section class="m-section" id="watch">
   <div class="m-inner">
     <h2 class="m-h2">{{ promo.title }}</h2>
-    <div class="promo-video" data-video-id="{{ promo.youtube }}">
+{% else %}<div class="promo-inline" id="watch">
+    <h3 class="promo-inline-title">{{ promo.title }}</h3>
+{% endif %}    <div class="promo-video" data-video-id="{{ promo.youtube }}">
       <button type="button" class="promo-play" aria-label="Play: {{ promo.title }}">
         <img src="{{ promo.poster }}" alt="" width="960" height="540" loading="lazy">
         <span class="promo-play-icon" aria-hidden="true"></span>
       </button>
     </div>
-  </div>
-</section>
+{% if not promo_inline %}  </div>
+</section>{% else %}</div>{% endif %}
 <script>
   (function () {
     var box = document.querySelector("#watch .promo-video"), btn = box && box.querySelector(".promo-play");
