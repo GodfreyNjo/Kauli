@@ -70,7 +70,7 @@ DUBBING = [
          cap="German. Chinese. Swahili. And many more. Get the dubbed video and subtitles, ready to publish.",
          text="Many languages. Ready to publish.", inset=[("vid-video-de.mp4", 3.2), ("vid-video-zh.mp4", 3.2),
                                                           ("vid-video-sw.mp4", 3.2)],
-         sfx=[("flip", 1.0, 0.45), ("flip", 4.2, 0.45), ("flip", 7.4, 0.45)]),
+         sfx=[("tone1", 1.0, 0.3), ("tone2", 4.2, 0.3), ("tone3", 7.4, 0.3)]),
     dict(id="08-cta", photo="07-cta", voice="narrator", min=10.5, vo_at=0.6,
          vo="[confident] Dub your first video today, or ask us for a quote for your film or series. [warmly] Kauli "
             "dash forge "
@@ -109,7 +109,7 @@ TRANSLATION = [
          text="Every speaker. Every line. Timed.",
          inset=[("vid-interview-es.mp4", 3.6), ("vid-call-de.mp4", 3.6), ("vid-podcast-zh.mp4", 3.6),
                 ("vid-meeting-sw.mp4", 3.6)],
-         sfx=[("flip", 1.0, 0.45), ("flip", 4.6, 0.45), ("flip", 8.2, 0.45), ("pop", 11.6, 0.5)]),
+         sfx=[("tone1", 1.0, 0.3), ("tone2", 4.6, 0.3), ("tone3", 8.2, 0.3), ("tone4", 11.6, 0.3)]),
     dict(id="05-trust", photo="05-trust", voice="narrator", min=9.5, vo_at=0.5,
          vo="[calmly] And when it has to be exact, a person can review it before it reaches you.",
          cap="And when it has to be exact, a person can review it before it reaches you.",
@@ -239,7 +239,7 @@ def render_music(spec: dict, dry: bool) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("promo", choices=sorted(PROMOS))
-    ap.add_argument("step", choices=["audio", "music", "video"])
+    ap.add_argument("step", choices=["audio", "music", "video", "remix"])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     set_key()
@@ -248,12 +248,13 @@ def main() -> None:
         mp.render_audio(False, a.dry_run)
     elif a.step == "music":
         render_music(spec, a.dry_run)
-    else:
-        final = mp.build_video()
+    else:                                             # remix: new sound over the picture already rendered
+        final = mp.remix() if a.step == "remix" else mp.build_video()
         named = mp.PROMO / f"kauli-{a.promo}-promo{'' if final.name == 'kauli-promo.mp4' else '-animatic'}.mp4"
         final.replace(named)
-        (mp.PROMO / "kauli-promo.srt").replace(mp.PROMO / f"kauli-{a.promo}-promo.srt")
-        (mp.PROMO / "kauli-promo-thumbnail.jpg").replace(mp.PROMO / f"kauli-{a.promo}-promo-thumbnail.jpg")
+        for made, kept in (("kauli-promo.srt", ".srt"), ("kauli-promo-thumbnail.jpg", "-thumbnail.jpg")):
+            if (mp.PROMO / made).exists():                # a remix keeps the captions and thumbnail it had
+                (mp.PROMO / made).replace(mp.PROMO / f"kauli-{a.promo}-promo{kept}")
         print("final", named)
 
 
