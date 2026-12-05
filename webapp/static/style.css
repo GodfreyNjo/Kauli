@@ -11497,7 +11497,7 @@ html[data-theme="dark"] .od-ready-chip { background: rgba(34, 160, 90, 0.18); co
 .pz3-pay .pay-card-title { margin-bottom: 22px; }
 .pz3-methods { display: grid; gap: 12px; margin-bottom: 22px; }
 .pz3-method { display: flex; align-items: center; gap: 12px; padding: 18px 20px; border-radius: 14px; border: 1px solid #dfe6f2; background: #fff; cursor: pointer; color: var(--heading-ink); }
-.pz3-method input { position: absolute; opacity: 0; pointer-events: none; }
+.pz3-method { position: relative; } .pz3-method input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 .pz3-methods:has(.pz3-method + .pz3-method) .pz3-method:has(input:checked) { border: 2px solid var(--brand-blue); padding: 17px 19px; }
 .pz3-method:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pz3-method.is-off { opacity: 0.6; cursor: not-allowed; }
