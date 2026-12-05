@@ -25,6 +25,7 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import billing, db, mailer, onboarding, site_analytics
+from .display import short_name
 
 router = APIRouter()
 A = None
@@ -144,8 +145,7 @@ def waiting_to_pay(user_id: str) -> dict | None:
         conn.close()
     if not o:
         return None
-    name = (o["original_filename"] or "Your recording").strip()
-    name = name if len(name) <= 48 else name[:45] + "..."
+    name = short_name(o["original_filename"] or "Your recording")
     return {"state": "waiting_to_pay", "title": "Your order is waiting for payment",
             "text": f"{name} · ${float(o['cost_usd']):.2f}",
             "cta": "Pay now", "url": f"/account/orders/{o['id']}/pay",

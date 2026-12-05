@@ -31,7 +31,7 @@
         <tbody>
           {% for o, kind in rows %}
           <tr>
-            <td><div class="ds-file">{{ file_ic(o['original_filename']) }}<div><a href="/account/orders/{{ o['id'] }}"><strong title="{{ o['original_filename'] }}">{{ o['original_filename'] }}</strong></a>
+            <td><div class="ds-file">{{ file_ic(o['original_filename']) }}<div><a href="/account/orders/{{ o['id'] }}"><strong title="{{ o['original_filename'] }}">{{ (o['original_filename'])|short_name }}</strong></a>
               <small>{{ t('minutes_n', n="%.1f"|format(o['duration_minutes'] or 0)) }}{% if o['cost_usd'] %} &middot; ${{ "%.2f"|format(o['cost_usd']) }}{% endif %}</small></div></div></td>
             <td><span class="ds-issue {{ 'is-you' if kind in ('pay', 'input', 'charge') else '' }}">{{ t('issue_' ~ kind) }}</span></td>
             <td class="hide-sm num">{{ o['created_at']|ts_ui }}</td>

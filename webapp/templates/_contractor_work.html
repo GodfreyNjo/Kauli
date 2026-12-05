@@ -36,7 +36,7 @@
   {% for a in assignments %}
     <li class="ct-job">
       <div class="ct-job-main">
-        <strong>{{ a.original_filename or a.order_id }}</strong>
+        <strong title="{{ a.original_filename or a.order_id }}">{{ (a.original_filename or a.order_id)|short_name }}</strong>
         <small>{{ service_names.get(a.role, a.role) }} &middot; {{ a.source_lang|upper }} &rarr; {{ a.target_lang|upper }} &middot; {{ '%g'|format(a.minutes) }} min &middot; ${{ '%.2f'|format(a.pay) }}{% if a.due %} &middot; due {{ a.due }}{% endif %}</small>
         {% if a.instructions %}<p class="quote-text">{{ a.instructions }}</p>{% endif %}
       </div>

@@ -26,7 +26,7 @@
         {% for n in notes %}
         <li class="nt-row"><a href="/account/notes?id={{ n.row['id'] }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}" class="nt-item{% if current and current['id'] == n.row['id'] %} is-current{% endif %}">
           <span class="nt-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/></svg></span>
-          <strong>{{ n.row['title'] }}</strong>
+          <strong title="{{ n.row['title'] }}">{{ n.row['title']|short_name(40) }}</strong>
           <span class="nt-prev">{{ n.preview or 'Empty note' }}</span>
           <small class="muted">{{ n.when }}</small>
         </a>

@@ -189,6 +189,14 @@
       <div class="sidebar-top">
         {% if user['role'] not in ('staff', 'client') %}<button type="button" class="sidebar-collapse-btn" id="sidebar-collapse-btn" title="Collapse sidebar">«</button>{% endif %}
       </div>
+      {% set plan_card = sidebar_plan(user) %}
+      {% if plan_card %}
+      <a href="/account/billing" class="sb-plan{{ ' is-low' if plan_card.low else '' }}" title="{{ t('plan_left', n=plan_card.left, total=plan_card.total) }}">
+        <span class="sb-plan-name">{{ t('plan_free') if plan_card.plan == 'free' else plan_card.name }}</span>
+        <span class="sb-plan-left label">{{ t('plan_left', n=plan_card.left, total=plan_card.total) }}</span>
+        <span class="sb-plan-bar label" aria-hidden="true"><i style="width:{{ 100 - plan_card.used_pct }}%"></i></span>
+      </a>
+      {% endif %}
       <nav class="sidebar-nav" aria-label="App">
         {% set sp = request.url.path %}
         {% macro snav(href, label, icon, matches, children=[], exclude='', badge=0) -%}
@@ -257,6 +265,12 @@
         <a href="/settings" class="{{ 'active' if request.url.path == '/settings' else '' }}">{{ nav_icon('gear') }}<span class="label">{{ t('nav_settings') }}</span></a>
         {% endif %}
       </nav>
+      {% if plan_card and plan_card.upgrade %}
+      <a href="{{ plan_card.upgrade.url }}" class="sb-upgrade" data-cta="sidebar-upgrade-{{ plan_card.upgrade.plan }}" title="{{ t('plan_upgrade', plan=plan_card.upgrade.name) }}">
+        <span class="sb-upgrade-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6z"/></svg></span>
+        <span class="label">{{ t('plan_upgrade', plan=plan_card.upgrade.name) }}</span>
+      </a>
+      {% endif %}
     </aside>
     {% endif %}
     <div class="app-main">

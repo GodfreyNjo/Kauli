@@ -70,7 +70,7 @@
       <header><h2>Recent orders</h2><a class="rp-link" href="/staff/customers/{{ client['id'] }}?tab=orders">View all</a></header>
       {% if orders %}
       <table class="rp-table"><thead><tr><th>File</th><th>Route</th><th>Status</th><th>Date</th><th></th></tr></thead><tbody>
-        {% for o in orders[:5] %}<tr><td class="ellipsis-cell" style="max-width:280px;">{{ o['original_filename'] }}</td><td class="muted">{{ o['source_lang'] }} &rarr; {{ o['target_lang'] }}</td>
+        {% for o in orders[:5] %}<tr><td class="ellipsis-cell" style="max-width:280px;">{{ (o['original_filename'])|short_name }}</td><td class="muted">{{ o['source_lang'] }} &rarr; {{ o['target_lang'] }}</td>
           <td><span class="status status-{{ o['status'] }}">{{ o['status']|replace('_', ' ') }}</span></td><td class="muted">{{ o['created_at']|int|timestamp_to_str }}</td>
           <td><a href="/staff/orders/{{ o['id'] }}" class="row-action-chip">Open &rarr;</a></td></tr>{% endfor %}
       </tbody></table>
@@ -92,7 +92,7 @@
         <tbody>
           {% for o in orders %}
           <tr>
-            <td class="ellipsis-cell">{{ o['original_filename'] }}</td>
+            <td class="ellipsis-cell">{{ (o['original_filename'])|short_name }}</td>
             <td class="muted">{{ o['source_lang'] }} &rarr; {{ o['target_lang'] }}</td>
             <td><span class="status status-{{ o['status'] }}">{{ o['status']|replace('_', ' ') }}</span></td>
             <td class="muted">{{ o['created_at']|int|timestamp_to_str }}</td>

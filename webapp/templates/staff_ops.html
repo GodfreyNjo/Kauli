@@ -187,7 +187,7 @@
     <tbody>
       {% for o in ops_triage %}
       <tr>
-        <td>{{ o['original_filename'] }}</td>
+        <td>{{ (o['original_filename'])|short_name }}</td>
         <td>{{ o['client_name'] }}</td>
         <td>{{ o['return_reason']|replace('_', ' ') }}{% if o['return_note'] %} - {{ o['return_note'] }}{% endif %}</td>
         <td><a href="/staff/orders/{{ o['id'] }}" class="row-action-btn" title="Decide">→</a></td>
@@ -210,7 +210,7 @@
     <tbody>
       {% for o in stale_orders %}
       <tr>
-        <td>{{ o['original_filename'] }}</td>
+        <td>{{ (o['original_filename'])|short_name }}</td>
         <td>{{ o['client_name'] }}</td>
         <td><span class="status status-{{ o['status'] }}">{{ o['status']|replace('_', ' ') }}</span></td>
         <td class="stuck-hours">{{ "%.0f"|format((now_ts - o['updated_at']) / 3600) }}h</td>

@@ -10229,7 +10229,7 @@ html:not([data-theme="dark"]) .dm-spk, html:not([data-theme="dark"]) .dm-turn:nt
 .nt-page .nt-item:hover { background: #f5f8fe; }
 .nt-page .nt-item.is-current { border-left-color: #3b5bdb; background: #eaf0fe; }
 .nt-page .nt-ic { grid-row: 1 / span 3; color: #4a5a7c; padding-top: 2px; }
-.nt-page .nt-item strong { grid-column: 2; font-size: 1.08rem; font-weight: 700; color: var(--heading-ink); overflow-wrap: anywhere; }
+.nt-page .nt-item strong { grid-column: 2; font-size: 1.08rem; font-weight: 700; color: var(--heading-ink); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nt-page .nt-prev { grid-column: 2; font-size: 0.92rem; line-height: 1.45; color: var(--muted); }
 .nt-page .nt-item small { grid-column: 2; color: var(--muted); }
 .nt-more { position: absolute; right: 14px; top: 14px; }
@@ -11438,3 +11438,23 @@ button.tx-time { cursor: pointer; } button.tx-time:hover { text-decoration: unde
 @media (max-width: 640px) { .ct-stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .ct-stat { padding: 10px; } .ct-stat strong { font-size: 1.1rem; } .ct-facts { grid-template-columns: 1fr; } .ct-job { flex-direction: column; } .ct-side { justify-content: flex-start; } }
 html[data-theme="dark"] .ct-assigned { background: #1d3a6b; color: #cfe0ff; }
 .ct-stat { grid-template-rows: 1fr auto; align-items: end; }
+
+/* The customer's plan in the menu: plan name, minutes left and a thin bar at the top; an upgrade button at the foot
+   only when there is a plan worth moving up to (see webapp/sidebar_plan.py). */
+.sb-plan { display: grid; gap: 6px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(160, 190, 240, 0.22); color: #fff; text-decoration: none; }
+.sb-plan:hover { background: rgba(255, 255, 255, 0.1); }
+.sb-plan:focus-visible, .sb-upgrade:focus-visible { outline: 2px solid var(--cta-on-navy); outline-offset: 2px; }
+.sb-plan-name { font-weight: 700; font-size: 0.95rem; line-height: 1.2; }
+.sb-plan-left { font-size: 0.8rem; color: #c6d3ea; }
+.sb-plan-bar { display: block; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.sb-plan-bar i { display: block; height: 100%; min-width: 4px; border-radius: 4px; background: var(--brand-blue); }
+.sb-plan.is-low .sb-plan-bar i { background: var(--cta-on-navy); }
+.sb-upgrade { display: flex; align-items: center; gap: 10px; margin-top: auto; padding: 11px 14px; border-radius: 12px; background: var(--cta-on-navy); color: var(--brand-navy); font-weight: 700; font-size: 0.94rem; text-decoration: none; min-height: 42px; }
+.sb-upgrade:hover { filter: brightness(1.06); }
+.sb-upgrade-ic { display: grid; place-items: center; flex-shrink: 0; }
+.sidebar-nav + .sb-upgrade { margin-top: auto; }
+@media (min-width: 901px) { body.client-ui .sidebar { height: 100vh; } body.client-ui .sidebar-nav { margin-bottom: 14px; } }
+.sidebar.collapsed .sb-plan { padding: 8px 4px; justify-items: center; }
+.sidebar.collapsed .sb-plan-name { font-size: 0.7rem; }
+.sidebar.collapsed .sb-upgrade { justify-content: center; padding: 10px 0; }
+@media (max-width: 900px) { .sb-plan, .sb-upgrade { display: none; } }

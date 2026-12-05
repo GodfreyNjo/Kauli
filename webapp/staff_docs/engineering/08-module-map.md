@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12397 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12399 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -54,7 +54,7 @@ docstring instead, then run the script.
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
 | `diagnostics_routes.py` | 117 | The routes behind diagnostics and the engineering guide |
-| `display.py` | 95 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
+| `display.py` | 110 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `draft_audio.py` | 148 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
 | `dubbing_pages.py` | 224 | The dubbing page (levels, prices, how a project runs) and the quote request behind its button |
@@ -149,6 +149,7 @@ docstring instead, then run the script.
 | `seo_languages.py` | 113 | Per-language facts for the English 'X audio to text' pages and the languages hub - the multilingual-SEO side of the site |
 | `seo_pages.py` | 241 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
+| `sidebar_plan.py` | 33 | The plan card at the top of a customer's menu, and the upgrade button at its foot |
 | `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
 | `solution_creators.py` | 74 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
 | `solution_pages.py` | 795 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
@@ -170,7 +171,8 @@ docstring instead, then run the script.
 | `ui_text.py` | 1821 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_cards.py` | 15 | Words for account home cards added after the main catalog (which may not grow): (title, hint) by language |
 | `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |
-| `ui_text_pay.py` | 101 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
+| `ui_text_pay.py` | 105 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
+| `ui_text_plan.py` | 20 | The menu's plan card and upgrade button, and the Upload & Process card's hint, in the eleven languages |
 | `unlock_payments.py` | 22 | Paying to open one transcript |
 | `upload_security.py` | 538 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
 | `us_market.py` | 115 | /us: one page for customers in the United States |
@@ -181,7 +183,7 @@ docstring instead, then run the script.
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 309 | Runs the real kauli pipeline in a background thread and syncs order status |
-| `workspace.py` | 212 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
+| `workspace.py` | 213 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
 

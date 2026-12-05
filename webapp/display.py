@@ -17,6 +17,21 @@ def speaker_name(label) -> str:
     return f"Speaker {n + 1 if zero_based else n}"
 
 
+def short_name(name, limit: int = 28) -> str:
+    """A long file name cut to its first part, keeping the extension.
+
+    "1f3a8a4eb90b…B8HDwq-mp4.m4a" -> "1f3a8a4eb90b5c7e53dcbcc….m4a".
+
+    Lists show this; the full name stays in the title attribute and on the order page.
+    """
+    text = str(name or "").strip()
+    if len(text) <= limit:
+        return text
+    stem, dot, ext = text.rpartition(".")
+    tail = f".{ext}" if dot and stem and 0 < len(ext) <= 5 and ext.isalnum() else ""
+    return text[: limit - len(tail) - 1].rstrip(" -_.") + "…" + tail
+
+
 # Instant AI: seconds of processing per audio-minute when there is too little history to learn from (a margin above
 # what the providers usually take), plus a fixed start-up allowance.
 AI_SECONDS_PER_MINUTE = {"transcribe": 15.0, "translate": 22.0, "dub": 60.0}

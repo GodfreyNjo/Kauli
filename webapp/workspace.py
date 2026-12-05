@@ -21,6 +21,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from . import account_hub, db, mailer, rate_limit, sudo_mode
+from .display import short_name
 
 router = APIRouter()
 A = None
@@ -136,7 +137,7 @@ def activity(owner_id: str, orders, members, notes, now: float | None = None) ->
     events = []
     for o in orders[:20]:
         link = f"/account/orders/{o['id']}"
-        name = o["original_filename"]
+        name = short_name(o["original_filename"])
         events.append((o["created_at"], "upload", "File uploaded", name, link))
         if o["status"] in ("ready_for_delivery", "delivered"):
             events.append((o["status_changed_at"] or o["created_at"], "done", "Transcript completed", name, link))

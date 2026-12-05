@@ -100,7 +100,7 @@
           {% for o in active_jobs %}
           {% set ts = tat_status(o['tat_start_at'], o['deadline_at']) %}
           <tr data-status="{{ o['status'] }}" class="clickable-row" data-href="/staff/orders/{{ o['id'] }}" tabindex="0">
-            <td class="ellipsis-cell" style="max-width:220px;" title="{{ o['original_filename'] }}">{% if o['is_rush'] %}<span title="Rush order" style="color:var(--err);">⚡</span> {% endif %}{{ o['original_filename'] }}</td>
+            <td class="ellipsis-cell" style="max-width:220px;" title="{{ o['original_filename'] }}">{% if o['is_rush'] %}<span title="Rush order" style="color:var(--err);">⚡</span> {% endif %}{{ (o['original_filename'])|short_name }}</td>
             <td class="ellipsis-cell" style="max-width:120px;">{{ o['client_name'] }}</td>
             <td style="font-family: var(--font-mono); font-size: 0.8rem; white-space:nowrap;">{{ o['source_lang'] }} → {{ o['target_lang'] }}</td>
             <td style="white-space:nowrap;"><span class="status status-{{ o['status'] }}">{{ o['status'].replace('_', ' ') }}</span></td>
@@ -165,7 +165,7 @@
       {% set pct = edited_pct.get(o['id']) %}
       <a href="/staff/orders/{{ o['id'] }}/editor" class="review-queue-item">
         <div class="review-queue-item-top">
-          <span class="review-queue-item-title">{{ o['original_filename'] }}</span>
+          <span class="review-queue-item-title">{{ (o['original_filename'])|short_name }}</span>
           {% if o['is_rush'] %}<span class="review-priority review-priority-high">High</span>{% else %}<span class="review-priority review-priority-medium">Normal</span>{% endif %}
         </div>
         <div class="review-queue-item-sub muted">{{ o['source_lang'] }} → {{ o['target_lang'] }} &middot; {{ o['client_name'] }}</div>

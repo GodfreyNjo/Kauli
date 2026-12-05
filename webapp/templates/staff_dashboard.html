@@ -138,7 +138,7 @@
             {% if r['file_kind'] == 'youtube' %}&#9654;{% elif r['file_kind'] == 'video' %}&#127909;{% else %}&#127925;{% endif %}
           </span>
           {% if o['is_rush'] %}<span title="Rush order - paid priority" style="color:var(--err);">&#9889;</span>{% endif %}
-          {{ o['original_filename'] }}
+          {{ (o['original_filename'])|short_name }}
           {% if r['unread'] %}<span class="unread-dot" title="New message"></span>{% endif %}
           <div class="muted queue-job-sub">#{{ o['id'] }} &middot; {{ "%.1f"|format(r['duration_minutes']) }} min</div>
         </td>

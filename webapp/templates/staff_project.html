@@ -20,12 +20,12 @@
 
 <div class="card sales-form">
   <h2>Jobs on this project</h2>
-  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}">{{ o['original_filename'] }}</a> ({{ o['status'] }})
+  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}">{{ (o['original_filename'])|short_name }}</a> ({{ o['status'] }})
     <form method="post" style="display:inline"><input type="hidden" name="value" value="{{ o['id'] }}"><button class="rp-btn" name="action" value="unlink">Remove</button></form></li>
     {% else %}<li class="muted">No job linked yet.</li>{% endfor %}</ul>
   <form method="post" class="sales-actions">
     <select name="value" aria-label="One of the client's orders"><option value="">The client's orders</option>
-      {% for o in theirs %}<option value="{{ o.id }}">{{ o.original_filename }} ({{ o.status }})</option>{% endfor %}</select>
+      {% for o in theirs %}<option value="{{ o.id }}">{{ (o.original_filename)|short_name }} ({{ o.status }})</option>{% endfor %}</select>
     <button class="rp-btn" name="action" value="link">Link</button>
   </form>
   <form method="post" class="sales-actions"><input name="value" placeholder="Or an order number" aria-label="Order number"><button class="rp-btn" name="action" value="link">Link</button></form>
@@ -40,7 +40,7 @@
     <button class="rp-btn" name="action" value="timing">Save timing</button>
   </form>
   <p class="muted">Ask the client for these: the files are stamped with them so they drop into place. Delivering also pushes the file links to the webhook in the client's account, if they set one.</p>
-  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}/studio-pack.zip?fps={{ p.frame_rate }}&tc={{ p.tc_start }}">Studio pack: {{ o['original_filename'] }}</a></li>{% endfor %}</ul>
+  <ul>{% for o in linked %}<li><a href="/staff/orders/{{ o['id'] }}/studio-pack.zip?fps={{ p.frame_rate }}&tc={{ p.tc_start }}">Studio pack: {{ (o['original_filename'])|short_name }}</a></li>{% endfor %}</ul>
 </div>
 
 <div class="card sales-form">

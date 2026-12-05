@@ -10,7 +10,7 @@
     <button type="button" id="topbar-collapse-btn" class="topbar-collapse-btn" title="Collapse this bar">&#9662;</button>
     <a href="/staff/orders/{{ order['id'] }}" class="breadcrumb" style="margin-bottom:0; flex-shrink:0;">&larr; back</a>
     <strong class="topbar-detail" style="flex-shrink:0;">Ereri</strong>
-    <span class="muted topbar-detail topbar-filename" title="{{ order['original_filename'] }}">{{ order['original_filename'] }}</span>
+    <span class="muted topbar-detail topbar-filename" title="{{ order['original_filename'] }}">{{ (order['original_filename'])|short_name }}</span>
     <span class="status status-{{ order['status'] }} topbar-detail" style="flex-shrink:0;">{{ order['status'].replace('_', ' ') }}</span>
     <span id="global-save-state" class="save-state topbar-detail" style="flex-shrink:0;"></span>
     <div class="topbar-actions">

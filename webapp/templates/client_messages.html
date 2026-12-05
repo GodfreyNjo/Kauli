@@ -15,7 +15,7 @@
     <div class="avatar" style="flex-shrink:0;">{{ c['original_filename'][0]|upper }}</div>
     <div style="min-width:0; flex:1;">
       <div style="display:flex; justify-content:space-between; gap:10px;">
-        <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ c['original_filename'] }}</strong>
+        <strong title="{{ c['original_filename'] }}" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ (c['original_filename'])|short_name }}</strong>
         <span class="muted" style="font-size:0.76rem; flex-shrink:0;">{{ c['last_at']|int|timestamp_to_str }}</span>
       </div>
       <p class="muted" style="margin:2px 0 0; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">

@@ -38,7 +38,7 @@
   </tbody></table>{% else %}<p class="muted">No quotes yet.</p>{% endif %}
   <h2>Orders</h2>
   {% if orders %}<table class="cl-table"><thead><tr><th>File</th><th>Service</th><th>Minutes</th><th>Status</th></tr></thead><tbody>
-    {% for o in orders %}<tr><td><a href="/staff/orders/{{ o.id }}">{{ o.original_filename }}</a></td><td>{{ o.service_level }}</td><td>{{ '%.1f'|format(o.duration_minutes or 0) }}</td><td>{{ o.status }}</td></tr>{% endfor %}
+    {% for o in orders %}<tr><td><a href="/staff/orders/{{ o.id }}">{{ (o.original_filename)|short_name }}</a></td><td>{{ o.service_level }}</td><td>{{ '%.1f'|format(o.duration_minutes or 0) }}</td><td>{{ o.status }}</td></tr>{% endfor %}
   </tbody></table>{% else %}<p class="muted">No orders from this contact yet.</p>{% endif %}
 </div>
 {% endif %}

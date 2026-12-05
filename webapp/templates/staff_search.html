@@ -22,7 +22,7 @@
     <tbody>
       {% for o in results.orders %}
       <tr class="clickable-row" data-href="/staff/orders/{{ o['id'] }}" tabindex="0">
-        <td>{{ o['original_filename'] }}</td>
+        <td>{{ (o['original_filename'])|short_name }}</td>
         <td>{{ o['client_name'] }}</td>
         <td><span class="status status-{{ o['status'] }}">{{ o['status'].replace('_', ' ') }}</span></td>
       </tr>

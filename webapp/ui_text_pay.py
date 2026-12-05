@@ -99,3 +99,7 @@ TEXT = {
 from .ui_text_live import KEYS as _LIVE_KEYS, TEXT as _LIVE_TEXT  # noqa: E402  the order progress panel's words ride along
 KEYS = KEYS + _LIVE_KEYS
 TEXT = {lang: words + _LIVE_TEXT[lang] for lang, words in TEXT.items()}
+
+from .ui_text_plan import KEYS as _PLAN_KEYS, TEXT as _PLAN_TEXT  # noqa: E402  the menu's plan card rides along too
+KEYS = KEYS + _PLAN_KEYS
+TEXT = {lang: words + _PLAN_TEXT[lang] for lang, words in TEXT.items()}

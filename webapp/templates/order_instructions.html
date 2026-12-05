@@ -5,7 +5,7 @@
 <div class="pay-wrap">
   <a href="/account/orders/{{ order['id'] }}/pay" class="breadcrumb">&larr; Back to payment</a>
   <h1 class="pay-title">Order instructions</h1>
-  <p class="pay-lede">{{ order['original_filename'] }}. Change anything here; the price stays the same.</p>
+  <p class="pay-lede">{{ (order['original_filename'])|short_name }}. Change anything here; the price stays the same.</p>
 
   <form method="post" action="/account/orders/{{ order['id'] }}/instructions" class="pay-card oi-form">
     {% if order['review_tier'] in ('human', 'studio') %}

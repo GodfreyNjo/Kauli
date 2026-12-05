@@ -98,7 +98,7 @@
         <ul class="ws3-list">
           {% for o in orders %}
           <li><a href="/account/orders/{{ o['id'] }}"><span class="ws3-ic is-{{ file_kind(o['original_filename']) }}">{% if file_kind(o['original_filename']) == 'video' %}<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="m9 8 7 4-7 4z"/></svg>{% else %}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 10v4M9 7v10M13 4v16M17 8v8M21 11v2"/></svg>{% endif %}</span>
-            <span><strong>{{ o['original_filename'] }}</strong><small>{{ when(o['created_at']) }}</small></span></a></li>
+            <span><strong title="{{ o['original_filename'] }}">{{ (o['original_filename'])|short_name }}</strong><small>{{ when(o['created_at']) }}</small></span></a></li>
           {% endfor %}
         </ul>
         <a class="ws3-all" href="/account/home">All files</a>

@@ -16,7 +16,7 @@
 {% for order in orders %}
 <div class="ct-job ct-voice">
   <div class="ct-job-main">
-    <strong>{{ order['original_filename'] }}</strong>
+    <strong title="{{ order['original_filename'] }}">{{ (order['original_filename'])|short_name }}</strong>
     <small>{{ "%.1f"|format(order['duration_minutes'] or 0) }} min &middot; {{ order['source_lang']|upper }} &rarr; {{ order['target_lang']|upper }} &middot; {{ order['status']|replace('_', ' ')|capitalize }}</small>
     <details>
       <summary>View script</summary>

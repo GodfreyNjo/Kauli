@@ -58,7 +58,7 @@ from kauli.providers import asr_kikuyu_draft  # noqa: E402
 from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
-from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio  # noqa: E402
+from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio, sidebar_plan  # noqa: E402
 from . import companies, contractor_pay, contractors, delivery_pack, dubbing_pages, projects, quotes  # noqa: E402
 from . import blog_images, demos, friendly_errors, sales_documents, transcripts  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
@@ -591,6 +591,7 @@ templates.env.globals["static_version"] = _static_version
 templates.env.filters["timestamp_to_str"] = lambda ts: datetime.fromtimestamp(ts).strftime("%b %d, %H:%M")
 templates.env.filters["date_only"] = lambda ts: datetime.fromtimestamp(ts or 0).strftime("%b %d, %Y")
 templates.env.filters["speaker_name"] = display.speaker_name   # SPK_1 -> Speaker 1
+templates.env.filters["short_name"] = display.short_name   # long file names cut to their first part
 templates.env.globals["delivery_estimate"] = display.delivery_estimate   # "Ready within about 6 hours after you pay"
 # Unambiguous long form for formal documents (receipts, invoices) - "Aug 22,
 # 15:48" is fine for an activity feed, not for something someone might file
@@ -1544,6 +1545,7 @@ templates.env.globals["integration_state"] = lambda pid: "live" if (pid in ("dis
 templates.env.globals["bank_ok"] = _bank_transfer_ok
 templates.env.globals["mpesa_ok"] = _mobile_money_ok
 templates.env.globals["pending_count"] = lambda u: _needs_you_count(u) if (u and u["role"] == "client") else 0
+templates.env.globals["sidebar_plan"] = sidebar_plan.sidebar_plan   # plan card and upgrade button in the menu
 templates.env.globals["plan_chosen"] = lambda u: bool(u) and (u["role"] != "client" or _plan_chosen(u["client_scope_id"]))
 
 

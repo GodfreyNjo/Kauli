@@ -695,7 +695,7 @@
         <td class="hide-sm num">#{{ o['id'][:6]|upper }}</td>
         <td class="ol-name">
           <div class="ds-file">{{ file_ic(o['original_filename']) }}<div>
-            <a href="/account/orders/{{ o['id'] }}" class="order-table-name" title="{{ o['original_filename'] }}"><strong>{{ o['original_filename'] }}</strong></a>
+            <a href="/account/orders/{{ o['id'] }}" class="order-table-name" title="{{ o['original_filename'] }}"><strong>{{ (o['original_filename'])|short_name }}</strong></a>
             {% if o['id'] in unread %}<span class="unread-dot" title="New message"></span>{% endif %}
             <small>{% if o['folder_name'] %}{{ o['folder_name'] }} &middot; {% endif %}{{ o['duration_minutes']|round(1) }} min</small>
           </div></div>

@@ -25,7 +25,7 @@
   <p class="rp-back"><a href="/account/orders/{{ order['id'] }}">&larr; Back to your order</a></p>
   <header class="rp-head">
     <h1>Do more with this file</h1>
-    <p class="rp-file"><strong>{{ order['original_filename'] }}</strong>
+    <p class="rp-file"><strong>{{ (order['original_filename'])|short_name }}</strong>
       <span class="rp-chip">{{ '%.1f'|format(order['duration_minutes'] or 0) }} min</span>
       <span class="rp-chip">{{ language_names.get(order['source_lang'], order['source_lang']) }}</span></p>
     <p class="muted rp-lead">Your file and transcript are already here, so there is nothing to upload or transcribe again. Pick what you want next and it starts from the transcript you received, including any corrections you made.</p>

@@ -31,7 +31,7 @@
   <div class="hm-actions">
     <a class="hm-card primary" href="/account#order-form">
       <span class="hm-art-wrap">{{ art_upload() }}</span>
-      <span class="hm-card-foot"><strong>{{ t('act_upload_t') }}</strong><span class="go">{{ ico('arrow', 18) }}</span></span>
+      <span class="hm-card-foot"><span class="hm-card-two"><strong>{{ t('act_upload_t') }}</strong><small>{{ t('act_upload_s') }}</small></span><span class="go">{{ ico('arrow', 18) }}</span></span>
     </a>
     <a class="hm-card" href="/account?source=cloud&amp;service=dub#order-form" id="home-dubbing">
       <span class="hm-art-wrap">{{ art_dub() }}</span>
@@ -105,7 +105,7 @@
         <tbody>
           {% for o in recent_orders %}
           <tr data-name="{{ o['original_filename']|lower }}">
-            <td><div class="ds-file">{{ file_ic(o['original_filename']) }}<div><a href="/account/orders/{{ o['id'] }}"><strong title="{{ o['original_filename'] }}">{{ o['original_filename'] }}</strong></a>
+            <td><div class="ds-file">{{ file_ic(o['original_filename']) }}<div><a href="/account/orders/{{ o['id'] }}"><strong title="{{ o['original_filename'] }}">{{ (o['original_filename'])|short_name }}</strong></a>
               <small>{{ t('minutes_n', n="%.1f"|format(o['duration_minutes'] or 0)) }}</small></div></div></td>
             <td class="hide-sm">{{ svc_cell(o) }}</td>
             <td class="hide-sm">{{ langs_cell(o) }}</td>
