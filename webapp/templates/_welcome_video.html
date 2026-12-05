@@ -22,14 +22,19 @@
       if (seen) return; seen = true;
       fetch("/account/tour/seen", { method: "POST", credentials: "same-origin" }).catch(function () {});
     }
+    function playing() {                                 // once it plays, "Maybe later" becomes a plain Close
+      var later = dlg.querySelector(".wl-actions [data-wl-close]"), go = dlg.querySelector("[data-wl-play]");
+      if (later) later.textContent = "Close";
+      if (go) go.hidden = true;
+      markSeen();
+    }
     function stop() { var vid = dlg.querySelector("video"); if (vid) vid.pause(); var f = dlg.querySelector("iframe"); if (f) f.remove(); }
     dlg.addEventListener("close", function () { stop(); markSeen(); });
     [].forEach.call(dlg.querySelectorAll("[data-wl-close]"), function (b) { b.addEventListener("click", function () { dlg.close(); }); });
     dlg.querySelector("[data-wl-play]").addEventListener("click", function () {
-      markSeen();
       var vid = dlg.querySelector("video"), yt = dlg.querySelector(".promo-play");
       if (vid) vid.play(); else if (yt) yt.click();
-      this.hidden = true;
+      playing();
     });
     var box = dlg.querySelector(".promo-video"), btn = box && box.querySelector(".promo-play");
     if (btn) btn.addEventListener("click", function () {
@@ -39,8 +44,10 @@
       f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       f.allowFullscreen = true;
       box.replaceChildren(f);
-      markSeen();
+      playing();
     });
+    var own = dlg.querySelector("video");
+    if (own) own.addEventListener("play", playing);
     dlg.showModal();
   })();
 </script>

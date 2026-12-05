@@ -18,6 +18,7 @@ def _files(env, tmp_path):
         (folder / f"{stem}-thumbnail.jpg").write_bytes(b"\xff\xd8\xff")
     (folder / "kauli-dubbing-promo.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHi\n", encoding="utf-8")
     env.monkeypatch.setattr(resource_videos, "VIDEO_DIR", folder)
+    env.monkeypatch.setattr(resource_videos, "YOUTUBE", {})                   # each test says what is on YouTube
 
 
 def _as(env, role):

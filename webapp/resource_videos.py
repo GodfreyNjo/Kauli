@@ -33,7 +33,7 @@ VIDEOS = {
                           "For YouTube and social posts."),
 }
 # The YouTube id of each video once it is uploaded (the part after youtu.be/), e.g. "getting-started": "i6R3flz8V1I".
-YOUTUBE = {"getting-started": "", "studios": "", "promo-dubbing": "", "promo-translation": ""}
+YOUTUBE = {"getting-started": "C3SgAfzaoF8", "studios": "", "promo-dubbing": "", "promo-translation": ""}
 KINDS = {"mp4": ("video/mp4", "Video"), "jpg": ("image/jpeg", "Thumbnail"), "srt": ("text/plain", "Captions")}
 FILE_KINDS = {"mp4": "", "jpg": "-thumbnail", "srt": ""}      # the thumbnail is <stem>-thumbnail.jpg
 
