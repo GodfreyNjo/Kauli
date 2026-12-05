@@ -1,49 +1,55 @@
-{# an independent contractor's own page: their agreement and the work assigned to them #}
-<div class="card">
-  <h2 style="margin-top:0;">Contractor agreement</h2>
-  {% if agreement %}
-  <p>Signed by {{ agreement['signed_name'] }}. <a href="/contractor-agreement/{{ actor['id'] }}" target="_blank" rel="noopener">Read or print it</a></p>
-  {% else %}
-  <p>Please <a href="/contractor-agreement/{{ actor['id'] }}" target="_blank" rel="noopener">read the independent contractor agreement</a>, then sign it to start on work.</p>
-  <form method="post" action="/actor/agreement">
+{# An independent contractor's own page, in the order they need it: what is left to set up (only while something is),
+   what they have earned, their work. Their details and how they are paid come last, on actor_dashboard.html. #}
+{% set has_payout = payout.get('method') %}
+{% if not agreement or not has_payout %}
+<section class="card ct-setup" aria-labelledby="ct-setup-h">
+  <h2 id="ct-setup-h">Before you start</h2>
+  <ol class="ct-steps">
+    <li class="{{ 'is-done' if agreement else 'is-next' }}"><span class="ct-dot" aria-hidden="true"></span>
+      <span><strong>Sign the agreement</strong>{% if agreement %} <small>Done</small>{% endif %}</span></li>
+    <li class="{{ 'is-done' if has_payout else ('is-next' if agreement else '') }}"><span class="ct-dot" aria-hidden="true"></span>
+      <span><strong>Add how you are paid</strong>{% if has_payout %} <small>Done</small>{% endif %}</span></li>
+  </ol>
+  {% if not agreement %}
+  <form method="post" action="/actor/agreement" class="ct-sign">
+    <p><a href="/contractor-agreement/{{ actor['id'] }}" target="_blank" rel="noopener">Read the agreement</a>, then sign it.</p>
     <label>Your full name<input name="full_name" required maxlength="120" autocomplete="name"></label>
-    <label class="checkbox"><input type="checkbox" name="agree" value="1" required> I have read it and agree. Typing my name is my signature.</label>
-    <button type="submit">Sign the agreement</button>
+    <label class="checkbox"><input type="checkbox" name="agree" value="1" required> I agree. Typing my name is my signature.</label>
+    <button type="submit">Sign</button>
   </form>
+  {% else %}
+  <p><a href="#ct-pay">Add your payment details &darr;</a></p>
   {% endif %}
+</section>
+{% endif %}
+
+<div class="ct-stats">
+  <div class="ct-stat"><span>To do</span><strong>{{ assignments|selectattr('status', 'equalto', 'assigned')|list|length }}</strong></div>
+  <div class="ct-stat"><span>Waiting for payment</span><strong>${{ '%.2f'|format(owed) }}</strong></div>
+  <div class="ct-stat"><span>Paid</span><strong>${{ '%.2f'|format(paid) }}</strong></div>
 </div>
 
-<div class="card sales-table">
-  <h2 style="margin-top:0;">Assigned work</h2>
-  <p class="muted">Approved, waiting for payment: ${{ '%.2f'|format(owed) }} &middot; Paid: ${{ '%.2f'|format(paid) }}</p>
+<section class="card ct-work" aria-labelledby="ct-work-h">
+  <h2 id="ct-work-h">Assigned work</h2>
   {% if assignments %}
+  <ul class="ct-jobs">
   {% for a in assignments %}
-  <div class="contractor-job">
-    <h3>{{ a.original_filename or a.order_id }}</h3>
-    <p class="muted">{{ service_names.get(a.role, a.role) }} &middot; {{ a.source_lang }} to {{ a.target_lang }} &middot; {{ '%g'|format(a.minutes) }} min at ${{ '%.2f'|format(a.rate_per_min + a.bonus_per_min) }} = ${{ '%.2f'|format(a.pay) }}{% if a.due %} &middot; due {{ a.due }}{% endif %} &middot; <strong>{{ a.status }}</strong></p>
-    {% if a.status == 'paid' %}<p><a href="/staff/payouts/statement/{{ a.pay_run }}/{{ actor['id'] }}" target="_blank" rel="noopener">Remittance statement</a></p>{% endif %}
-    {% if a.instructions %}<p class="quote-text">{{ a.instructions }}</p>{% endif %}
-    {% if a.status == 'assigned' and agreement %}
-    <div class="sales-actions">
-      {% if a.role == 'dubbing_editor' and a.order_status in editable %}<a class="btn" href="/staff/kedapp/{{ a.order_id }}/editor">Open the dubbing editor</a>{% endif %}
-      <form method="post" action="/actor/assignments/{{ a.id }}/submit"><button type="submit">I have finished: submit</button></form>
-    </div>
-    {% endif %}
-  </div>
+    <li class="ct-job">
+      <div class="ct-job-main">
+        <strong>{{ a.original_filename or a.order_id }}</strong>
+        <small>{{ service_names.get(a.role, a.role) }} &middot; {{ a.source_lang|upper }} &rarr; {{ a.target_lang|upper }} &middot; {{ '%g'|format(a.minutes) }} min &middot; ${{ '%.2f'|format(a.pay) }}{% if a.due %} &middot; due {{ a.due }}{% endif %}</small>
+        {% if a.instructions %}<p class="quote-text">{{ a.instructions }}</p>{% endif %}
+      </div>
+      <div class="ct-side">
+        <span class="ct-pill ct-{{ a.status }}">{{ a.status|replace('_', ' ')|capitalize }}</span>
+        {% if a.status == 'paid' %}<a href="/staff/payouts/statement/{{ a.pay_run }}/{{ actor['id'] }}" target="_blank" rel="noopener">Statement</a>{% endif %}
+        {% if a.status == 'assigned' and agreement %}
+        {% if a.role == 'dubbing_editor' and a.order_status in editable %}<a class="btn" href="/staff/kedapp/{{ a.order_id }}/editor">Open editor</a>{% endif %}
+        <form method="post" action="/actor/assignments/{{ a.id }}/submit"><button type="submit" class="secondary">Submit as finished</button></form>
+        {% endif %}
+      </div>
+    </li>
   {% endfor %}
-  {% else %}<p class="muted">Nothing assigned yet.</p>{% endif %}
-</div>
-
-<div class="card">
-  <h2 style="margin-top:0;">How you are paid</h2>
-  <p class="muted">Work approved in a month is paid {{ pay_day }}.</p>
-  <form method="post" action="/actor/payout" class="sales-form">
-    <div class="dub-two">
-      <label>Pay me by<select name="method" required><option value="">Choose</option>{% for key, label in methods.items() %}<option value="{{ key }}" {{ 'selected' if payout.get('method') == key else '' }}>{{ label }}</option>{% endfor %}</select></label>
-      <label>Send it to (phone or email)<input name="handle" maxlength="120" value="{{ payout.get('handle', '') }}"></label>
-      <label>Tax residence<select name="residency" required><option value="">Choose</option>{% for key, row in residencies.items() %}<option value="{{ key }}" {{ 'selected' if payout.get('residency') == key else '' }}>{{ row[0] }}</option>{% endfor %}</select></label>
-      <label>Tax ID or KRA PIN<input name="tax_id" maxlength="40" value="{{ payout.get('tax_id', '') }}"></label>
-    </div>
-    <button type="submit">Save payment details</button>
-  </form>
-</div>
+  </ul>
+  {% else %}<p class="muted">Nothing assigned yet. We email you when there is.</p>{% endif %}
+</section>

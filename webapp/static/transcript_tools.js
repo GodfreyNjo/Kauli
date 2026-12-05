@@ -59,9 +59,11 @@
   function radio(name) { var r = document.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ""; }
   function syncDownloadOptions() {
     var fmt = radio("tx-fmt");
-    var bare = fmt === "srt";                       // subtitle files have their own layout
+    var bare = fmt === "srt" || fmt === "vtt";      // subtitle files have their own layout
     $("tx-split-set").hidden = bare || fmt === "csv" || fmt === "video";
+    if ($("tx-cap-set")) $("tx-cap-set").hidden = !bare;
     $("tx-opt-time").disabled = $("tx-opt-speaker").disabled = bare;
+    if ($("tx-extra-set")) $("tx-extra-set").hidden = bare;            // captions carry neither
   }
   [].forEach.call(document.querySelectorAll('input[name="tx-fmt"]'), function (r) { r.addEventListener("change", syncDownloadOptions); });
 
@@ -85,11 +87,13 @@
     }
     pick("tx-split", c.split);
     pick("tx-side", c.side);
+    pick("tx-lines", c.lines);
+    pick("tx-chars", c.chars);
     if (typeof c.time === "boolean" && $("tx-opt-time")) $("tx-opt-time").checked = c.time;
     if (typeof c.speaker === "boolean" && $("tx-opt-speaker")) $("tx-opt-speaker").checked = c.speaker;
   }
   function saveChoices() {
-    var c = {fmt: radio("tx-fmt"), split: radio("tx-split"), side: radio("tx-side"),
+    var c = {fmt: radio("tx-fmt"), split: radio("tx-split"), side: radio("tx-side"), lines: radio("tx-lines"), chars: radio("tx-chars"),
              time: $("tx-opt-time") ? $("tx-opt-time").checked : true,
              speaker: $("tx-opt-speaker") ? $("tx-opt-speaker").checked : true};
     try { localStorage.setItem(CHOICES_KEY, JSON.stringify(c)); } catch (e) { /* private window: just not remembered */ }
@@ -135,7 +139,7 @@
       if (label) { var b = document.createElement("b"); b.textContent = label; d.appendChild(b); }
       d.appendChild(document.createTextNode(text)); preview.appendChild(d);
     }
-    if (fmt === "srt") { lines.forEach(function (l, i) { line(clock(l.start, ",") + " --> " + clock(l.end, ","), "", (i + 1) + "  " + l.text); }); return; }
+    if (fmt === "srt" || fmt === "vtt") { captionPreview(fmt, lines, line); return; }
     if (fmt === "csv") { lines.forEach(function (l) { line("", "", [clock(l.start), clock(l.end), l.who, '"' + l.text.replace(/"/g, '""') + '"'].join(","), true); }); return; }
     if (fmt === "video") { lines.slice(0, 3).forEach(function (l) { line("", "", l.text); }); return; }
     if (split === "single") { line(time ? clock(lines[0].start) : "", "", lines.map(function (l) { return l.text; }).join(" ")); return; }
@@ -144,6 +148,26 @@
       var same = split === "speaker" && l.who && l.who === last;
       last = l.who;
       line(time && !same ? clock(l.start) : "", who && l.who && !same ? l.who + ":" : "", l.text);
+    });
+  }
+  // the first captions as the file will have them: one or two lines of the chosen length per caption
+  function captionPreview(fmt, lines, line) {
+    var rows = Number(radio("tx-lines") || 2), width = Number(radio("tx-chars") || 42), sep = fmt === "vtt" ? "." : ",", n = 0;
+    if (fmt === "vtt") line("", "", "WEBVTT", true);
+    lines.forEach(function (l) {
+      var wrapped = [], cur = "";
+      l.text.split(" ").forEach(function (w) {
+        if (cur && (cur + " " + w).length > width) { wrapped.push(cur); cur = w; } else { cur = cur ? cur + " " + w : w; }
+      });
+      if (cur) wrapped.push(cur);
+      var span = Math.max(l.end - l.start, 0), total = l.text.length || 1, at = 0;
+      for (var i = 0; i < wrapped.length && n < 5; i += rows) {                 // each caption gets its share of the line's time
+        var part = wrapped.slice(i, i + rows), from = l.start + Math.round(span * at / total);
+        at += part.join(" ").length + 1;
+        n += 1;
+        line(clock(from, sep) + " --> " + clock(l.start + Math.round(span * Math.min(at, total) / total), sep), "",
+             (fmt === "srt" ? n + "  " : "") + part.join("\n"));
+      }
     });
   }
   var more = $("dl-more");
@@ -163,7 +187,9 @@
              "side=" + encodeURIComponent(radio("tx-side") || "source"),
              "split=" + encodeURIComponent(radio("tx-split") || "line"),
              "timestamps=" + ($("tx-opt-time").checked ? "1" : "0"),
-             "speakers=" + ($("tx-opt-speaker").checked ? "1" : "0")];
+             "speakers=" + ($("tx-opt-speaker").checked ? "1" : "0"),
+             "lines=" + encodeURIComponent(radio("tx-lines") || "2"),
+             "chars=" + encodeURIComponent(radio("tx-chars") || "42")];
     return "/account/orders/" + orderId + "/export?" + q.join("&");
   }
   function say(el, text, kind) {

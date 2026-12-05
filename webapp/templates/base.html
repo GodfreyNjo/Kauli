@@ -169,6 +169,7 @@
           <button type="button" class="account-menu-item am-row" id="theme-toggle" role="switch" aria-checked="false">
             <span class="am-ic">{{ nav_icon('moon') }}</span><span class="am-lbl" id="theme-toggle-label"{% if ui_lang() == 'en' %} data-dyn="1"{% endif %}>{{ t('menu_theme') }}</span><span class="am-switch" aria-hidden="true"><i></i></span>
           </button>
+          {% if user['role'] == 'client' %}<a href="/account/resources" class="account-menu-item am-row"><span class="am-ic">{{ nav_icon('book_open') }}</span><span class="am-lbl">{{ t('nav_learn') }}</span>{{ am_chev() }}</a>{% endif %}
           <a href="/settings" class="account-menu-item am-row"><span class="am-ic">{{ nav_icon('gear') }}</span><span class="am-lbl">{{ t('nav_settings') }}</span>{{ am_chev() }}</a>
           {% if user['role'] == 'client' %}
           <a href="/help" class="account-menu-item am-row"><span class="am-ic">{{ nav_icon('help') }}</span><span class="am-lbl">{{ t('nav_help') }}</span>{{ am_chev() }}</a>
@@ -190,7 +191,7 @@
       </div>
       <nav class="sidebar-nav" aria-label="App">
         {% set sp = request.url.path %}
-        {% macro snav(href, label, icon, matches, children=[], exclude='') -%}
+        {% macro snav(href, label, icon, matches, children=[], exclude='', badge=0) -%}
           {% set ns = namespace(on=false, child=false) %}
           {% for m in matches %}{% if ((sp == m[1:]) if m.startswith('=') else (m in sp)) %}{% set ns.on = true %}{% endif %}{% endfor %}
           {% if exclude and exclude in sp %}{% set ns.on = false %}{% endif %}
@@ -198,67 +199,41 @@
           {% if children %}
           <div class="nav-grp{{ ' is-open' if ns.on or ns.child else '' }}" data-nav-grp="{{ href }}">
             <div class="nav-grp-row">
-              <a href="{{ href }}" class="{{ 'active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span></a>
+              <a href="{{ href }}" class="{{ 'active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} need you">{{ badge }}</span>{% endif %}</a>
               <button type="button" class="nav-toggle" aria-expanded="{{ 'true' if ns.on or ns.child else 'false' }}" aria-label="Show or hide the pages under {{ label }}"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5L7.5 6 4 9.5"/></svg></button>
             </div>
-            <div class="nav-sub">{% for c in children %}<a href="{{ c[0] }}" class="{{ 'active' if c[3] in sp else '' }}">{{ nav_icon(c[2]) }}<span class="label">{{ c[1] }}</span></a>{% endfor %}</div>
+            <div class="nav-sub">{% for c in children %}<a href="{{ c[0] }}" class="{{ 'active' if c[3] in sp else '' }}">{{ nav_icon(c[2]) }}<span class="label">{{ c[1] }}</span>{% if c|length > 4 and c[4] %}<span class="nav-badge">{{ c[4] }}</span>{% endif %}</a>{% endfor %}</div>
           </div>
           {% else %}
           <a href="{{ href }}" class="{{ 'active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span></a>
           {% endif %}
         {%- endmacro %}
         {% if user['role'] == 'staff' %}
+        {# A few places, each with its pages inside (the way the leading caption services lay out their consoles): every page is
+           still one click from its group. #}
         {{ snav('/staff', 'Overview', 'grid', ['=/staff']) }}
-
-        <div class="snav-sec"><span>Operations</span></div>
-        {{ snav('/staff/jobs', 'Jobs', 'checklist', ['/staff/jobs', '/staff/orders'], [('/staff/exceptions', 'Exceptions', 'alert', '/staff/exceptions'), ('/staff/reports', 'Content reports', 'alert', '/staff/reports')]) }}
-        {{ snav('/staff/leads', 'CRM', 'target', ['/staff/leads']) }}
-        {{ snav('/staff/quotes', 'Quotes', 'paper', ['/staff/quotes'], [('/staff/demos', 'Demos', 'mic', '/staff/demos'), ('/staff/projects', 'Projects', 'checklist', '/staff/projects'), ('/staff/companies', 'Companies', 'users', '/staff/companies')]) }}
-        {{ snav('/staff/customers', 'Customers', 'users', ['/staff/customers'], [('/staff/engagement', 'Engagement', 'pulse', '/staff/engagement'), ('/staff/lifecycle', 'Lifecycle emails', 'mail', '/staff/lifecycle'), ('/staff/winback', 'Win-back', 'target', '/staff/winback'), ('/staff/exit-feedback', 'Exit feedback', 'message', '/staff/exit-feedback')]) }}
-        {{ snav('/staff/support', 'Support', 'message', ['/staff/support']) }}
-        {{ snav('/staff/integrations', 'Integrations', 'puzzle', ['/staff/integrations']) }}
-
-        <div class="snav-sec"><span>Insights</span></div>
-        {{ snav('/staff/ops', 'Reports', 'bars', ['/staff/ops']) }}
-        {{ snav('/staff/analytics', 'Site analytics', 'bars', ['/staff/analytics'], [('/staff/translations', 'Translations', 'message', '/staff/translations')]) }}
-        {{ snav('/staff/models', 'Models and review', 'pulse', ['/staff/models'], [('/staff/providers', 'Providers', 'mic', '/staff/providers')]) }}
-
-        <div class="snav-sec"><span>Content</span></div>
-        {{ snav('/staff/blog', 'Blog', 'paper', ['/staff/blog'], [('/staff/blog-audio', 'Blog audio', 'mic', '/staff/blog-audio'), ('/staff/podcast', 'Podcast', 'mic', '/staff/podcast'), ('/staff/newsletter', 'Newsletter', 'mail', '/staff/newsletter')], 'blog-audio') }}
-
-        <div class="snav-sec"><span>Finance</span></div>
-        {{ snav('/staff/billing', 'Billing and payments', 'card', ['/staff/billing'], [('/staff/payment-failures', 'Failed payments', 'alert', '/staff/payment-failures')]) }}
-
-        <div class="snav-sec"><span>Help</span></div>
-        {{ snav('/staff/guide', 'Editor guide', 'book_open', ['/staff/guide']) }}
-        {{ snav('/staff/kedapp/guide', 'Dubbing guide', 'book_open', ['/staff/kedapp/guide']) }}
-        {{ snav('/staff/handbook', 'Handbook', 'book', ['/staff/handbook']) }}
-        {{ snav('/staff/engineering', 'Engineering guide', 'puzzle', ['/staff/engineering']) }}
-        {{ snav('/staff/resources', 'Resources', 'folder', ['/staff/resources']) }}
-        {{ snav('/status', 'Status', 'pulse', ['=/status']) }}
+        {{ snav('/staff/jobs', 'Jobs', 'checklist', ['/staff/jobs', '/staff/orders'], [('/staff/exceptions', 'Exceptions', 'alert', '/staff/exceptions'), ('/staff/reports', 'Content reports', 'alert', '/staff/reports'), ('/staff/models', 'Models and review', 'pulse', '/staff/models'), ('/staff/providers', 'Providers', 'mic', '/staff/providers')]) }}
+        {{ snav('/staff/leads', 'Sales', 'target', ['/staff/leads'], [('/staff/quotes', 'Quotes', 'paper', '/staff/quotes'), ('/staff/demos', 'Demos', 'mic', '/staff/demos'), ('/staff/projects', 'Projects', 'checklist', '/staff/projects'), ('/staff/companies', 'Companies', 'users', '/staff/companies')]) }}
+        {{ snav('/staff/customers', 'Customers', 'users', ['/staff/customers'], [('/staff/support', 'Support', 'message', '/staff/support'), ('/staff/engagement', 'Engagement', 'pulse', '/staff/engagement'), ('/staff/lifecycle', 'Lifecycle emails', 'mail', '/staff/lifecycle'), ('/staff/winback', 'Win-back', 'target', '/staff/winback'), ('/staff/exit-feedback', 'Exit feedback', 'message', '/staff/exit-feedback')]) }}
+        {{ snav('/staff/ops', 'Reports', 'bars', ['/staff/ops'], [('/staff/analytics', 'Site analytics', 'bars', '/staff/analytics'), ('/staff/translations', 'Translations', 'message', '/staff/translations'), ('/staff/billing', 'Billing and payments', 'card', '/staff/billing'), ('/staff/payment-failures', 'Failed payments', 'alert', '/staff/payment-failures')]) }}
+        {{ snav('/staff/blog', 'Content', 'paper', ['/staff/blog'], [('/staff/blog-audio', 'Blog audio', 'mic', '/staff/blog-audio'), ('/staff/podcast', 'Podcast', 'mic', '/staff/podcast'), ('/staff/newsletter', 'Newsletter', 'mail', '/staff/newsletter')], 'blog-audio') }}
+        {{ snav('/staff/guide', 'Guides', 'book_open', ['/staff/guide'], [('/staff/kedapp/guide', 'Dubbing guide', 'book_open', '/staff/kedapp/guide'), ('/staff/handbook', 'Handbook', 'book', '/staff/handbook'), ('/staff/engineering', 'Engineering guide', 'puzzle', '/staff/engineering'), ('/staff/resources', 'Resources', 'folder', '/staff/resources'), ('/status', 'Status', 'pulse', '/status')]) }}
         {% if user['is_admin'] %}
-        <div class="snav-sec"><span>Admin</span></div>
-        {{ snav('/staff/admin', 'Admin', 'shield', ['/staff/admin'], [('/staff/contractors', 'Independent contractors', 'users', '/staff/contractors'), ('/staff/payouts', 'Contractor pay', 'card', '/staff/payouts'), ('/staff/security', 'Security log', 'lock', '/staff/security'), ('/staff/diagnostics', 'Diagnostics', 'alert', '/staff/diagnostics')]) }}
+        {{ snav('/staff/admin', 'Admin', 'shield', ['/staff/admin'], [('/staff/integrations', 'Integrations', 'puzzle', '/staff/integrations'), ('/staff/contractors', 'Independent contractors', 'users', '/staff/contractors'), ('/staff/payouts', 'Contractor pay', 'card', '/staff/payouts'), ('/staff/security', 'Security log', 'lock', '/staff/security'), ('/staff/diagnostics', 'Diagnostics', 'alert', '/staff/diagnostics')]) }}
+        {% else %}
+        {{ snav('/staff/integrations', 'Integrations', 'puzzle', ['/staff/integrations']) }}
         {% endif %}
         {% elif user['role'] == 'voice_actor' %}
         <a href="/actor" class="{{ 'active' if request.url.path == '/actor' else '' }}">{{ nav_icon('briefcase') }}<span class="label">My jobs</span></a>
-        <div class="sidebar-divider"></div>
-        <div class="sidebar-contact-row">
-          <a href="mailto:{{ contact_email }}" title="Email us"><span class="icon">@</span><span class="label" style="font-size:0.76rem;">Email</span></a>
-        </div>
+        <a href="mailto:{{ contact_email }}">{{ nav_icon('mail') }}<span class="label">Email us</span></a>
         {% else %}
         {% set pending = pending_count(user) %}
+        {# Four places, like the leading caption services: Home, Orders (with what needs you, meetings and notes inside), Integrations
+           and Settings (workspace, billing, usage, vocabulary, rewards). Learn is in Get Help and the account menu. #}
         {{ snav('/account/home', t('nav_dashboard'), 'grid', ['=/account/home']) }}
-        {{ snav('/account', t('nav_orders'), 'checklist', ['=/account', '/account/order'], ([('/account/meetings', t('nav_meetings'), 'mic', '/account/meetings')] if meetings_enabled() else [])) }}
-        <a href="/account/pending" class="{{ 'active' if request.url.path == '/account/pending' else '' }}">{{ nav_icon('bell') }}<span class="label">{{ t('nav_pending') }}</span>{% if pending %}<span class="nav-badge" aria-label="{{ pending }} pending">{{ pending }}</span>{% endif %}</a>
-        {{ snav('/account/notes', t('nav_notes'), 'message', ['/account/notes']) }}
-        {{ snav('/account/billing', t('nav_billing'), 'card', ['/account/billing']) }}
-        <div class="sidebar-divider"></div>
-        {{ snav('/account/analytics', t('nav_analytics'), 'bars', ['/account/analytics']) }}
-        {{ snav('/account/workspace', t('nav_workspace'), 'users', ['/account/workspace'], [('/account/vocabulary', t('nav_vocabulary'), 'book', '/account/vocabulary')]) }}
-        {{ snav('/account/resources', t('nav_learn'), 'book_open', ['/account/resources']) }}
+        {% set order_pages = [('/account/pending', t('nav_pending'), 'bell', '/account/pending', pending)] + ([('/account/meetings', t('nav_meetings'), 'mic', '/account/meetings')] if meetings_enabled() else []) + [('/account/notes', t('nav_notes'), 'message', '/account/notes')] %}
+        {{ snav('/account', t('nav_orders'), 'checklist', ['=/account', '/account/order'], order_pages, badge=pending) }}
         {{ snav('/account/integrations', t('nav_integrations'), 'puzzle', ['/account/integrations']) }}
-        {{ snav('/account/rewards', t('nav_rewards'), 'gift', ['/account/rewards']) }}
         <div class="sidebar-divider"></div>
         <a href="/help" class="sidebar-help-btn {{ 'active' if '/help' in request.url.path else '' }}"><span class="icon help-q">?</span><span class="label">{{ t('nav_get_help') }}</span><svg class="help-chev label" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5L7.5 6 4 9.5"/></svg></a>
         {% endif %}
@@ -276,7 +251,11 @@
             });
           })();
         </script>
+        {% if user['role'] == 'client' %}
+        {{ snav('/settings', t('nav_settings'), 'gear', ['=/settings'], [('/account/workspace', t('nav_workspace'), 'users', '/account/workspace'), ('/account/billing', t('nav_billing'), 'card', '/account/billing'), ('/account/analytics', t('nav_analytics'), 'bars', '/account/analytics'), ('/account/vocabulary', t('nav_vocabulary'), 'book', '/account/vocabulary'), ('/account/rewards', t('nav_rewards'), 'gift', '/account/rewards')]) }}
+        {% else %}
         <a href="/settings" class="{{ 'active' if request.url.path == '/settings' else '' }}">{{ nav_icon('gear') }}<span class="label">{{ t('nav_settings') }}</span></a>
+        {% endif %}
       </nav>
     </aside>
     {% endif %}

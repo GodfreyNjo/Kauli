@@ -1,5 +1,6 @@
-"""The customer menu: ten rows in the order of the design (Home, Orders, Attention, Files, Billing / Analytics, Workspace, Learn, Integrations, Rewards / Get Help, Settings),
-and nothing that used to be reachable is lost: Notes sits under Files, Vocabulary under Workspace, Meetings under Orders."""
+"""The customer menu: a few places, like the leading caption services (Home, Orders, Integrations / Get Help, Settings), and
+nothing that used to be reachable is lost: Attention, Meetings and Notes sit under Orders; Workspace, Billing, Analytics,
+Vocabulary and Rewards under Settings; Learn is in the account menu and on the help page."""
 import re
 import sys
 from pathlib import Path
@@ -15,13 +16,12 @@ def _nav(html: str) -> str:
 
 def test_the_customer_menu_follows_the_design_and_keeps_every_page_reachable(env):
     nav = _nav(env.client.get("/account/home").text)
-    labels = re.findall(r'<span class="label">([^<]+)</span>', nav)
-    top = [x for x in labels if x in ("Home", "Orders", "Attention", "Notes", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings")]
-    assert top == ["Home", "Orders", "Attention", "Notes", "Billing", "Analytics", "Workspace", "Learn", "Integrations", "Rewards", "Get Help", "Settings"], top
+    top = re.findall(r'<a href="([^"]+)"', re.sub(r'<div class="nav-sub">.*?</div>', '', nav, flags=re.S))
+    assert top == (["/account/home", "/account", "/account/integrations", "/help", "/settings"]), top
     for href in ("/account/home", "/account", "/account/pending", "/account/notes", "/account/billing", "/account/analytics", "/account/workspace",
-                 "/account/vocabulary", "/account/resources", "/account/integrations", "/account/rewards", "/help", "/settings"):
+                 "/account/vocabulary", "/account/integrations", "/account/rewards", "/help", "/settings"):
         assert f'href="{href}"' in nav, href
-    assert nav.count('class="sidebar-divider"') == 2
+    assert 'href="/account/resources"' in env.client.get("/account/home").text.split('id="account-menu-panel"')[1]
 
 
 def test_the_page_you_are_on_is_marked_and_there_is_no_files_tab(env):
@@ -48,14 +48,16 @@ def test_one_theme_for_every_signed_in_page_and_it_follows_other_open_tabs(env):
         assert rule in css, rule
 
 
-def test_the_account_menu_for_a_customer_has_no_role_a_dark_mode_switch_and_a_flag_grid(env):
+def test_the_account_menu_for_a_customer_has_no_role_a_dark_mode_switch_and_one_language_row(env):
     page = env.client.get("/account/home").text
     menu = page.split('id="account-menu-panel"')[1].split("</header>")[0]
     assert 'class="user-role"' not in menu      # the word Client is not shown to a customer
     assert 'role="switch"' in menu and 'class="am-switch"' in menu and "Dark mode" not in menu.split("am-switch")[0] or "theme-toggle-label" in menu
-    for code in ("EN", "ES", "ZH", "AR", "FR", "PT", "DE", "HI", "JA", "KO", "SW"):
-        assert f"<span>{code}</span>" in menu, code
-    assert menu.count('class="lang-flag"') == 11 and "Sign out" in menu
+    row = menu.split('<details class="lang-menu">')[1].split("</details>")[0]
+    assert '<span class="lang-menu-v">English</span>' in row                        # the language in use, by its own name
+    for code in ("en", "es", "zh", "ar", "fr", "pt", "de", "hi", "ja", "ko", "sw"):
+        assert f'href="/lang/{code}?next=' in row, code
+    assert "lang-flag" not in menu and "Sign out" in menu
 
 
 

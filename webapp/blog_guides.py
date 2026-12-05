@@ -646,8 +646,8 @@ gets the rest.</p>
 <li>When it is ready, read the transcript beside the video and fix any wrong names or terms.</li>
 <li>Download the captions as SRT or VTT for your video player, or download the video with the captions burned in.</li>
 </ol>
-<p>Kauli's captions follow set layout rules: at most two lines on screen, a limit on the length of each line, and a
-reading speed that stays comfortable.</p>
+<p>Kauli's captions follow set layout rules: at most two lines on screen (or one, if you choose), a limit on the
+length of each line, timing to the word, and a reading speed that stays comfortable.</p>
 <p>You can read how these file types differ in <a href="/blog/srt-vs-vtt-which-subtitle-format-to-use">SRT vs
 VTT</a> and <a href="/blog/captions-vs-subtitles-vs-transcripts">captions vs subtitles vs transcripts</a>.</p>
 

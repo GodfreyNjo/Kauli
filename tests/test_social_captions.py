@@ -56,7 +56,7 @@ def test_one_word_follows_the_real_word_times_and_never_stays_about_a_second_lon
     events = _events(cf.to_ass(_job("Hello there friend", words), "oneword"))
     starts = [ev.split(",")[1] for ev in events]
     assert starts == ["0:00:01.00", "0:00:01.30", "0:00:04.00"]
-    assert events[1].split(",")[2] == "0:00:02.50"  # "there" gives way after 1.2 s
+    assert events[1].split(",")[2] == "0:00:02.00"  # "there" leaves with its caption, before the 2.3 s pause ends
 
 
 def test_the_social_look_lights_the_spoken_word_in_the_chosen_colour_and_yellow_by_default():

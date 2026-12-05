@@ -87,3 +87,19 @@ def delete_order(request: Request, order_id: str):
     mark_deleted(order_id)
     db.log_security_event("order_deleted", user_id=user["id"], email=user["email"], detail=order_id)
     return RedirectResponse("/account/home?deleted=1", status_code=303)
+
+
+@router.post("/account/orders/{order_id}/cancel")
+def cancel_unpaid_order(request: Request, order_id: str):
+    """An order that is still waiting for payment can be cancelled in one step: nothing was paid and nothing was done,
+    so there is no "is it you?" check. Its recording goes, as with a delete."""
+    user = A.current_user(request)
+    if not user or user["role"] != "client":
+        return RedirectResponse("/login", status_code=303)
+    order = db.get_order(order_id)
+    if not order or order["client_id"] != user["client_scope_id"] or order["status"] != "pending_payment":
+        return RedirectResponse("/account/home", status_code=303)
+    remove_files(order)
+    mark_deleted(order_id)
+    db.log_security_event("order_cancelled", user_id=user["id"], email=user["email"], detail=order_id)
+    return RedirectResponse("/account/home?cancelled=1", status_code=303)

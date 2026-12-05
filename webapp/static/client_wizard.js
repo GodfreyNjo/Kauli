@@ -571,10 +571,10 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // are hidden for it (the server ignores them too) and shown again when Human review is chosen.
     ["verbatim-fieldset", "verbatim-note", "advanced-settings", "speaker-label-field"].forEach((id) => { const el = $("#" + id); if (el) el.hidden = isAiTier; });
     if (isAiTier) { const spk = $('input[name="instr_speaker_ids"]'); if (spk) spk.checked = false; }     // speaker labels are an editor's work
-    // Choosing Human review opens its options (speaker labels, how exact the transcript is) right under the choice; Instant AI closes them.
+    // Human review adds a "Review options" row (speaker labels, how exact the transcript is) under Delivery speed. It stays folded, so
+    // two drop-downs are never open over each other; Instant AI has no such options, so the row goes away.
     const hrOptions = $("#hr-options");
-    if (hrOptions && hrOptions.dataset.tier !== tier) { hrOptions.dataset.tier = tier; hrOptions.open = !isAiTier; }
-    if (hrOptions) hrOptions.hidden = isAiTier;                   // nothing in it applies to Instant AI
+    if (hrOptions) { hrOptions.hidden = isAiTier; if (isAiTier) hrOptions.open = false; }
     // the window's title says what this order does
     const upTitle = $(".up-title");
     const titles = { transcribe: "Transcribe", translate: "Translate", dub: "Dub" };
@@ -1445,7 +1445,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
   // The extras and the human review options open as a small drop-down: a click elsewhere or Escape folds them away.
   function bindFoldAway() {
-    const folds = ["#extras", "#hr-options"].map((s) => $(s)).filter(Boolean);
+    const folds = ["#extras", "#hr-options", "#sec-delivery", "#sec-service", "#sec-lang"].map((s) => $(s)).filter(Boolean);
     document.addEventListener("click", (e) => { folds.forEach((d) => { if (d.open && !d.contains(e.target)) d.open = false; }); });
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;

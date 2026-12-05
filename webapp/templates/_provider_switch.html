@@ -2,7 +2,7 @@
    (an order's own page) a new choice is first asked about: for this order, or for the next orders. #}
 <section class="hub-card pf-switch" id="model-switch">
   <h2>Models in use</h2>
-  <p class="muted">Pick the provider each step uses for new jobs. Transkriptor and Azure Translator are the house choice until you change them; Automatic hands the choice back to the routing. An editor can still pick another provider for one section in the editor.</p>
+  <p class="muted">The provider each step uses. Automatic lets the routing choose.</p>
   <div class="pf-defaults">
     {% for s in provider_switch() %}
     <form method="post" action="/staff/providers/default" class="pf-default">

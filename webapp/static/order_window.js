@@ -19,6 +19,7 @@
   var main = card.querySelector(".ow-main");
   var SOURCES = ["upload", "youtube", "record", "cloud"];
   var recording = false;
+  var linkFirst = false;          // came for a cloud link: the same window (a device upload works too), with the cursor in the link box
   var openedOnArrival = card.classList.contains("ow-open");       // the page was reached with the window already open (from another page)
   var cameFrom = (function () {
     try {
@@ -31,6 +32,10 @@
   function sourceFromUrl() {
     var s = new URLSearchParams(location.search).get("source");
     return SOURCES.indexOf(s) >= 0 ? s : null;
+  }
+  function shown(source) {                                        // a cloud link is pasted in the upload view's link box
+    if (source === "cloud") { linkFirst = true; return "upload"; }
+    return source;
   }
   function startingSource() {
     if (isMeeting) return "meeting";
@@ -46,6 +51,7 @@
   }
   function focusFirst() {
     var s = card.getAttribute("data-source");
+    if (linkFirst && s === "upload") { linkFirst = false; s = "cloud"; }
     var target = s === "meeting" ? document.getElementById("meeting-url")
       : s === "youtube" ? document.getElementById("youtube-url-input")
       : s === "cloud" ? document.getElementById("youtube-url-input")
@@ -54,7 +60,7 @@
     if (target && target.focus) target.focus({ preventScroll: true });
   }
   function open(source) {
-    card.setAttribute("data-source", source || "upload");
+    card.setAttribute("data-source", shown(source) || "upload");
     card.classList.add("ow-open");
     root.classList.add("ow-lock");
     updateStep();
@@ -140,11 +146,11 @@
   // out of sight. Put the window back at its top once the page has settled (and after the load, which is when the browser does it).
   function toTop() { if (main) main.scrollTop = 0; }
   if (openedOnArrival) {
-    card.setAttribute("data-source", startingSource());
+    card.setAttribute("data-source", shown(startingSource()));
     updateStep();
     toTop(); window.addEventListener("load", toTop); setTimeout(toTop, 150);
     setTimeout(focusFirst, 120);
   } else {
-    card.setAttribute("data-source", startingSource());
+    card.setAttribute("data-source", shown(startingSource()));
   }
 })();

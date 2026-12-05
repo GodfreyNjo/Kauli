@@ -1,4 +1,5 @@
 """The staff overview: KPI cards, the overdue banner, the 30-day chart and quick actions, inside the new staff chrome."""
+import re
 import sys
 import time
 from pathlib import Path
@@ -28,8 +29,9 @@ def _staff_page(env, wav_bytes, overdue=False):
 def test_the_overview_has_the_cards_chart_and_quick_actions(env, wav_bytes):
     page = _staff_page(env, wav_bytes)
     for text in ("so-kpis", "Total Jobs", "In Progress", "In Review", "Completed", "Revenue", "Jobs, last 30 days", "Quick actions", "Review queue",
-                 "Manage clients", "Support inbox", "Let's keep things moving.", "staff-ui", "topbar-search-kbd", "Ctrl + K", "account-menu-role"):
+                 "Support inbox", "staff-ui", "topbar-search-kbd", "Ctrl + K", "account-menu-role"):
         assert text in page, text
+    assert "Let's keep things moving." not in page and "Manage clients" not in page   # no filler, nothing in the menu
     assert "so-alert" not in page                                                      # nothing overdue, no banner
 
 
@@ -97,9 +99,12 @@ def test_the_clients_list_and_a_client_page_follow_the_new_layout(env, wav_bytes
 
 def test_the_staff_sidebar_is_grouped_and_keeps_every_page(env, wav_bytes):
     page = _staff_get(env, wav_bytes, "/staff")
-    for section in ("Operations", "Insights", "Content", "Finance", "Help"):
-        assert f"<span>{section}</span>" in page, section
     side = page.split('<aside class="sidebar"')[1].split("</aside>")[0]
+    groups = re.sub(r'<div class="nav-sub">.*?</div>', '', side, flags=re.S)
+    top = re.findall(r'<span class="label">([^<]+)</span>', groups)
+    assert top == ["Overview", "Jobs", "Sales", "Customers", "Reports", "Content", "Guides", "Integrations",
+                   "Settings"], top
+    assert "snav-sec" not in side                                          # a few groups, no section headings
     for href in ("/staff", "/staff/jobs", "/staff/exceptions", "/staff/leads", "/staff/customers", "/staff/engagement", "/staff/winback", "/staff/exit-feedback", "/staff/support",
                  "/staff/ops", "/staff/analytics", "/staff/translations", "/staff/models", "/staff/providers", "/staff/blog", "/staff/blog-audio", "/staff/newsletter",
                  "/staff/billing", "/staff/payment-failures", "/staff/guide", "/staff/handbook", "/staff/resources", "/status", "/settings"):

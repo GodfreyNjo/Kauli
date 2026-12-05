@@ -125,7 +125,7 @@
     bar.className = "kp-restore"; bar.setAttribute("role", "status");
     var text = document.createElement("span"); text.textContent = "We kept what you had entered here. ";
     var again = document.createElement("button"); again.type = "button"; again.className = "kp-restore-reset"; again.textContent = "Start over";
-    var close = document.createElement("button"); close.type = "button"; close.className = "kp-restore-x"; close.setAttribute("aria-label", "Dismiss"); close.textContent = "×";
+    var close = document.createElement("button"); close.type = "button"; close.className = "kp-restore-x"; close.textContent = "Dismiss";
     bar.appendChild(text); bar.appendChild(again); bar.appendChild(close);
     entry.form.insertBefore(bar, entry.form.firstChild);
     close.addEventListener("click", function () { bar.remove(); });

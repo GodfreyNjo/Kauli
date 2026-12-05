@@ -147,8 +147,9 @@ def waiting_to_pay(user_id: str) -> dict | None:
     name = (o["original_filename"] or "Your recording").strip()
     name = name if len(name) <= 48 else name[:45] + "..."
     return {"state": "waiting_to_pay", "title": "Your order is waiting for payment",
-            "text": f"\"{name}\" is uploaded and set up. It starts as soon as you pay ${float(o['cost_usd']):.2f}.",
-            "cta": "Pay now", "url": f"/account/orders/{o['id']}/pay"}
+            "text": f"{name} · ${float(o['cost_usd']):.2f}",
+            "cta": "Pay now", "url": f"/account/orders/{o['id']}/pay",
+            "cancel_url": f"/account/orders/{o['id']}/cancel"}
 
 
 def next_step(user_id: str, now: float | None = None) -> dict | None:

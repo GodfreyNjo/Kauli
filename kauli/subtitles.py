@@ -4,8 +4,11 @@ half your early clients will want the subtitle file more than the audio.
 How a caption is laid out is one set of rules, applied to every file we deliver (SRT, VTT, the captions burned into a
 video and the live captions in the order preview):
 
-* at most 2 lines on screen at a time;
-* each line at most 42 characters, spaces included (20 for Chinese, Japanese and Korean, which have no spaces);
+* at most 2 lines on screen at a time (one line on request);
+* each line at most 42 characters, spaces included (20 for Chinese, Japanese and Korean, which have no spaces), or 32
+  (16) on request;
+* a caption starts when its first word is spoken and ends when its last word is, from the recogniser's word times,
+  and is split where the speaker pauses for 1.5 seconds or more;
 * a reading speed of about 20 characters a second, never asked to go past 30: a caption that would be read too fast
   stays up a little longer, but only into silence, never over the next caption;
 * an editor decides when a caption drops. A caption that ends a sentence (a full stop, question mark or exclamation mark) or
@@ -31,10 +34,15 @@ MAX_CAPTION_DISPLAY_MS = 6000
 MAX_LINES = 2
 MAX_LINE_CHARS = 42
 MAX_LINE_CHARS_CJK = 20
+SHORT_LINE_CHARS = 32     # a shorter line on request, as for phones and vertical video
+SHORT_LINE_CHARS_CJK = 16
+Shape = tuple[int, int]   # a caption layout: (lines on screen, characters a line)
+STANDARD: Shape = (MAX_LINES, MAX_LINE_CHARS)
 MIN_CAPTION_MS = 1000
 READING_CPS = 20          # the comfortable speed we aim for
 MAX_CPS = 30              # the most we ever ask a viewer to read
 CUE_GAP_MS = 40           # a clear frame between two captions
+PAUSE_SPLIT_MS = 1500     # a caption is split where the speaker stops this long, so it is not on screen over silence
 
 _CJK = re.compile(r"[぀-ヿ㐀-鿿가-힯]")
 _CJK_BREAKS = "。，、；：？！,.;:?!"
@@ -76,17 +84,18 @@ def _is_cjk(text: str) -> bool:
     return bool(letters) and sum(1 for c in letters if _CJK.match(c)) / len(letters) > 0.3
 
 
-def _wrap_lines(text: str) -> list[str]:
+def _wrap_lines(text: str, chars: int = MAX_LINE_CHARS) -> list[str]:
     """Greedy word-wrap (never mid-word) at the line limit. Chinese, Japanese and Korean are cut by characters, at a
     punctuation mark when one is close to the limit."""
     text = " ".join(text.split())
     if not text:
         return []
     if _is_cjk(text):
+        limit = MAX_LINE_CHARS_CJK if chars >= MAX_LINE_CHARS else SHORT_LINE_CHARS_CJK
         lines, rest = [], text
-        while len(rest) > MAX_LINE_CHARS_CJK:
-            cut = MAX_LINE_CHARS_CJK
-            for i in range(MAX_LINE_CHARS_CJK, MAX_LINE_CHARS_CJK - 7, -1):
+        while len(rest) > limit:
+            cut = limit
+            for i in range(limit, limit - 7, -1):
                 if rest[i - 1] in _CJK_BREAKS:
                     cut = i
                     break
@@ -98,7 +107,7 @@ def _wrap_lines(text: str) -> list[str]:
     lines, current = [], ""
     for word in text.split(" "):
         candidate = f"{current} {word}".strip()
-        if len(candidate) <= MAX_LINE_CHARS or not current:
+        if len(candidate) <= chars or not current:
             current = candidate
         else:
             lines.append(current)
@@ -114,14 +123,14 @@ def _wrap_caption_text(text: str) -> str:
     return "\n".join(lines) if lines else text
 
 
-def _groups(text: str) -> list[str]:
-    """The text as captions of at most two lines each, ending a caption at a comma or full stop when one falls on the
-    first line rather than splitting a clause in half."""
-    lines = _wrap_lines(text)
+def _groups(text: str, max_lines: int = MAX_LINES, chars: int = MAX_LINE_CHARS) -> list[str]:
+    """The text as captions of at most `max_lines` lines each, ending a two-line caption at a comma or full stop when
+    one falls on the first line rather than splitting a clause in half."""
+    lines = _wrap_lines(text, chars)
     groups, i = [], 0
     while i < len(lines):
-        take = lines[i:i + MAX_LINES]
-        if len(take) == MAX_LINES and i + MAX_LINES < len(lines):
+        take = lines[i:i + max_lines]
+        if len(take) == max_lines > 1 and i + max_lines < len(lines):
             ends_clause = lambda l: l.rstrip()[-1:] in _CJK_BREAKS            # noqa: E731
             if ends_clause(take[0]) and not ends_clause(take[1]):
                 take = take[:1]
@@ -163,7 +172,7 @@ def _lift_punctuation(parts: list[str]) -> list[str]:
     return out
 
 
-def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
+def _pieces(paragraphs: list[str], break_after: bool, shape: Shape = STANDARD) -> list[tuple[str, bool]]:
     """A segment's text as captions, each with whether the editor closed it. A sound tag, anything in [square
     brackets] such as [MUSIC PLAYING], is a caption of its own and the only thing on screen while it shows: it never
     shares a caption with the words before or after it, and it is never closed early, so it stays until the speech
@@ -173,7 +182,7 @@ def _pieces(paragraphs: list[str], break_after: bool) -> list[tuple[str, bool]]:
         last_para = k == len(paragraphs) - 1
         parts = _lift_punctuation([part.strip() for part in _TAG.split(para) if part.strip()])
         for m, part in enumerate(parts):
-            groups = _groups(part)
+            groups = _groups(part, *shape)
             if _TAGGED.fullmatch(part):
                 pieces.extend((g, False) for g in groups)
                 continue
@@ -220,7 +229,7 @@ def _hold(words: list[list[int]]) -> list[list[int]]:
     return [[s, max(e, min(words[i + 1][0], e + 250)) if i + 1 < len(words) else e] for i, (s, e) in enumerate(words)]
 
 
-def _spread(seg, pieces: list[tuple[str, bool]]) -> list[list]:
+def _spread(seg, pieces: list[tuple[str, bool]], chars: int = MAX_LINE_CHARS) -> list[list]:
     """One segment's captions as [start, end, text, closed, word times], its time shared out by text length."""
     span = max(seg.end_ms - seg.start_ms, MIN_CAPTION_MS)
     weights = [max(1, len(g.replace("\n", ""))) for g, _ in pieces]
@@ -232,15 +241,55 @@ def _spread(seg, pieces: list[tuple[str, bool]]) -> list[list]:
         n = len(g.split()) if s else 0
         rows.append([round(t), round(t + share), g, closed, times[k:k + n]])
         k, t = k + n, t + share
+    return _on_the_words(seg, rows, chars)
+
+
+def _at_pauses(row: list, chars: int) -> list[list]:
+    """A caption the speaker pauses in the middle of, as one caption per stretch of speech."""
+    g, closed, times = row[2], row[3], row[4]
+    tokens = g.split()
+    if len(tokens) != len(times) or _is_cjk(g):
+        return [row]
+    cuts = [i for i in range(1, len(times)) if times[i][0] - times[i - 1][1] >= PAUSE_SPLIT_MS]
+    out = []
+    for a, b in zip([0, *cuts], [*cuts, len(tokens)], strict=True):
+        part = "\n".join(_wrap_lines(" ".join(tokens[a:b]), chars))
+        out.append([times[a][0], times[b - 1][1], part, closed if b == len(tokens) else True, times[a:b]])
+    return out
+
+
+def _on_the_words(seg, rows: list[list], chars: int = MAX_LINE_CHARS) -> list[list]:
+    """Where the recogniser heard the words, a caption starts on its first word and ends on its last (the way the
+    leading caption services time them), and a sound tag fills the gap before the words that follow it."""
+    if not (getattr(seg, "words", None) or getattr(seg, "voiced", None)):
+        return rows                                           # no real speech times: keep the even share
+    for row in rows:
+        if row[4]:
+            row[0], row[1] = row[4][0][0], max(row[4][-1][1], row[4][0][0] + 1)
+    rows = [part for row in rows for part in (_at_pauses(row, chars) if row[4] else [row])]
+    for i, row in enumerate(rows):
+        if not row[4]:
+            before = rows[i - 1][1] if i else seg.start_ms
+            after = rows[i + 1][0] if i + 1 < len(rows) else seg.end_ms
+            row[0] = min(max(before, seg.start_ms), max(after - 1, seg.start_ms))
+            row[1] = max(after, row[0] + 1)
     return rows
 
 
-def build_cues(job: Job, source: bool = False) -> list[tuple[int, int, str]]:
+def layout(lines: int | str | None = None, chars: int | str | None = None) -> tuple[int, int]:
+    """A caption layout a customer can ask for: one or two lines, standard (42) or short (32) lines. Anything else is
+    the standard two lines of 42 characters."""
+    n = 1 if str(lines) == "1" else MAX_LINES
+    c = SHORT_LINE_CHARS if str(chars) == str(SHORT_LINE_CHARS) else MAX_LINE_CHARS
+    return n, c
+
+
+def build_cues(job: Job, source: bool = False, shape: Shape = STANDARD) -> list[tuple[int, int, str]]:
     """The captions to deliver, as (start_ms, end_ms, text) in time order, by the module's rules."""
-    return [(s, e, text) for s, e, text, _ in timed_cues(job, source)]
+    return [(s, e, text) for s, e, text, _ in timed_cues(job, source, shape)]
 
 
-def timed_cues(job: Job, source: bool = False) -> list[tuple[int, int, str, list[list[int]]]]:
+def timed_cues(job: Job, source: bool = False, shape: Shape = STANDARD) -> list[tuple[int, int, str, list[list[int]]]]:
     """build_cues() with when each caption's words are spoken: (start_ms, end_ms, text, [[start, end], ...]).
 
     source_final_text, not source_transcript - a human's correction to the ASR output must win here too, same as
@@ -255,10 +304,10 @@ def timed_cues(job: Job, source: bool = False) -> list[tuple[int, int, str, list
         following = next((o for o in included[n + 1:] if (o.source_final_text if source else o.written_text).strip()), None)
         break_after = bool(following is not None and getattr(following, "para_start_source" if source else "para_start_target", False))
         paragraphs = [p for p in re.split(r"\n\n+", text) if p.strip()]
-        pieces = _pieces(paragraphs, break_after)
+        pieces = _pieces(paragraphs, break_after, shape)
         if not pieces:
             continue
-        raw.extend(_spread(seg, pieces))
+        raw.extend(_spread(seg, pieces, shape[1]))
     raw.sort(key=lambda c: c[0])
     media_end = int(getattr(job, "source_duration_ms", 0) or 0)
     cues: list[tuple[int, int, str, list[list[int]]]] = []
@@ -288,17 +337,18 @@ def cue_dicts(job: Job, source: bool = False) -> list[dict]:
             for s, e, t, w in timed_cues(job, source)]
 
 
-def to_srt(job: Job, source: bool = False) -> str:
-    return "\n".join(f"{i}\n{_ts(s)} --> {_ts(e)}\n{text}\n" for i, (s, e, text) in enumerate(build_cues(job, source), start=1))
+def to_srt(job: Job, source: bool = False, shape: Shape = STANDARD) -> str:
+    cues = build_cues(job, source, shape)
+    return "\n".join(f"{i}\n{_ts(s)} --> {_ts(e)}\n{text}\n" for i, (s, e, text) in enumerate(cues, start=1))
 
 
 VTT_TOP = " line:8% position:50% align:center"          # the top of the picture, clear of a lower-third
 
 
-def to_vtt(job: Job, source: bool = False) -> str:
+def to_vtt(job: Job, source: bool = False, shape: Shape = STANDARD) -> str:
     out = ["WEBVTT", ""]
     ranges = getattr(job, "top_ranges", None)
-    for s, e, text in build_cues(job, source):
+    for s, e, text in build_cues(job, source, shape):
         out.append(f"{_ts(s, '.')} --> {_ts(e, '.')}{VTT_TOP if is_top(s, e, ranges) else ''}")
         out.append(text)
         out.append("")

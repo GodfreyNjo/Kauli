@@ -4,9 +4,8 @@
 <div class="so-head">
   <div>
     <h1>Good {{ greeting }}, {{ user['display_name'].split(' ')[0] }} <span aria-hidden="true">&#128075;</span></h1>
-    <p>Here's what's happening with your jobs today.</p>
   </div>
-  <div class="so-date"><strong>{{ today_label }}</strong><span>Let's keep things moving.</span></div>
+  <div class="so-date"><strong>{{ today_label }}</strong></div>
 </div>
 
 <div class="so-kpis">
@@ -15,7 +14,7 @@
     <span class="so-kpi-value">{{ total_jobs }}</span>
     <span class="so-kpi-hint">
       {% if jobs_pct_change is not none %}<span class="so-chip {{ 'up' if jobs_pct_change >= 0 else 'down' }}">{{ trend_arrow(jobs_pct_change) }}{{ '+' if jobs_pct_change >= 0 else '' }}{{ jobs_pct_change }}%</span> vs last 30 days
-      {% else %}No prior 30 days to compare{% endif %}
+      {% else %}Last 30 days{% endif %}
     </span>
   </div>
   <div class="so-kpi">
@@ -33,7 +32,7 @@
     <span class="so-kpi-value">{{ completed_total }}</span>
     <span class="so-kpi-hint">
       {% if completed_pct_change is not none %}<span class="so-chip {{ 'up' if completed_pct_change >= 0 else 'down' }}">{{ trend_arrow(completed_pct_change) }}{{ '+' if completed_pct_change >= 0 else '' }}{{ completed_pct_change }}%</span> vs last 30 days
-      {% else %}No prior 30 days to compare{% endif %}
+      {% else %}Last 30 days{% endif %}
     </span>
   </div>
   <div class="so-kpi">
@@ -41,7 +40,7 @@
     <span class="so-kpi-value">${{ "%.2f"|format(revenue_this_month) }}</span>
     <span class="so-kpi-hint">
       {% if revenue_pct_change is not none %}<span class="so-chip {{ 'up' if revenue_pct_change >= 0 else 'down' }}">{{ trend_arrow(revenue_pct_change) }}{{ '+' if revenue_pct_change >= 0 else '' }}{{ revenue_pct_change }}%</span> vs last month
-      {% else %}No prior month to compare{% endif %}
+      {% else %}This month{% endif %}
     </span>
   </div>
 </div>
@@ -67,10 +66,8 @@
   <section class="so-card" aria-labelledby="so-qa-h">
     <div class="so-card-head"><h2 id="so-qa-h">Quick actions</h2></div>
     <ul class="so-actions">
-      <li><a href="/staff/jobs"><span class="so-act-ic tone-blue">{{ icon_svg('eye') }}</span><span class="so-act-text"><strong>Review queue</strong><small>{{ in_review }} job{{ '' if in_review == 1 else 's' }} waiting for a human</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
-      <li><a href="/staff/jobs"><span class="so-act-ic tone-violet">{{ icon_svg('checklist') }}</span><span class="so-act-text"><strong>View all jobs</strong><small>Check status and progress</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
-      <li><a href="/staff/customers"><span class="so-act-ic tone-green">{{ icon_svg('users') }}</span><span class="so-act-text"><strong>Manage clients</strong><small>Add or update client details</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
-      <li><a href="/staff/support"><span class="so-act-ic tone-amber">{{ icon_svg('message') }}</span><span class="so-act-text"><strong>Support inbox</strong><small>Answer open support tickets</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
+      <li><a href="/staff/jobs"><span class="so-act-ic tone-blue">{{ icon_svg('eye') }}</span><span class="so-act-text"><strong>Review queue</strong><small>{{ in_review }} waiting</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
+      <li><a href="/staff/support"><span class="so-act-ic tone-amber">{{ icon_svg('message') }}</span><span class="so-act-text"><strong>Support inbox</strong><small>Open tickets</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
       <li><a href="/staff/integrations" id="home-integrations"><span class="so-act-ic tone-violet">{{ icon_svg('puzzle') }}</span><span class="so-act-text"><strong>Integrations</strong><small>Send your alerts to Slack, Teams or a webhook</small></span><span class="so-act-go" aria-hidden="true">&rsaquo;</span></a></li>
     </ul>
   </section>
@@ -103,7 +100,7 @@
           {% for o in active_jobs %}
           {% set ts = tat_status(o['tat_start_at'], o['deadline_at']) %}
           <tr data-status="{{ o['status'] }}" class="clickable-row" data-href="/staff/orders/{{ o['id'] }}" tabindex="0">
-            <td class="ellipsis-cell" title="{{ o['original_filename'] }}">{% if o['is_rush'] %}<span title="Rush order" style="color:var(--err);">⚡</span> {% endif %}{{ o['original_filename'] }}</td>
+            <td class="ellipsis-cell" style="max-width:220px;" title="{{ o['original_filename'] }}">{% if o['is_rush'] %}<span title="Rush order" style="color:var(--err);">⚡</span> {% endif %}{{ o['original_filename'] }}</td>
             <td class="ellipsis-cell" style="max-width:120px;">{{ o['client_name'] }}</td>
             <td style="font-family: var(--font-mono); font-size: 0.8rem; white-space:nowrap;">{{ o['source_lang'] }} → {{ o['target_lang'] }}</td>
             <td style="white-space:nowrap;"><span class="status status-{{ o['status'] }}">{{ o['status'].replace('_', ' ') }}</span></td>
@@ -126,7 +123,7 @@
         <button type="button" class="card-collapse-toggle" aria-expanded="false" aria-label="Expand">&#9662;</button>
       </div>
       <div class="card-collapse-body">
-        <p class="muted" style="margin-top:-6px;">Minutes processed, last 30 days</p>
+        <p class="muted" style="margin-top:-6px;">Minutes, last 30 days</p>
         {% if not top_clients %}
           <p class="muted">No usage yet.</p>
         {% else %}
@@ -149,7 +146,7 @@
 
   <div class="overview-side">
     <div class="card card-collapsible" data-collapse-key="overview-review-queue">
-      <div class="overview-card-head">
+      <div class="card-head-row">
         <h2>My review queue</h2>
         <div style="display:flex; align-items:center; gap:10px;">
           <a href="/staff/jobs" class="overview-viewall">View all ({{ in_review }}) &rarr;</a>
@@ -186,7 +183,7 @@
     </div>
 
     <div class="card card-collapsible" data-collapse-key="overview-activity">
-      <div class="overview-card-head">
+      <div class="card-head-row">
         <h2>Recent activity</h2>
         <button type="button" class="card-collapse-toggle" aria-expanded="false" aria-label="Expand">&#9662;</button>
       </div>

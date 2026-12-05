@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12392 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12397 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -64,7 +64,7 @@ docstring instead, then run the script.
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `email_check.py` | 72 | Whether an address someone types is one we can really reach, without making them confirm it first |
 | `email_prefs.py` | 103 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
-| `engagement.py` | 269 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
+| `engagement.py` | 270 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
 | `friendly_errors.py` | 62 | Bare error messages ("Order not found.") shown to a person as a page with the site around it and a way back |
 | `funnel_audit.py` | 414 | Sign-up funnel audit: who signs up, how far they get, where they stop, and what staff can do to help |
@@ -116,7 +116,7 @@ docstring instead, then run the script.
 | `notion_export.py` | 141 | Send a finished transcript to a customer's own Notion workspace |
 | `onboarding.py` | 195 | Getting a new customer's first order ready with as little friction as possible, while keeping the platform safe |
 | `order_ai_assist.py` | 164 | AI summary and Q&A for a client's own delivered order - a real Claude call grounded in that order's own final, human-reviewed transcript text, not a feature "pulled from Transkriptor": Transkriptor's ... |
-| `order_delete.py` | 89 | A customer deletes an order: the recording and every file made from it go at once, like the leading services |
+| `order_delete.py` | 105 | A customer deletes an order: the recording and every file made from it go at once, like the leading services |
 | `order_emails.py` | 100 | The "your order is ready" email, written the way the leading services write it |
 | `order_instructions.py` | 72 | Change an order's instructions after reaching the payment page, then carry on paying |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
@@ -210,7 +210,7 @@ docstring instead, then run the script.
 | `providers/tts.py` | 467 | TTS providers |
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 147 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
-| `subtitles.py` | 305 | SRT / WebVTT writers |
+| `subtitles.py` | 355 | SRT / WebVTT writers |
 | `timing.py` | 106 | Duration fitting |
 | `voice_match.py` | 98 | Choosing the most fitting ready-made voice for each speaker of a dub |
 | `word_sync.py` | 84 | Where the speech really is, so words are timed to it |

@@ -67,6 +67,7 @@ def test_the_contractor_sees_their_work_and_agreement_and_nobody_elses(env, dub)
     _as(env, me)
     page = env.client.get("/actor")
     assert page.status_code == 200 and "Assigned work" in page.text and "How you are paid" in page.text
+    assert "Before you start" in page.text                                              # the steps left to set up
     agreement = env.client.get(f"/contractor-agreement/{actor_id}")
     assert agreement.status_code == 200 and "not as an employee" in agreement.text
     assert env.client.get("/contractor-agreement/someone-else", follow_redirects=False).status_code == 303

@@ -280,8 +280,8 @@
           </fieldset>
           </details>
 
-      <details class="ow-more" id="hr-options"{% if form_values.get('instr_speaker_ids') or form_values.get('instr_verbatim_level', 'clean_read') != 'clean_read' %} open{% endif %}>
-      <summary><span class="hr-t">Human review options</span><span class="hr-sub">: speaker labels, clean read or verbatim</span></summary>
+      <details class="ow-sec" name="ow-acc" id="hr-options">
+      <summary><span class="ow-sec-t">Review options</span><span class="ow-sec-v" id="sec-review-v"></span></summary>
       <div class="hr-body">
       <label class="checkbox" id="speaker-label-field">
         <input type="checkbox" name="instr_speaker_ids" value="1" {% if form_values.get('instr_speaker_ids') %}checked{% endif %}>
@@ -424,7 +424,7 @@
          manual transcription charge on top of the service rate below.</p>
           </details>
 
-          <details class="od-more extras-box" id="extras" {% if form_values.get('addon_video_deliverables') or form_values.get('addon_human_voice_over') or form_values.get('addon_audio_cleanup') or form_values.get('addon_premium_voice') or form_values.get('voice_clone_consent') or form_values.get('rush') %}open{% endif %}>
+          <details class="od-more extras-box" name="ow-acc" id="extras" {% if form_values.get('addon_video_deliverables') or form_values.get('addon_human_voice_over') or form_values.get('addon_audio_cleanup') or form_values.get('addon_premium_voice') or form_values.get('voice_clone_consent') or form_values.get('rush') %}open{% endif %}>
             <summary>Add extras (optional)</summary>
             <div class="extras-body">
               {% if not plans[plan]['video_deliverables'] %}

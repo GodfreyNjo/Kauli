@@ -64,6 +64,7 @@ from . import blog_images, demos, friendly_errors, sales_documents, transcripts 
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
 from kauli.subtitles import to_srt, to_vtt, cue_dicts, _wrap_caption_text, _display_end_ms  # noqa: E402
+from kauli.subtitles import layout as caption_layout  # noqa: E402
 
 WEBAPP_DIR = Path(__file__).parent
 UPLOAD_DIR = WEBAPP_DIR / "data" / "uploads"
@@ -9413,6 +9414,7 @@ EXPORT_FORMATS = {
     "pdf": ("application/pdf", "pdf"),
     "csv": ("text/csv; charset=utf-8", "csv"),
     "srt": ("application/x-subrip; charset=utf-8", "srt"),
+    "vtt": ("text/vtt; charset=utf-8", "vtt"),
 }
 
 
@@ -9420,10 +9422,12 @@ def _flag(value: str | None, default: bool = True) -> bool:
     return default if value is None else value.strip().lower() in ("1", "true", "yes", "on")
 
 
-def _export_transcript(job, order, fmt: str, side: str, split: str, timestamps: bool, speakers: bool) -> tuple[bytes, str]:
-    """(bytes, filename) for a transcript download; raises ValueError with a customer-readable reason."""
+def _export_transcript(job, order, fmt: str, side: str, split: str, timestamps: bool, speakers: bool,
+                       shape: tuple[int, int] | None = None) -> tuple[bytes, str]:
+    """(bytes, filename) for a transcript download; raises ValueError with a customer-readable reason. `shape` is the
+    caption layout for SRT and VTT: (lines on screen, characters per line)."""
     if fmt not in EXPORT_FORMATS:
-        raise ValueError("Choose a format: Word, PDF, text, SRT or CSV.")
+        raise ValueError("Choose a format: Word, PDF, text, SRT, VTT or CSV.")
     side = client_view.side(order, side)
     split = split if split in ("line", "speaker", "single") else "line"
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(order["original_filename"] or "transcript").stem).strip("_") or "transcript"
@@ -9438,10 +9442,10 @@ def _export_transcript(job, order, fmt: str, side: str, split: str, timestamps: 
         data = transcript_export.to_csv(job, timestamps, speakers, side)
     else:
         try:
-            text = to_srt(job, source=(side != "target"))
+            text = (to_srt if fmt == "srt" else to_vtt)(job, source=(side != "target"), shape=shape or caption_layout())
         except (AttributeError, TypeError):
             text = ""
-        if not text.strip():
+        if not text.strip() or text.strip() == "WEBVTT":
             raise ValueError("There is nothing to put in a subtitle file yet.")
         data = text.encode("utf-8")
     return data, f"{stem}_transcript.{EXPORT_FORMATS[fmt][1]}"
@@ -9471,7 +9475,8 @@ def client_export_transcript(request: Request, order_id: str, format: str = "doc
     if job is None:
         return JSONResponse({"error": "Not ready yet."}, status_code=404)
     try:
-        data, filename = _export_transcript(job, order, format.lower(), side, split, _flag(timestamps), _flag(speakers))
+        data, filename = _export_transcript(job, order, format.lower(), side, split, _flag(timestamps), _flag(speakers),
+                                            caption_layout(request.query_params.get("lines"), request.query_params.get("chars")))
     except ValueError as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     account_hub.track_feature(request, "transcript_download", format=format.lower(), side=side, split=split)
@@ -10543,7 +10548,7 @@ def staff_jobs(request: Request):
                             datetime.fromtimestamp(now).day).timestamp()
     delivered_today_n = sum(1 for r in rows if r["order"]["status"] == "delivered" and r["order"]["status_changed_at"] >= today_start)
 
-    service_level_labels = {k: v["name"] for k, v in billing.SERVICE_LEVELS.items()}
+    service_level_labels = {"transcribe": "Transcription", "translate": "Translation", "dub": "Full dub"}   # short, for the queue
     trend = db.daily_job_trend(days=28)
     recent, earlier = trend[-14:], trend[:-14]
 

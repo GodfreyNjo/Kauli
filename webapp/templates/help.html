@@ -6,6 +6,7 @@
 <p class="muted" style="margin-top:0;">Common questions about what's happening with your order, your minutes,
    and your account. If nothing here solves it, email us directly - a real person reads every
    message, not a bot.</p>
+{% if user and user['role'] == 'client' %}<p><a href="/account/resources">Guides and how-to videos &rarr;</a></p>{% endif %}
 
 <div class="card">
   <details class="m-faq-item" open>

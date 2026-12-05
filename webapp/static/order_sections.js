@@ -1,10 +1,10 @@
-/* The order window's choices (delivery speed, service, languages) are rows that open one at a time and show what is chosen in one line, so
+/* The order window's choices (delivery speed, review options, service, languages, extras) are rows that open one at a time and show what is chosen in one line, so
  * the window stays short at any size and never needs scrolling. This script only keeps each row's one-line answer up to date, and
  * closes the others when one opens (the browser does it too where it supports the `name` on <details>; this is for the rest).
  */
 (function () {
   "use strict";
-  var rows = [].slice.call(document.querySelectorAll("details.ow-sec"));
+  var rows = [].slice.call(document.querySelectorAll("details.ow-sec, details#extras"));
   if (!rows.length) return;
 
   function text(el) { return el ? el.textContent.replace(/\s+/g, " ").trim() : ""; }
@@ -33,6 +33,8 @@
     put("sec-delivery-v", checkedLabel("review_tier"));
     put("sec-service-v", checkedLabel("service_level"));
     put("sec-lang-v", languages());
+    var speakers = document.querySelector('input[name="instr_speaker_ids"]');
+    put("sec-review-v", checkedLabel("instr_verbatim_level") + (speakers && speakers.checked ? " · " + (window.kauliT ? window.kauliT("Speakers") : "Speakers") : ""));
   }
 
   rows.forEach(function (row) {
@@ -40,6 +42,11 @@
       if (!row.open) return;
       rows.forEach(function (other) { if (other !== row && other.open) other.open = false; });
     });
+  });
+  // picking a delivery speed or a service answers that row: it folds away, so the next row is in plain sight
+  document.addEventListener("change", function (e) {
+    var row = e.isTrusted && e.target && e.target.type === "radio" ? e.target.closest("#sec-delivery, #sec-service") : null;
+    if (row) setTimeout(function () { row.open = false; }, 180);
   });
   ["change", "input", "click"].forEach(function (type) {
     document.addEventListener(type, function () { setTimeout(sync, 0); setTimeout(sync, 250); });
