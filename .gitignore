@@ -26,3 +26,6 @@ webapp/data/
 # ever reaches a commit.
 *.db
 
+
+# the staff media library export (370 MB of video and audio): copied to the server, never committed
+marketing/media-library/
