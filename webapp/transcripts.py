@@ -54,7 +54,8 @@ def demo_video(base: str, scenario: dict, lang: str, name: str, speaker: str = "
     text = scenario["en"] if lang == "en" else scenario["tr"].get(lang, "")
     lines = [{"t": None, "stamp": "", "who": speaker, "text": s, "lang": lang} for s in _sentences(text)]
     file = STATIC / "demo" / f"{name}.mp4"
-    made = datetime.fromtimestamp(file.stat().st_mtime if file.exists() else 0, tz=timezone.utc).date().isoformat()
+    stamp = file.stat().st_mtime if file.exists() else 0
+    made = datetime.fromtimestamp(stamp, tz=timezone.utc).isoformat(timespec="seconds")      # Google wants a timezone
     data = {"@context": "https://schema.org", "@type": "VideoObject", "name": scenario.get("headline", "Kauli demo"),
             "description": scenario.get("label", "") + ": " + scenario.get("headline", ""), "inLanguage": lang,
             "thumbnailUrl": f"{base}/static/demo/{name}.jpg", "contentUrl": f"{base}/static/demo/{name}.mp4",

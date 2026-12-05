@@ -101,3 +101,12 @@ def test_the_demo_language_chips_are_drawn_before_the_script_runs(env):
     page = env.client.get("/try").text
     chip = page.split('id="dm-to">')[1].split("</span></span>")[0]
     assert re.search(r"<span>\w+", chip) and 'id="dm-from"><i class="lang-flag flag-en"' in page
+
+
+def test_video_upload_dates_carry_a_time_and_a_timezone(env):
+    from datetime import datetime
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
+    for path in ("/", "/dubbing"):
+        for video in (d for d in _jsonld(env.client.get(path).text) if d["@type"] == "VideoObject"):
+            stamp = datetime.fromisoformat(video["uploadDate"])                # Google: a full datetime with a timezone
+            assert "T" in video["uploadDate"] and stamp.tzinfo is not None, video["uploadDate"]
