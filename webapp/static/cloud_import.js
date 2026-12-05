@@ -82,6 +82,18 @@
   };
   var labels = { google: "Google Drive", onedrive: "OneDrive", dropbox: "Dropbox" };
 
+  // The order window has one box for every link: it asks these two before treating a link as a video page.
+  var CLOUD_HOSTS = /(^|\.)(drive\.google\.com|docs\.google\.com|dropbox\.com|1drv\.ms|onedrive\.live\.com|sharepoint\.com)$/i;
+  window.kauliIsCloudLink = function (link) {
+    try { return CLOUD_HOSTS.test(new URL(link).hostname); } catch (e) { return false; }
+  };
+  window.kauliImportLink = function (link) {
+    return fetch("/account/import/link", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ url: link }) })
+      .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error || "Could not get that file."); return d; }); })
+      .then(function (d) { if (window.kauliUseCloudFile) window.kauliUseCloudFile(d.upload_key, d.filename); return d; });
+  };
+
   // the link form is always there: it needs no keys
   var form = document.createElement("form");
   form.className = "ci-link";
@@ -115,7 +127,10 @@
   }
 
   fetch("/account/import/config", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (cfg) {
-    ["google", "onedrive", "dropbox"].filter(function (k) { return cfg[k]; }).forEach(function (k) {
+    var on = ["google", "onedrive", "dropbox"].filter(function (k) { return cfg[k]; });
+    var fold = box.closest("details");
+    if (fold && on.length) fold.classList.add("has-pickers");      // the drive pickers keep their own fold when their keys are set
+    on.forEach(function (k) {
       var b = document.createElement("button");
       b.type = "button"; b.textContent = "Pick from " + labels[k];
       b.addEventListener("click", function () { say(""); providers[k](cfg[k]).catch(function (e) { say(e.message || "That did not work. Try again."); }); });

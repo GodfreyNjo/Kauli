@@ -336,15 +336,35 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     fileBtn.addEventListener("click", () => setSource("file"));
     ytBtn.addEventListener("click", () => setSource("youtube"));
     setSource(ytBtn.classList.contains("active") ? "youtube" : "file");
+    // One box for every link: a Google Drive, Dropbox or OneDrive link is fetched at once (static/cloud_import.js) and becomes the
+    // file of the order; any other link is a video page.
+    let cloudTimer = null;
+    const isCloud = (v) => !!(v && window.kauliIsCloudLink && window.kauliIsCloudLink(v));
+    function importCloudLink(link) {
+      const status = $("#link-status");
+      const say = (text, tone) => { if (status) { status.hidden = !text; status.textContent = text || ""; status.dataset.tone = tone || ""; } };
+      say(kT("Getting your file..."));
+      window.kauliImportLink(link).then((d) => {
+        ytInput.value = "";
+        setSource("file");
+        say(kT("Ready: {name}", { name: d.filename }), "ok");
+      }).catch((e) => say((e && e.message) || kT("Could not get that file."), "bad"));
+    }
     if (ytInput) {
-      // typing or pasting a link makes YouTube the source
-      ytInput.addEventListener("input", () => { if (ytInput.value.trim()) ytBtn.click(); });
+      ytInput.addEventListener("input", () => {
+        const v = ytInput.value.trim();
+        clearTimeout(cloudTimer);
+        if (isCloud(v)) { cloudTimer = setTimeout(() => importCloudLink(v), 300); return; }
+        if (v) ytBtn.click();                          // typing or pasting a video link makes it the source
+      });
       ytInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); const go = $("#youtube-go"); if (go) go.click(); }
       });
     }
     const go = $("#youtube-go");
     if (go) go.addEventListener("click", () => {
+      const v = ytInput ? ytInput.value.trim() : "";
+      if (isCloud(v)) { clearTimeout(cloudTimer); importCloudLink(v); return; }
       ytBtn.click();
       if (SINGLE) { step1Valid(); return; }            // one screen: the same checks (and, for YouTube, the browser recorder), then Submit
       $("#wizard-next").click();                       // same checks as pressing Next
@@ -412,7 +432,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       return;
     }
     dz.classList.add("has-file");
-    text.textContent = fileQueue.length === 1 ? fileQueue[0].name : fileQueue.length + " files selected - click to add more";
+    text.textContent = kT("Add another file");                   // the files themselves are listed just below
     updatePricing();
     // the price estimate covers every file in the list
     const token = ++durationToken;
@@ -1433,8 +1453,25 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     });
   }
 
+  // "0:10 · $0.36" beside Submit: the total the order summary works out, shown where the decision is made
+  function bindFooterTotal() {
+    const out = $("#ow-total"), total = $("#price-total"), length = $("#price-duration");
+    if (!out || !total) return;
+    const sync = () => {
+      const t = total.textContent.trim(), d = length ? length.textContent.trim().replace(/\s*min$/, "") : "";
+      const known = !!d && !/^[-—]$/.test(d) && (fileQueue.length > 0 || !!resumedUploadKey);
+      out.hidden = !known;
+      out.textContent = known ? d + " · " + (t === "$0.00" ? kT("Free") : t) : "";
+    };
+    const watch = { childList: true, characterData: true, subtree: true };
+    new MutationObserver(sync).observe(total, watch);
+    if (length) new MutationObserver(sync).observe(length, watch);
+    sync();
+  }
+
   function init() {
     if (!$("#order-form")) return;
+    bindFooterTotal();
     bindFoldAway();
     bindStartOver();
     bindPrefsReset($("#order-form"));
@@ -1458,7 +1495,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     }
     // the home page's Record and From cloud cards land on the upload step at the right control
     if (landed === "record" || landed === "cloud") {
-      const target = document.getElementById(landed === "record" ? "rec-toggle" : "cloud-import");
+      const target = document.getElementById(landed === "record" ? "rec-toggle" : "youtube-url-input");
       // (in the order window nothing is scrolled: the window shows the control at the top, and order_window.js focuses it)
       if (target && !document.documentElement.classList.contains("ow-js")) { target.scrollIntoView({ block: "center" }); if (landed === "record") target.focus(); }
     }

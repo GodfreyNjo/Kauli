@@ -48,7 +48,7 @@
     var s = card.getAttribute("data-source");
     var target = s === "meeting" ? document.getElementById("meeting-url")
       : s === "youtube" ? document.getElementById("youtube-url-input")
-      : s === "cloud" ? document.getElementById("ci-link")
+      : s === "cloud" ? document.getElementById("youtube-url-input")
       : s === "record" ? document.getElementById("rec-toggle")
       : document.getElementById("dropzone");
     if (target && target.focus) target.focus({ preventScroll: true });

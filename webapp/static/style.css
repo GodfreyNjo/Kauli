@@ -11371,3 +11371,22 @@ button.tx-time { cursor: pointer; } button.tx-time:hover { text-decoration: unde
 .ask-send { min-height: 40px; }
 .breadcrumb { display: inline-block; padding-block: 4px; }
 .ig3-initial { text-shadow: 0 0 1px rgba(0, 0, 0, .35); }
+/* upload window, simplified (Dec 2026): one hint in the drop area, one link box, the price beside Submit */
+#new-project.ow-open .src-chips, #new-project.ow-open .dropzone .src-chips, #new-project.ow-open .mk-limits { display: none; }
+.dz-hint { margin: 8px 0 0; font-size: .82rem; color: var(--muted); }
+#new-project.ow-open .src-cloud:not(.has-pickers) { display: none; }
+#new-project.ow-open .src-cloud .ci-link { display: none; }
+#new-project.ow-open .src-right { margin: 8px 0 0; font-size: .78rem; color: var(--muted); }
+.src-link-status { margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
+.src-link-status[data-tone="ok"] { color: var(--ok); } .src-link-status[data-tone="bad"] { color: var(--err); }
+.ow-total { font-weight: 700; color: var(--heading-ink); white-space: nowrap; font-variant-numeric: tabular-nums; margin-right: 12px; }
+#new-project.ow-open .dropzone.has-file .mk-choose { background: var(--surface); color: var(--accent-text); border: 1px solid var(--border); box-shadow: none; }
+#new-project.ow-open .src-or { box-shadow: none; border-radius: 0; }       /* no leftover ring around "or" */
+@media (max-width: 899px) {
+  #new-project.ow-open .order-form > .exit-prompt { display: none; }      /* the assistant's corner button is always there */
+  #new-project.ow-open .wizard-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  #new-project.ow-open .ow-total { order: 1; margin: 0; }
+  #new-project.ow-open .wizard-submit { order: 2; margin-left: auto; }
+  #new-project.ow-open .wizard-actions-spacer { order: 3; flex-basis: 100%; justify-content: center; padding: 0; }
+  #new-project.ow-open .mk-free-banner { font-size: .8rem; }
+}

@@ -118,7 +118,7 @@
     });
     var hook = hooks[entry.form.id];
     if (draft.x && hook && hook.set) hook.set(draft.x);
-    return touched.length > 0 || !!draft.x;
+    return touched.length > 0;                                     // a remembered step alone is nothing the person typed: no note for it
   }
   function restoreBar(entry) {
     var bar = document.createElement("div");

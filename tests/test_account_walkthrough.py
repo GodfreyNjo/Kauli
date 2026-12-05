@@ -90,3 +90,17 @@ def test_a_saved_form_leaves_nothing_behind_and_scripts_refresh_after_a_change(e
     assert "if (en.sent) del(" in script                                # the unload save does not write it back
     home = env.client.get("/account/home").text
     assert "/static/persist.js?v=2" not in home and "/static/persist.js?v=" in home
+
+
+def test_the_upload_window_is_short_with_one_link_box_and_the_price_by_the_button(env):
+    page = env.client.get("/account").text
+    assert 'class="dz-hint">Audio or video, up to 2 GB each<' in page
+    assert 'placeholder="Paste a video or Drive link"' in page and 'title="Google Drive"' in page
+    assert "Supported platforms:" not in page                                  # the icons say it
+    assert 'id="ow-total"' in page and 'id="link-status"' in page
+    cloud = (STATIC / "cloud_import.js").read_text(encoding="utf-8")
+    assert "window.kauliIsCloudLink" in cloud and "window.kauliImportLink" in cloud
+    wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
+    assert "importCloudLink(" in wizard and "function bindFooterTotal" in wizard and 'kT("Add another file")' in wizard
+    persist = (STATIC / "persist.js").read_text(encoding="utf-8")
+    assert "return touched.length > 0;" in persist                       # a remembered step alone shows no note
