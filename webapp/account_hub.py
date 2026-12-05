@@ -1349,9 +1349,7 @@ def set_ad_spend(request: Request, spend: str = Form("")):
 
 # ================================================================================================ RESOURCES
 # Videos and guides for customers, inside the account only. Add a video here once it is on YouTube: {"id": "<the YouTube id>", ...}.
-VIDEOS = [
-    {"id": "i6R3flz8V1I", "title": "Kauli in 78 seconds", "about": "What Kauli does: transcripts, translation, dubbing and human review.", "length": "1:18", "thumb": "/static/promo-thumbnail.jpg"},
-]
+VIDEOS: list[dict] = []        # was: "Kauli in 78 seconds" (i6R3flz8V1I), taken out Dec 2026
 
 
 @router.get("/account/resources", response_class=HTMLResponse)

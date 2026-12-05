@@ -11,7 +11,7 @@
     <button type="button" class="ds-btn" data-wl-play>Watch the tour</button>
     <button type="button" class="ds-btn secondary" data-wl-close>Maybe later</button>
   </div>
-  <p class="muted wl-note">You can watch it any time under <a href="/account/resources">Resources</a>.</p>
+  <p class="muted wl-note">You can watch it any time under <a href="/account/resources">Resources</a>.{% for l in video_links() %}<br>Dubbing a film or series? <a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.title }}</a>{% endfor %}</p>
 </dialog>
 <script>
   (function () {

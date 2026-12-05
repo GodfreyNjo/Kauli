@@ -5424,6 +5424,7 @@ a.pager-num:hover, a.pager-step:hover { border-color: var(--brand-blue); backgro
 .rs-videos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
 .rs-video h3 { margin: 10px 0 2px; font-size: 1rem; }
 .rs-video p { margin: 0; font-size: 0.88rem; }
+.rs-more { margin: 14px 0 0; font-size: 0.92rem; }
 .rs-video .promo-video { margin: 0; }
 .rs-guides, .rs-links { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 12px; }
 .rs-guides li { display: grid; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }

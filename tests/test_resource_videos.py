@@ -32,8 +32,8 @@ def test_customers_watch_the_walkthrough_without_a_download(env, tmp_path):
     assert 'src="/account/resources/video/getting-started.mp4"' in page and 'controlslist="nodownload' in page
     learn = page.split('id="rs-learn"')[1].split("</section>")[0]
     assert "/staff/resources/videos/" not in page and not re.search(r"\sdownload[\s>=]", learn)    # no download link
-    assert 'src="/account/resources/video/studios.mp4"' in page                  # the studios video is for everyone
-    assert 'src="/account/resources/video/promo-translation.mp4"' in page        # the promos are for customers too
+    assert 'src="/account/resources/video/studios.mp4"' not in page   # only the walk-through plays in the account
+    assert "promo-translation" not in page and "promo-dubbing" not in page and "i6R3flz8V1I" not in page
     r = env.client.get("/account/resources/video/getting-started.mp4")
     assert r.status_code == 200 and r.headers["content-type"] == "video/mp4"
     assert "attachment" not in r.headers.get("content-disposition", "")
@@ -45,8 +45,12 @@ def test_customers_watch_the_walkthrough_without_a_download(env, tmp_path):
 def test_once_on_youtube_the_video_plays_from_there(env, tmp_path):
     _files(env, tmp_path)
     env.monkeypatch.setitem(resource_videos.YOUTUBE, "getting-started", "abcDEF12345")
+    env.monkeypatch.setitem(resource_videos.YOUTUBE, "studios", "IDW9TOdnkhk")
     page = env.client.get("/account/resources").text
     assert 'data-video-id="abcDEF12345"' in page and 'src="/account/resources/video/getting-started.mp4"' not in page
+    assert 'href="https://youtu.be/IDW9TOdnkhk"' in page and 'data-video-id="IDW9TOdnkhk"' not in page  # a link
+    home = env.client.get("/account/home").text
+    assert 'href="https://youtu.be/IDW9TOdnkhk"' in home.split('id="welcome-dlg"')[1].split("</dialog>")[0]
 
 
 def test_a_new_account_is_offered_the_tour_once_on_home(env, tmp_path):

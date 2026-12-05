@@ -271,7 +271,7 @@ def test_resources_is_inside_the_account_with_the_promo_and_guides_you_can_hear(
     post = _post(env)
     _make(env, monkeypatch, post)
     page = env.client.get("/account/resources").text
-    assert "Resources" in page and 'data-video-id="i6R3flz8V1I"' in page and "/static/promo-thumbnail.jpg" in page
+    assert "Resources" in page and "i6R3flz8V1I" not in page        # the old promo is gone; only the walk-through
     assert "<iframe" not in page.split("<script>")[0] and "youtube-nocookie.com/embed/" in page
     assert "How to Publish Transcripts with Webhooks" in page and "/blog-audio/webhooks-guide-summary.mp3" in page and "/podcast.xml" in page
     assert 'href="/help"' in page and 'href="/docs/api"' in page and 'href="/account/resources"' in page
@@ -281,4 +281,4 @@ def test_the_promo_is_not_on_any_public_page(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
     for path in ("/", "/blog", "/solutions/call-centers", "/try"):
         html = env.client.get(path).text
-        assert "i6R3flz8V1I" not in html and "promo-video" not in html, path
+        assert "i6R3flz8V1I" not in html and "promo-thumbnail" not in html, path

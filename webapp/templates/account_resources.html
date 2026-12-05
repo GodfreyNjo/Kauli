@@ -22,6 +22,7 @@
       </article>
       {% endfor %}
     </div>
+    {% for l in video_links() %}<p class="rs-more">Dubbing a film or series? <a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.title }}</a></p>{% endfor %}
   </section>
   {% endif %}
 

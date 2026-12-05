@@ -22,15 +22,16 @@ router = APIRouter()
 A = None
 VIDEO_DIR = Path(__file__).parent / "data" / "resource_videos"
 
-# slug: who may watch it ("clients" or "staff"), file stem, title, what it shows
+# slug: who sees it ("clients": a video in Resources, "link": only a link to it on YouTube, "staff"), file stem,
+# title, what it shows
 VIDEOS = {
     "getting-started": ("clients", "kauli-getting-started", "Getting started with Kauli",
                         "Your home, placing an order, your transcript, downloads, dubbing, billing and help."),
-    "studios": ("clients", "kauli-for-studios", "Kauli for studios and production houses",
+    "studios": ("link", "kauli-for-studios", "Kauli for studios and production houses",
                 "Dubbing levels, asking for a quote, approving it, your project page and delivery."),
-    "promo-dubbing": ("clients", "kauli-dubbing-promo", "See Kauli dub a video",
+    "promo-dubbing": ("staff", "kauli-dubbing-promo", "See Kauli dub a video",
                       "A product video in English, then dubbed into Spanish, German, Chinese and Swahili."),
-    "promo-translation": ("clients", "kauli-translation-promo", "Translate any recording",
+    "promo-translation": ("staff", "kauli-translation-promo", "Translate any recording",
                           "Every word written down and translated, with speakers labeled and lines timed."),
 }
 # The YouTube id of each video once it is uploaded (the part after youtu.be/), e.g. "getting-started": "i6R3flz8V1I".
@@ -50,6 +51,7 @@ def register(app_module) -> None:
     app_module.templates.env.globals["staff_videos"] = staff_list
     app_module.templates.env.globals["welcome_video"] = welcome_video
     app_module.templates.env.globals["public_promo"] = public
+    app_module.templates.env.globals["video_links"] = links
 
 
 def _path(slug: str, kind: str) -> Path | None:
@@ -68,6 +70,12 @@ def for_client(user) -> list[dict]:
             out.append({"slug": slug, "title": title, "about": about, "youtube": youtube,
                         "poster": bool(_path(slug, "jpg"))})
     return out
+
+
+def links() -> list[dict]:
+    """Videos customers get as a plain link to YouTube (no player), e.g. the studios video."""
+    return [{"title": title, "url": f"https://youtu.be/{YOUTUBE[slug]}"}
+            for slug, (aud, _stem, title, _about) in VIDEOS.items() if aud == "link" and YOUTUBE.get(slug)]
 
 
 def welcome_video(user) -> dict | None:
@@ -97,7 +105,8 @@ def staff_list() -> list[dict]:
         if files:
             video = _path(slug, "mp4")
             out.append({"slug": slug, "title": title, "about": about, "files": files,
-                        "audience": {"clients": "Customers (Resources)", "staff": "Staff only"}[aud],
+                        "audience": {"clients": "Customers (Resources)", "link": "Customers (a link)",
+                                     "staff": "Staff only"}[aud],
                         "updated": time.strftime("%d %b %Y", time.localtime(video.stat().st_mtime)) if video else ""})
     return out
 
