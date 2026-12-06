@@ -64,7 +64,7 @@ export function createPopovers(core, host, actions, shortcuts) {
   }
   const previewButton = (label, speaker, choice, tuning) => {
     const b = button('', () => listen(speaker, choice(), tuning && tuning(), b), 'kd-btn kd-hear');
-    b.innerHTML = `${icons.svg('play', 13)} ${label}`; return b;
+    b.append(icons.node('play', 13), ` ${label}`); return b;
   };
 
   // Kauli's recommendation: show who would get which voice and why, and change nothing until the editor says yes.
@@ -129,9 +129,51 @@ export function createPopovers(core, host, actions, shortcuts) {
     return box;
   }
 
+  const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+  const nameOf = (sp) => sp.name || sp.id;
+
+  // Who is who, by ear: a few seconds of a speaker's own voice from the original.
+  function hearThem(sp) {
+    const b = button('', async () => {
+      b.disabled = true;
+      try { heard.pause(); heard.src = `/staff/kedapp/${store.orderId}/api/speaker-sample?speaker=${encodeURIComponent(sp.id)}`; await heard.play(); }
+      catch { core.emit('toast', 'Their voice could not be played.'); }
+      finally { b.disabled = false; }
+    }, 'kd-btn kd-hear');
+    b.append(icons.node('play', 13), ' Hear them'); b.title = `Hear ${nameOf(sp)} in the original`;
+    return b;
+  }
+
+  // One person under two labels (a long recording's speaker detection can lose track): put every line of this
+  // speaker with the other one. Undo takes it back.
+  function sameAs(sp) {
+    const box = make('div', 'kd-merge');
+    if (sp.check) box.append(make('p', 'kd-note soft', `First heard at ${clock(sp.first_ms)}, ${sp.lines} line${sp.lines === 1 ? '' : 's'}. Listen: is this someone heard earlier?`));
+    const pick = make('select'); pick.setAttribute('aria-label', `${nameOf(sp)} is the same person as`);
+    pick.append(new Option('Same person as…', ''));
+    store.speakers.filter((o) => o.id !== sp.id).forEach((o) => pick.append(new Option(nameOf(o), o.id)));
+    const go = button('Merge', async () => {
+      const into = store.speakers.find((o) => o.id === pick.value);
+      if (!into) return;
+      if (await actions.mergeSpeaker(sp.id, into.id)) { core.emit('toast', `${nameOf(sp)}'s lines are now ${nameOf(into)}'s. Undo takes it back.`); speakers.reopen(); }
+    });
+    go.disabled = true; pick.addEventListener('change', () => { go.disabled = !pick.value; });
+    const row = make('div', 'kd-pop-actions'); row.append(pick, go); box.append(row);
+    return box;
+  }
+
+  function subtitled(sp) {
+    const box = make('label', 'kd-check'), on = make('input'); on.type = 'checkbox'; on.checked = sp.subtitled !== false;
+    on.addEventListener('change', async () => { if (!(await actions.subtitles(sp.id, on.checked))) on.checked = !on.checked; });
+    box.append(on, ' In the subtitles');
+    return box;
+  }
+
   function speakerRow(sp) {
     const row = make('div', 'kd-speaker'), dot = make('span', 'kd-dot'); dot.style.background = `var(--kd-c${sp.color}-line)`;
-    const body = make('div', 'kd-speaker-body'); body.append(make('strong', '', sp.name || sp.id), make('span', 'kd-small', sp.voice));
+    const body = make('div', 'kd-speaker-body');
+    const who = make('div', 'kd-speaker-who'); who.append(make('strong', '', nameOf(sp)), make('span', 'kd-small', `${sp.lines} lines, from ${clock(sp.first_ms)}`), hearThem(sp));
+    body.append(who, make('span', 'kd-small', sp.voice));
     const pick = make('select'); pick.setAttribute('aria-label', `Voice for ${sp.id}`);
     pick.append(new Option('Choose a voice…', ''));
     sp.options.forEach((o) => pick.append(new Option(o.label, `${o.kind}:${o.key}`)));
@@ -150,6 +192,9 @@ export function createPopovers(core, host, actions, shortcuts) {
     }
     if (sp.current.startsWith('elevenlabs:')) body.append(refine(sp, () => pick.value || sp.current));
     body.append(cloning(sp));
+    if (store.speakers.length > 1) body.append(sameAs(sp));
+    body.append(subtitled(sp));
+    if (sp.check) row.classList.add('kd-check-me');
     row.append(dot, body);
     return row;
   }
@@ -186,13 +231,33 @@ export function createPopovers(core, host, actions, shortcuts) {
     }
   }
 
-  // ---- customer notes and glossary
+  // ---- customer notes, brief and glossary
   function profile() {
     host.append(heading('Customer notes'));
     const p = store.profile;
-    host.append(make('p', '', p.notes || 'No notes.'), make('h3', '', 'Glossary'));
+    host.append(make('p', '', p.notes || 'No notes.'));
+    if (p.brief && p.brief.length) {
+      host.append(make('h3', '', 'Brief'));
+      p.brief.forEach(([k, v]) => { const row = make('div', 'kd-keys-row'); row.append(make('span', '', k), make('strong', '', v)); host.append(row); });
+    }
+    if (p.style_guide) { const a = make('a', '', 'Style guide'); a.href = p.style_guide; a.target = '_blank'; a.rel = 'noopener'; host.append(a); }
+    host.append(make('h3', '', 'Glossary'));
     if (!p.glossary.length) host.append(make('p', 'kd-small', 'No glossary terms.'));
     p.glossary.forEach((g) => { const row = make('div', 'kd-keys-row'); row.append(make('strong', '', g.term), make('span', 'kd-small', g.variants)); host.append(row); });
+  }
+
+  // ---- macros: ten snippets for Ctrl+1 ... Ctrl+0, the same ones Ereri keeps for this job in this browser
+  function macros() {
+    host.append(heading('Macros'));
+    const list = core.macros(), inputs = [];
+    for (let i = 0; i < 10; i += 1) {
+      const m = list[i], input = make('input'); input.type = 'text'; input.maxLength = 120;
+      input.value = (m && (typeof m === 'string' ? m : m.text)) || ''; input.placeholder = i ? '' : 'e.g. [MUSIC PLAYING]';
+      const row = field(`Ctrl+${(i + 1) % 10}`, input); row.className = 'kd-macro'; host.append(row); inputs.push(input);
+    }
+    const save = () => core.saveMacros(inputs.map((input, i) => ({ text: input.value, para: !!(list[i] && list[i].para) })));
+    inputs.forEach((input) => input.addEventListener('input', save));
+    host.append(make('p', 'kd-small', 'Saved as you type. Shared with Ereri for this job, in this browser.'));
   }
 
   // ---- keyboard shortcuts
@@ -201,14 +266,16 @@ export function createPopovers(core, host, actions, shortcuts) {
     const tabs = make('div', 'kd-tabs-mini');
     ['global', 'segment'].forEach((s) => { const b = button(s === 'global' ? 'Global' : 'Line', () => { host.textContent = ''; keys(s); }, ''); b.className = s === scope ? 'active' : ''; tabs.append(b); });
     host.append(tabs);
-    shortcuts.SHORTCUTS.filter((s) => s.scope === scope).forEach((s) => {
+    shortcuts.SHORTCUTS.filter((s) => s.scope === scope && !s.hidden).forEach((s) => {
       const row = make('div', 'kd-keys-row'); row.append(make('span', '', s.label));
-      const keysEl = make('span'); shortcuts.display(s.combo).forEach((k) => { keysEl.append(make('kbd', '', k), ' '); }); row.append(keysEl); host.append(row);
+      const keysEl = make('span');
+      (s.shown ? [s.shown] : shortcuts.display(s.combo)).forEach((k) => { keysEl.append(make('kbd', '', k), ' '); });
+      row.append(keysEl); host.append(row);
     });
     host.append(make('p', 'kd-small', 'Keys are matched by position, so they work on any keyboard layout.'));
   }
 
-  const views = { find, speakers, review, profile, keys };
+  const views = { find, speakers, review, profile, keys, macros };
   Object.keys(views).forEach((name) => { views[name].reopen = () => { if (current === name) open(name, true); }; });
 
   function open(name, force) {

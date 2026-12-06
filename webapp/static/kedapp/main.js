@@ -90,6 +90,9 @@ const load = (name) => import(`./${name}.js${V}`);
       return reply;
     },
     level: async (level) => { await core.request('level', { level }); state = await core.request('state', undefined, 'GET'); core.load(state); },
+    mergeSpeaker: (speaker, into) => act(`speaker/${speaker}/merge`, { into }),
+    subtitles: (speaker, on) => act(`speaker/${speaker}/subtitles`, { on }),
+    seek: (ms) => player.seek(ms),
   };
   const cards = cardsMod.createCards(core, $('kd-lines'), actions);
   const timeline = timelineMod.createTimeline(core, $('kd-canvas'), {
@@ -104,6 +107,47 @@ const load = (name) => import(`./${name}.js${V}`);
   });
   const pop = popMod.createPopovers(core, $('kd-pop'), actions, keysMod);
 
+  // ---- playback speed, as in Ereri: the menu in the bar, or [ and ]
+  const rateBox = $('kd-rate');
+  const setRate = (r) => { rateBox.value = String(player.setRate(r)); };
+  rateBox.addEventListener('change', () => setRate(Number(rateBox.value)));
+
+  // ---- Ereri's text tools, on the line being edited. Tags (<pause />, {e:soft}, [MUSIC]) are never changed.
+  const outsideTags = (text, fn) => text.split(/(<[^>]*>|\{[^}]*\}|\[[^\]]*\])/).map((part, i) => (i % 2 ? part : fn(part))).join('');
+  const flipCase = (c) => (c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase());
+  const TOOLS = {
+    caseFirst: (v) => { let done = false; return outsideTags(v, (t) => (done ? t : t.replace(/\p{L}/u, (c) => { done = true; return flipCase(c); }))); },
+    caseAll: (v) => { const words = v.replace(/<[^>]*>|\{[^}]*\}|\[[^\]]*\]/g, ''); return outsideTags(v, (t) => (words === words.toUpperCase() ? t.toLowerCase() : t.toUpperCase())); },
+    capitals: (v) => outsideTags(v, (t) => t.toUpperCase()),
+    quote: (v) => (v.startsWith('"') ? v.slice(1) : `"${v}`),
+    cutOff: (v) => (/--\s*$/.test(v) ? v.replace(/\s*--\s*$/, '') : `${v.trimEnd()}--`),
+    inaudible: (v, at) => (v.includes('[inaudible]') ? v.replace(/\s*\[inaudible\]\s*/, ' ').trim() : `${v.slice(0, at).trimEnd()} [inaudible] ${v.slice(at).trimStart()}`.trim()),
+    crosstalk: (v) => (/^>>\s*/.test(v) ? v.replace(/^>>\s*/, '') : `>> ${v}`),
+  };
+  const textTool = (name) => withSel((s) => cards.transform(s.id, TOOLS[name]));
+
+  // ---- macros 1 to 10 (Ctrl+1 ... Ctrl+0): the same ones Ereri keeps for this job, in this browser
+  const macroKey = `kauli_macros_${store.orderId}`;
+  core.macros = () => { try { const m = JSON.parse(localStorage.getItem(macroKey) || '[]'); return Array.isArray(m) ? m : []; } catch (e) { return []; } };
+  core.saveMacros = (list) => { try { localStorage.setItem(macroKey, JSON.stringify(list)); } catch (e) { /* private mode */ } };
+  function macro(e) {
+    const n = e.code === 'Digit0' ? 9 : Number(e.code.slice(5)) - 1, m = core.macros()[n];
+    const text = m && (typeof m === 'string' ? m : m.text);
+    if (!text) { toast(`Macro ${n + 1} is empty. Set it under Macros.`); return; }
+    const s = sel(); if (s) actions.insert(s.id, text);
+  }
+
+  // ---- jump between lines that need a look (flagged by a person, or by Kauli)
+  const flagJump = (delta) => {
+    const lines = store.segments.filter((s) => s.type !== 'gap');
+    const at = Math.max(-1, lines.findIndex((s) => s.id === store.selected));
+    for (let k = 1; k <= lines.length; k += 1) {
+      const s = lines[(at + delta * k + lines.length * 2) % lines.length];
+      if (s.flagged || s.flags.length) { actions.select(s.id, true); cards.focus(s.id); return; }
+    }
+    toast('No flagged lines.');
+  };
+
   // ---- history, playback, panels
   const history = async (kind) => { await cards.flushAll(); const r = await act(kind, undefined, { audio: true }); if (r) toast(`${kind === 'undo' ? 'Undid' : 'Redid'}: ${r.label}`); };
   const refreshHistory = () => {
@@ -113,7 +157,17 @@ const load = (name) => import(`./${name}.js${V}`);
   };
   core.on('history', refreshHistory);
   core.on('segments', () => timeline.draw());
-  core.on('audio-changed', async () => { store.media.has_stems = true; player.reload(); await loadPeaks(['voices', 'bed']); });
+  core.on('audio-changed', async (mix) => {
+    store.media.has_stems = true; player.reload();
+    if (!Array.isArray(mix)) return loadPeaks(['voices', 'bed']);
+    for (const track of ['voices', 'bed']) {                       // only the stretches the edit remade
+      for (const [a, b] of mix) {
+        let part = null;
+        try { part = await core.request(`peaks?track=${track}&bps=20&from_ms=${a}&to_ms=${b}`, undefined, 'GET'); } catch (e) { part = null; }
+        if (!part || !timeline.patchPeaks(track, part)) { await loadPeaks([track]); break; }
+      }
+    }
+  });
 
   async function loadPeaks(tracks) {
     await Promise.all(tracks.map(async (t) => { try { timeline.setPeaks(t, await core.request(`peaks?track=${t}&bps=20`, undefined, 'GET')); } catch (e) { /* no waveform just means a plain block */ } }));
@@ -266,6 +320,17 @@ const load = (name) => import(`./${name}.js${V}`);
     toStart: withSel((s) => player.seek(s.start)), toEnd: withSel((s) => player.seek(s.end)),
     nudgeFwd: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: 100 })), nudgeBack: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: -100 })),
     trimFwd: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: 100 })), trimBack: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: -100 })),
+    seekBack: () => player.seek(Math.max(0, store.playheadMs - 2000)),
+    seekFwd: () => player.seek(Math.min(store.order.duration_ms || store.playheadMs + 2000, store.playheadMs + 2000)),
+    slower: () => setRate(player.rate() - 0.25), faster: () => setRate(player.rate() + 0.25),
+    playFrom: withSel((s) => player.playFrom(s.start)),
+    saveNow: async () => { await cards.flushAll(); },
+    retranslate: withSel(async (s) => { await cards.flushAll(); return act(`segment/${s.id}/retranslate`, undefined, { audio: true }); }),
+    speaker: withSel((s) => cards.editSpeaker(s.id)),
+    nextFlag: () => flagJump(1), prevFlag: () => flagJump(-1),
+    bookmark: withSel((s) => cards.toggleBookmark(s.id)),
+    caseFirst: textTool('caseFirst'), caseAll: textTool('caseAll'), capitals: textTool('capitals'), quote: textTool('quote'),
+    cutOff: textTool('cutOff'), inaudible: textTool('inaudible'), crosstalk: textTool('crosstalk'), macro,
   });
 
   // ---- go

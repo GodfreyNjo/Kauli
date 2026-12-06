@@ -17,6 +17,9 @@
       <span class="kd-clock" id="kd-time-now">00:00</span>
       <div class="kd-progress" id="kd-progress"><div class="kd-progress-bar" id="kd-progress-bar"></div></div>
       <span class="kd-clock" id="kd-time-total">00:00</span>
+      <select class="kd-speed" id="kd-rate" aria-label="Playback speed" title="Playback speed ([ and ])">
+        {% for r in ['0.5', '0.75', '1', '1.25', '1.5', '1.75', '2'] %}<option value="{{ r }}"{% if r == '1' %} selected{% endif %}>{{ r }}&times;</option>{% endfor %}
+      </select>
     </div>
     <div class="kd-top-right">
       <button type="button" class="kd-ib" id="kd-undo" title="Undo (Ctrl+Z)" aria-label="Undo" data-icon="undo" disabled></button>
@@ -27,6 +30,7 @@
       <button type="button" class="kd-ib" data-pop="speakers" title="Speakers and voices" aria-label="Speakers and voices" data-icon="speakers"></button>
       <button type="button" class="kd-ib" data-pop="review" title="What to check at this level" aria-label="Review level" data-icon="review"></button>
       <button type="button" class="kd-ib" data-pop="profile" title="Customer notes and glossary" aria-label="Translation profile" data-icon="profile"></button>
+      <button type="button" class="kd-ib" data-pop="macros" title="Macros (Ctrl+1 to Ctrl+0)" aria-label="Macros" data-icon="macro"></button>
       <button type="button" class="kd-ib" data-pop="keys" title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts" data-icon="keys"></button>
       <span class="kd-sep" aria-hidden="true"></span>
       {% if is_staff %}

@@ -423,8 +423,11 @@ class Job:
         # reader always sees either the complete old version or the
         # complete new one, never a partial one.
         tmp_path = f"{path}.tmp-{uuid.uuid4().hex[:8]}"
+        # One compact string, not json.dump with an indent: that path is pure Python and took most of a save of a
+        # long job (the dubbing editor saves after every edit). json.dumps without an indent is about five times faster.
+        text = json.dumps(self.to_dict(), ensure_ascii=False)
         with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)
+            f.write(text)
         os.replace(tmp_path, path)
 
     @classmethod

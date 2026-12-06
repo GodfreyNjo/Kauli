@@ -13,13 +13,18 @@ export function createTimeline(core, canvas, hooks) {
   const { store } = core;
   const ctx = canvas.getContext('2d');
   const css = getComputedStyle(document.documentElement);
-  const tone = (name) => css.getPropertyValue(name).trim() || '#999';
+  const tones = new Map();                                 // read once: reading a style for every block of every frame is slow
+  const tone = (name) => { if (!tones.has(name)) tones.set(name, css.getPropertyValue(name).trim() || '#999'); return tones.get(name); };
+  new MutationObserver(() => tones.clear()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
   const peaks = { source: null, voices: null, bed: null };
   let pps = 40, scrollMs = 0, width = 0, drag = null, hover = null, dpr = 1;
 
   const msToX = (ms) => (ms - scrollMs) / 1000 * pps;
   const xToMs = (x) => scrollMs + x / pps * 1000;
-  const totalMs = () => Math.max(store.order.duration_ms || 0, ...store.segments.map((s) => s.end), 1000);
+  let total = 0;                                           // worked out again only when the lines change
+  const totalMs = () => total || (total = store.segments.reduce((m, s) => Math.max(m, s.end), Math.max(store.order.duration_ms || 0, 1000)));
+  core.on('segments', () => { total = 0; });
+  core.on('loaded', () => { total = 0; });
   const laneAt = (y) => (y < Y.bed ? 'ruler' : y < Y.source ? 'bed' : y < Y.target ? 'source' : y < Y.target + LANE ? 'target' : null);
 
   function resize() {
@@ -84,8 +89,9 @@ export function createTimeline(core, canvas, hooks) {
   }
 
   function block(seg, from, to, y, kind) {
-    const x = msToX(from), w = Math.max(3, msToX(to) - x), c = colors(seg);
+    const x = msToX(from), w = Math.max(3, msToX(to) - x);
     if (x > width || x + w < 0) return;
+    const c = colors(seg);
     const selected = store.selected === seg.id && kind === 'target';
     // a pale body so the wave stands out, with the speaker's colour as a header strip and an outline
     ctx.strokeStyle = selected ? tone('--kd-accent') : c.line; ctx.lineWidth = selected ? 2.5 : 1; ctx.setLineDash(seg.retain ? [4, 3] : []);
@@ -137,6 +143,10 @@ export function createTimeline(core, canvas, hooks) {
       ctx.fillStyle = 'rgba(8,120,200,0.25)'; ctx.fillRect(msToX(Math.min(picked.a, picked.b)), Y.bed, Math.abs(msToX(picked.b) - msToX(picked.a)), BED);
     }
   }
+
+  // Pointer moves come faster than the screen is drawn: draw once for the next frame, whatever happened before it.
+  let queued = 0;
+  function later() { if (!queued) queued = requestAnimationFrame(() => { queued = 0; draw(); }); }
 
   function draw() {
     if (!width) return;
@@ -209,7 +219,7 @@ export function createTimeline(core, canvas, hooks) {
 
   function move(e) {
     const { x, y } = localPoint(e);
-    if (!drag) { hover = { ...hit(x, y), x }; draw(); canvas.style.cursor = hover.edge === 'body' ? 'grab' : hover.edge ? 'ew-resize' : hover.lane === 'source' ? 'crosshair' : 'default'; return; }
+    if (!drag) { hover = { ...hit(x, y), x }; later(); canvas.style.cursor = hover.edge === 'body' ? 'grab' : hover.edge ? 'ew-resize' : hover.lane === 'source' ? 'crosshair' : 'default'; return; }
     if (Math.abs(x - drag.x0) > 3 || (drag.y0 !== undefined && Math.abs(y - drag.y0) > 3)) drag.moved = true;
     const dms = (x - drag.x0) / pps * 1000;
     if (drag.kind === 'body') { const seg = core.byId(drag.id); drag.start = seg.start + dms; drag.end = seg.end + dms; }
@@ -217,7 +227,7 @@ export function createTimeline(core, canvas, hooks) {
     if (drag.kind === 'right') drag.end = Math.max(core.byId(drag.id).end + dms, drag.start + 200);
     if (drag.kind === 'retain' || drag.kind === 'region' || drag.kind === 'clean') drag.b = xToMs(x);
     if (drag.kind === 'volume') drag.db = Math.max(-30, Math.min(12, Math.round((core.byId(drag.id).volume_db - (y - drag.y0) * 0.2) * 2) / 2));
-    draw();
+    later();
   }
 
   function up() {
@@ -288,5 +298,15 @@ export function createTimeline(core, canvas, hooks) {
   return {
     draw, resize, setZoom, fit, ensureVisible, zoomValue,
     setPeaks(track, data) { peaks[track] = data; draw(); },
+    // A stretch of a waveform the server remade: put it in place. False when the scale changed and the whole is needed.
+    patchPeaks(track, part) {
+      const old = peaks[track];
+      if (!old || old.bps !== part.bps || old.top === undefined || Math.abs(old.top - part.top) > 1e-9) return false;
+      const bars = old.peaks.slice();
+      part.peaks.forEach((v, i) => { bars[part.start + i] = v; });
+      peaks[track] = { ...old, peaks: bars };
+      draw();
+      return true;
+    },
   };
 }

@@ -78,9 +78,10 @@ def apply_patches(bed: np.ndarray, patches: list[tuple[int, np.ndarray]], sample
 
 
 def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, regions: list[dict] | None = None,
-                underlay: np.ndarray | None = None, patches: list[tuple[int, np.ndarray]] | None = None):
+                underlay: np.ndarray | None = None, patches: list[tuple[int, np.ndarray]] | None = None,
+                info: dict | None = None):
     """(voices, bed): the dubbed voices (each speaker's lines never overlap themselves) and the original sound under
-    them, levelled by region.
+    them, levelled by region. `info`, when given, is told the loudest moment the shared factor was taken from.
 
     Without a separated background, both are scaled by one factor so that together they peak at -3 dBFS, as the whole
     dub always did. With one (`underlay`), the background is the recording's own and is left exactly as it was: not
@@ -106,6 +107,8 @@ def build_stems(placements: list[Placement], total_ms: int, sample_rate: int, re
         voices *= _voice_gain_beside(voices, bed)
         return voices, bed
     peak = _combined_peak(voices, bed)
+    if info is not None:
+        info["peak"] = peak
     factor = (10 ** (-3.0 / 20)) / peak if peak > 0 else 1.0
     voices *= factor                                   # in place: a long dub is large, so no extra copies are made
     bed *= factor

@@ -44,11 +44,20 @@ const P = {
   dub: '<path d="M4 14c1.500-5 2.500-5 4 0s2.500 5 4 0 2.500-5 4 0 2 3 4 2"/><path d="M3 20h18"/>',
   flag: '<path d="M5 21V4"/><path d="M5 4h12l-2.500 4L17 12H5"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
+  macro: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
   download: '<path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/>',
 };
 
 export function svg(name, size = 20) {
   return `<svg class="kd-svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
+}
+
+// The same drawing as a node, parsed once and copied after that: a long job draws thousands of these.
+const made = new Map();
+export function node(name, size = 20) {
+  const key = `${name}:${size}`;
+  if (!made.has(key)) { const t = document.createElement('template'); t.innerHTML = svg(name, size); made.set(key, t); }
+  return made.get(key).content.firstChild.cloneNode(true);
 }
 
 // Fill every element marked data-icon="name" with its drawing.

@@ -39,7 +39,13 @@ export function createPlayer(core, video, voices, bed, vocals, hooks) {
   const { store } = core;
   const stems = [voices, bed, vocals];
   let clock = elementClock(video), raf = 0, stopAt = null, ytPlayer = null, kind = 'copy', wired = false;
-  let sourceMuted = true, playing = false, quietUntil = 0, lastPictureSeek = 0;
+  let sourceMuted = true, playing = false, quietUntil = 0, lastPictureSeek = 0, rate = 1;
+
+  // Playback speed, as in Ereri: every sound and the picture together, voices at their own pitch.
+  function applyRate() {
+    for (const el of [voices, bed, vocals, video]) { el.defaultPlaybackRate = rate; el.playbackRate = rate; el.preservesPitch = true; }
+    if (ytPlayer && ytPlayer.setPlaybackRate) { try { ytPlayer.setPlaybackRate(rate); } catch (e) { /* YouTube keeps its own */ } }
+  }
 
   // With the original's voices on their own track the picture itself stays silent; without it, the picture carries them.
   const pictureMuted = () => store.media.separation === 'ready' || sourceMuted;
@@ -145,7 +151,7 @@ export function createPlayer(core, video, voices, bed, vocals, hooks) {
         events: {
           onReady: () => {
             if (answered) return;
-            answered = true; clock = youtubeClock(ytPlayer); kind = 'youtube'; clock.mute(pictureMuted());
+            answered = true; clock = youtubeClock(ytPlayer); kind = 'youtube'; clock.mute(pictureMuted()); applyRate();
             hooks.onDuration(ytPlayer.getDuration() * 1000); resolve(true);
           },
           onError: () => {                                       // before ready: use the file; after: the video was pulled or blocked
@@ -165,7 +171,7 @@ export function createPlayer(core, video, voices, bed, vocals, hooks) {
   // A sound file changed on the server: load the new one and put it back where it was, as soon as it can be placed.
   function reloadSound(el, url, t) {
     el.src = url;
-    el.addEventListener('loadedmetadata', () => { el.currentTime = t; if (playing) el.play().catch(() => {}); }, { once: true });
+    el.addEventListener('loadedmetadata', () => { el.currentTime = t; el.playbackRate = rate; if (playing) el.play().catch(() => {}); }, { once: true });
     el.load();
   }
 
@@ -173,6 +179,9 @@ export function createPlayer(core, video, voices, bed, vocals, hooks) {
     toggle: () => (playing ? pause() : play()),
     play, pause, seek,
     playRange(from, to) { seek(from); stopAt = to; return play(); },
+    playFrom(from) { seek(from); stopAt = null; return play(); },
+    setRate(r) { rate = Math.max(0.5, Math.min(2, Math.round(r * 4) / 4)); applyRate(); return rate; },
+    rate: () => rate,
     isPlaying: () => playing,
     current: () => kind,
     // The dub's files changed: load the new ones and carry on from the same moment.

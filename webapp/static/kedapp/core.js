@@ -19,8 +19,12 @@ export function createCore(orderId) {
     orderId, order: {}, level: {}, segments: [], speakers: [], bg: [], profile: {}, media: {}, history: {},
     selected: null, playheadMs: 0, volumeMode: false, busy: 0,
   };
-  const byId = (id) => store.segments.find((s) => s.id === id);
-  const sortSegments = () => store.segments.sort((a, b) => a.start - b.start || a.source_start - b.source_start);
+  let index = new Map();                       // lines by id: a long job has hundreds, looked up many times a second
+  const byId = (id) => index.get(id);
+  const sortSegments = () => {
+    store.segments.sort((a, b) => a.start - b.start || a.source_start - b.source_start);
+    index = new Map(store.segments.map((s) => [s.id, s]));
+  };
 
   async function request(path, body, method = 'POST') {
     const res = await fetch(`/staff/kedapp/${orderId}/api/${path}`, {
@@ -41,13 +45,13 @@ export function createCore(orderId) {
   // Fold a change reply into the page: touched lines replace or join, removed lines go.
   function merge(reply) {
     const touched = [];
+    const at = new Map(store.segments.map((s, i) => [s.id, i]));
     for (const seg of reply.segments || []) {
-      const i = store.segments.findIndex((s) => s.id === seg.id);
-      if (i >= 0) store.segments[i] = seg; else store.segments.push(seg);
+      if (at.has(seg.id)) store.segments[at.get(seg.id)] = seg; else store.segments.push(seg);
       touched.push(seg.id);
     }
     const gone = reply.removed || [];
-    store.segments = store.segments.filter((s) => !gone.includes(s.id));
+    if (gone.length) { const out = new Set(gone); store.segments = store.segments.filter((s) => !out.has(s.id)); }
     if (gone.includes(store.selected)) store.selected = null;
     if (reply.speakers) store.speakers = reply.speakers;
     if (reply.bg_regions) store.bg = reply.bg_regions;
@@ -68,7 +72,10 @@ export function createCore(orderId) {
       reply = await request(path, body);
       merge(reply);
       (reply.notices || []).forEach((n) => emit('toast', n));
-      if (audio || (reply.notices && reply.notices.length)) emit('audio-changed');
+      // The server says which stretches of the dub it remade ("all", or [start, end] pairs); with no word, a change that
+      // was meant to make sound counts as all of it.
+      const mix = reply.mix === undefined ? (audio ? 'all' : []) : reply.mix;
+      if (mix === 'all' || mix.length) emit('audio-changed', mix);
     } catch (err) {
       failed = true;
       emit('toast', err.message);

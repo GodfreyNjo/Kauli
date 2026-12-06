@@ -123,6 +123,29 @@ def set_speaker(job, segment_id: str, speaker_id: str) -> list[str]:
     return [seg.segment_id]
 
 
+def merge_speakers(job, speaker_id: str, into: str) -> list[str]:
+    """One person was given two labels (a long recording's speaker detection can lose track and start a new one).
+    Every line of `speaker_id` becomes `into`'s, in `into`'s voice; the lines whose voice changes need speaking again.
+    The label's own name, voice and refinements go with it."""
+    if speaker_id == into:
+        raise OpError("Choose a different speaker.")
+    ids = {s.speaker_id or "SPEAKER" for s in job.segments if s.segment_type not in NO_AUDIO}
+    if speaker_id not in ids or into not in ids:
+        raise OpError("That speaker is not in this job.")
+    def voice(sid):
+        return job.speaker_voice_names.get(sid) or job.speaker_voices.get(sid) or ""
+    same_voice = voice(speaker_id) == voice(into)
+    moved = [s for s in job.segments if s.segment_type not in NO_AUDIO and (s.speaker_id or "SPEAKER") == speaker_id]
+    for seg in moved:
+        seg.speaker_id = None if into == "SPEAKER" else into
+        if not same_voice and not seg.retain_original:
+            mark_stale(seg)
+    for table in (job.speaker_voice_names, job.speaker_voices, job.speaker_display_names, job.speaker_voice_tuning,
+                  job.speaker_subtitle_included):
+        table.pop(speaker_id, None)
+    return [s.segment_id for s in moved]
+
+
 MAX_NAME_CHARS = 40
 
 

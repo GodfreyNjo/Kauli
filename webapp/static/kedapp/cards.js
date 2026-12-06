@@ -8,8 +8,17 @@ export function createCards(core, host, actions) {
   const inflight = new Map();                  // a save on its way for a line
 
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
-  const icon = (name, title, cls = 'kd-ic') => { const el = make('span', cls); el.innerHTML = icons.svg(name, 16); el.title = title; el.setAttribute('aria-label', title); return el; };
-  const tool = (name, title, fn) => { const b = make('button', 'kd-tool'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.innerHTML = icons.svg(name, 16); b.addEventListener('click', fn); return b; };
+  const icon = (name, title, cls = 'kd-ic') => { const el = make('span', cls); el.append(icons.node(name, 16)); el.title = title; el.setAttribute('aria-label', title); return el; };
+  const tool = (name, title, fn) => { const b = make('button', 'kd-tool'); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.append(icons.node(name, 16)); b.addEventListener('click', fn); return b; };
+  // A text box as tall as its words. Where the browser can size it itself there is nothing to measure; elsewhere it is
+  // measured, which costs a layout each time, so it is done only for the boxes that need it.
+  const SELF_SIZING = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('field-sizing', 'content');
+  const fitBox = (ta) => { if (SELF_SIZING) return; ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; };
+  let selectedRow = null;
+  // Bookmarks: a personal marker on a line, kept in this browser only (as in Ereri), never part of the job.
+  const markKey = `kedapp-bookmarks-${store.orderId}`;
+  let marked;
+  try { marked = new Set(JSON.parse(localStorage.getItem(markKey) || '[]')); } catch (e) { marked = new Set(); }
 
   const nameOf = (seg) => seg.speaker_name || seg.speaker;
   const FLAG_ICON = { too_fast: 'rabbit', too_short: 'turtle', missing_audio: 'missing', stale: 'stale', no_room: 'nospace', ends_early: 'early', runs_long: 'late' };
@@ -64,7 +73,7 @@ export function createCards(core, host, actions) {
     if (seg.rate) {
       const kind = seg.rate > 1.1 ? 'fast' : seg.rate < 0.75 ? 'slow' : 'ok';
       const chip = make('span', `kd-rate ${kind}`);
-      chip.innerHTML = icons.svg(kind === 'fast' ? 'rabbit' : kind === 'slow' ? 'turtle' : 'ok', 17);
+      chip.append(icons.node(kind === 'fast' ? 'rabbit' : kind === 'slow' ? 'turtle' : 'ok', 17));
       chip.append(`${seg.rate.toFixed(2)}×`);
       chip.title = kind === 'fast' ? 'Too fast: give it more room or fewer words' : kind === 'slow' ? 'Too slow: shorten the block' : 'A natural speed';
       box.append(chip);
@@ -93,6 +102,7 @@ export function createCards(core, host, actions) {
     const row = make('div', 'kd-line');
     row.dataset.id = seg.id; row.dataset.c = seg.color; row.dataset.retain = seg.retain ? '1' : '0'; row.dataset.flagged = seg.flagged ? '1' : '0';
     row.classList.toggle('heard', core.heard.has(seg.id));
+    if (marked.has(seg.id)) row.dataset.bookmark = '1';
     const src = make('div', 'kd-card kd-src'), tgt = make('div', 'kd-card kd-tgt');
     src.append(sourceHead(seg), make('div', 'kd-body', seg.source_text));
     const th = targetHead(seg);
@@ -103,8 +113,8 @@ export function createCards(core, host, actions) {
       layer.setAttribute('aria-hidden', 'true');
       field.append(layer, editor(seg)); body.append(field);
     }
-    tgt.append(th, body, toolbar(seg));
-    const mark = make('button', 'kd-flagbtn'); mark.type = 'button'; mark.innerHTML = icons.svg('flag', 17);
+    tgt.append(th, body);                        // the tools are added when the line is selected (see select)
+    const mark = make('button', 'kd-flagbtn'); mark.type = 'button'; mark.append(icons.node('flag', 17));
     mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
     mark.setAttribute('aria-label', mark.title); mark.setAttribute('aria-pressed', String(!!seg.flagged));
     mark.addEventListener('click', () => actions.flag(seg.id, !core.byId(seg.id).flagged));
@@ -115,7 +125,7 @@ export function createCards(core, host, actions) {
 
   function editor(seg) {
     const ta = make('textarea'); ta.value = seg.text; ta.rows = 1; ta.setAttribute('aria-label', 'Dubbed line'); ta.spellcheck = true;
-    const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; };
+    const fit = () => fitBox(ta);
     ta.addEventListener('input', () => {
       fit(); ta.dataset.dirty = '1';
       clearTimeout(saveTimers.get(seg.id));
@@ -124,7 +134,6 @@ export function createCards(core, host, actions) {
     });
     ta.addEventListener('blur', () => flush(seg.id));
     ta.addEventListener('focus', () => actions.select(seg.id));
-    requestAnimationFrame(fit);
     return ta;
   }
 
@@ -162,14 +171,14 @@ export function createCards(core, host, actions) {
     row.dataset.c = seg.color; row.dataset.flagged = seg.flagged ? '1' : '0';
     row.querySelector('.kd-src .kd-head').replaceWith(sourceHead(seg));
     row.querySelector('.kd-tgt .kd-head').replaceWith(targetHead(seg));
-    row.querySelector('.kd-tools')?.replaceWith(toolbar(seg));
+    row.querySelector('.kd-tools')?.replaceWith(toolbar(seg));         // only the selected line has its tools
     const mark = row.querySelector('.kd-flagbtn');
     mark.setAttribute('aria-pressed', String(!!seg.flagged));
     mark.title = seg.flagged ? 'Flagged: click to clear (Alt+G)' : 'Flag this line to come back to (Alt+G)';
     row.classList.toggle('heard', core.heard.has(seg.id));
     const ta = row.querySelector('textarea');
     if (ta.dataset.dirty !== '1' && ta.value.trim() !== seg.text.trim()) {      // changed by something else (undo, replace)
-      ta.value = seg.text; ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`;
+      ta.value = seg.text; fitBox(ta);
     }
   }
 
@@ -181,15 +190,42 @@ export function createCards(core, host, actions) {
     if (typing) { row.querySelector('textarea').value = ta.value; row.querySelector('textarea').dataset.dirty = '1'; }
     if (old) old.replaceWith(row); else place(row, seg);
     rows.set(seg.id, row);
-    row.classList.toggle('selected', store.selected === seg.id);
+    if (store.selected === seg.id) choose(seg.id);
+    const box = row.querySelector('textarea');
+    if (box) fitBox(box);
     if (typing) row.querySelector('textarea').focus();
   }
 
   function render() {
-    host.textContent = ''; rows.clear();
+    host.textContent = ''; rows.clear(); selectedRow = null;
+    const all = document.createDocumentFragment();
     store.segments.filter((s) => s.type !== 'gap').forEach((seg) => {
-      const row = build(seg); rows.set(seg.id, row); host.append(row);
+      const row = build(seg); rows.set(seg.id, row); all.append(row);
     });
+    host.append(all);                                       // one insertion, one layout
+    if (!SELF_SIZING) requestAnimationFrame(fitAll);
+    if (store.selected) choose(store.selected);
+  }
+
+  // Without self-sizing boxes: read every height first, then set them all, so the page is laid out once, not per box.
+  function fitAll() {
+    const boxes = [...host.querySelectorAll('textarea')];
+    boxes.forEach((ta) => { ta.style.height = 'auto'; });
+    const heights = boxes.map((ta) => ta.scrollHeight);
+    boxes.forEach((ta, i) => { ta.style.height = `${heights[i]}px`; });
+  }
+
+  // The selected line, with its tools: only one line at a time has them, so a long job is not thousands of buttons.
+  function choose(id) {
+    if (selectedRow && selectedRow !== rows.get(id)) {
+      selectedRow.classList.remove('selected');
+      selectedRow.querySelector('.kd-tools')?.remove();
+    }
+    const row = rows.get(id), seg = core.byId(id);
+    selectedRow = row || null;
+    if (!row || !seg) return;
+    row.classList.add('selected');
+    if (!row.querySelector('.kd-tools')) row.querySelector('.kd-tgt').append(toolbar(seg));
   }
 
   // a text box is as tall as its words; when the column changes width the words wrap differently, so measure them again
@@ -197,7 +233,7 @@ export function createCards(core, host, actions) {
   new ResizeObserver(() => {
     if (host.clientWidth === lastWidth) return;
     lastWidth = host.clientWidth;
-    host.querySelectorAll('textarea').forEach((ta) => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; });
+    if (!SELF_SIZING) fitAll();
   }).observe(host);
 
   // ---- following the voice: the line being spoken is brought into view and the word being spoken is lightly marked
@@ -296,10 +332,24 @@ export function createCards(core, host, actions) {
     render, flush, settle, follow, clearFollow,
     flushAll: () => Promise.all([...rows.keys()].map(flush)),
     select(id, scroll) {
-      rows.forEach((row, key) => row.classList.toggle('selected', key === id));
+      choose(id);
       if (scroll && rows.get(id)) rows.get(id).scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     },
     markHeard(id) { rows.get(id)?.classList.add('heard'); },
+    // Change a line's words with one of Ereri's text tools; saved like typing.
+    transform(id, fn) {
+      const ta = rows.get(id)?.querySelector('textarea'); if (!ta) return;
+      const next = fn(ta.value, ta.selectionStart);
+      if (next === ta.value) return;
+      ta.value = next; ta.dataset.dirty = '1'; ta.dispatchEvent(new Event('input')); ta.focus();
+    },
+    editSpeaker(id) { rows.get(id)?.querySelector('.kd-chip')?.click(); },
+    toggleBookmark(id) {
+      if (marked.has(id)) marked.delete(id); else marked.add(id);
+      try { localStorage.setItem(markKey, JSON.stringify([...marked])); } catch (e) { /* private mode: it lasts this visit */ }
+      const row = rows.get(id); if (row) { if (marked.has(id)) row.dataset.bookmark = '1'; else delete row.dataset.bookmark; }
+      core.emit('toast', marked.has(id) ? 'Bookmarked. Only you see it.' : 'Bookmark removed.');
+    },
     textarea: (id) => rows.get(id)?.querySelector('textarea'),
     focus(id) { rows.get(id)?.querySelector('textarea')?.focus(); },
     order: () => store.segments.filter((s) => s.type !== 'gap').map((s) => s.id),

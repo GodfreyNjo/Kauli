@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kauli import dub_levels, dub_markup, dub_ops
+from kauli.mixer import extract_audio_window
 from kauli.models import split_off_name_tag
 
 from . import account_hub, kedapp_copy, kedapp_history, kedapp_jobs, kedapp_render, kedapp_separate, kedapp_voices
@@ -100,19 +101,53 @@ def _voice_label(job, sid: str) -> str:
     return "Default voice"
 
 
+def _late_newcomer(theirs: list, job, talk_ms: int) -> bool:
+    """The pattern of one person given a second label in a long recording: first heard well into it, with only a few
+    lines and little of the talking. Only a hint to listen: two labels are never merged without a person."""
+    total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
+    first = min(s.start_ms for s in theirs)
+    mine = sum(s.end_ms - s.start_ms for s in theirs)
+    return total >= 10 * 60_000 and first > total * 0.25 and len(theirs) <= 12 and mine < talk_ms * 0.08
+
+
+def sample_window(theirs: list) -> tuple[int, int] | None:
+    """Where in the original a speaker can be heard best: their longest line, at most eight seconds of it."""
+    if not theirs:
+        return None
+    best = max(theirs, key=lambda s: s.end_ms - s.start_ms)
+    return best.start_ms, min(best.end_ms, best.start_ms + 8000)
+
+
+def sample_clip(order, job, speaker: str) -> Path | None:
+    theirs = [s for s in job.segments if s.segment_type != "gap" and (s.speaker_id or "SPEAKER") == speaker]
+    window = sample_window(theirs)
+    if window is None:
+        return None
+    path = Path(order["outdir"]) / f"kedapp_sample_{window[0]}_{window[1]}.wav"
+    if not path.exists() and not extract_audio_window(order["audio_path"], window[0], window[1], str(path), 22050):
+        return None
+    return path
+
+
 def speakers(job, order) -> list[dict]:
     level = kedapp_jobs.level_for(order)
     options, can_clone = _voice_options(order, level), kedapp_voices.can_clone(order, level)
     out, named = [], line_names(job)
+    lines = [s for s in job.segments if s.segment_type != "gap"]
+    talk = sum(s.end_ms - s.start_ms for s in lines) or 1
     for n, sid in enumerate(speaker_ids(job)):
         theirs = [s for s in job.segments if (s.speaker_id or "SPEAKER") == sid]
+        spoken = [s for s in theirs if s.segment_type != "gap"]
         names = {named[s.segment_id][0] for s in theirs} - {"", sid}            # one name for the label: show it
         label = next(iter(names)) if len(names) == 1 else ""
         stale = sum(1 for s in theirs if s.audio_stale and not s.retain_original)
         out.append({"id": sid, "name": label, "color": n % COLORS, "voice": _voice_label(job, sid), "stale": stale,
                     "options": options, "cloned": sid in job.speaker_clones, "can_clone": can_clone,
                     "current": kedapp_voices.current_choice(job, sid), "tuning": job.speaker_voice_tuning.get(sid, {}),
-                    "ask_consent": not order["voice_clone_consent_given_at"] and kedapp_voices.allowed(order, level)})
+                    "ask_consent": not order["voice_clone_consent_given_at"] and kedapp_voices.allowed(order, level),
+                    "subtitled": job.speaker_subtitle_included.get(sid, True), "lines": len(spoken),
+                    "first_ms": min((s.start_ms for s in spoken), default=0),
+                    "check": bool(spoken) and n > 0 and _late_newcomer(spoken, job, talk)})
     return out
 
 
@@ -121,10 +156,29 @@ def cleaned(job) -> list[dict]:
     return [{"start_ms": c["start_ms"], "end_ms": c["end_ms"]} for c in job.bg_clean]
 
 
+_STYLE = {"clean_read": "Clean read", "verbatim_light": "Verbatim, lightly cleaned", "verbatim": "Full verbatim"}
+_SUBS = {"ignore": "Ignore them", "match_existing": "Match their wording", "flag_discrepancy": "Flag disagreements"}
+
+
+def brief(order) -> list[list[str]]:
+    """The customer's instructions for this job, as Ereri's Client brief shows them."""
+    def act(key):
+        return "Return to the customer" if order[key] == "return" else "Tag and carry on"
+    return [["Speaker names", "Label speakers" if order["instr_speaker_ids"] else "No"],
+            ["Style", _STYLE.get(order["instr_verbatim_level"], order["instr_verbatim_level"] or "")],
+            ["Song lyrics", "Transcribe them" if order["instr_transcribe_lyrics"] else "Skip them"],
+            ["Italics", "For on-screen text and narration" if order["instr_use_italics"] else "Not asked for"],
+            ["Subtitles already in the video",
+             _SUBS.get(order["instr_existing_subs"], order["instr_existing_subs"] or "")],
+            ["No speech", act("instr_no_audio")], ["Wrong language", act("instr_wrong_language")],
+            ["Music or sound only", act("instr_instrumental_only")]]
+
+
 def profile(order) -> dict:
-    """The translation profile: the customer's notes and glossary for this job."""
+    """The translation profile: the customer's brief, notes and glossary for this job."""
     terms = [{"term": r["term"], "variants": r["variants"] or ""} for r in account_hub.list_vocab(order["client_id"])]
-    return {"notes": order["instr_notes"] or "", "glossary": terms}
+    guide = f"/orders/{order['id']}/style-guide" if order["style_guide_path"] else ""
+    return {"notes": order["instr_notes"] or "", "glossary": terms, "brief": brief(order), "style_guide": guide}
 
 
 def media_urls(order, job) -> dict:

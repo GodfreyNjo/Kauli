@@ -29,8 +29,8 @@ SWEEP_EVERY_S = 3600
 DELIVERED = ("ready_for_delivery", "delivered")
 MARKER = "draft_audio_removed.txt"
 EDITOR_FILES = ("kedapp_voices.wav", "kedapp_bed.wav", "kedapp_vocals.wav", "kedapp_background.wav",
-                "kedapp_source_8k.wav", "kedapp_separate_failed.txt")
-EDITOR_PATTERNS = ("kedapp_peaks_*.json", "kedapp_*.part.wav", "clone_*.wav")
+                "kedapp_source_8k.wav", "kedapp_separate_failed.txt", "kedapp_mix.json", "kedapp_mix_blocks.npy")
+EDITOR_PATTERNS = ("kedapp_peaks_*.json", "kedapp_*.part.wav", "clone_*.wav", "kedapp_sample_*.wav")
 A = None
 
 

@@ -82,15 +82,16 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 65 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 448 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 511 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
-| `kedapp_media.py` | 82 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
+| `kedapp_media.py` | 79 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
+| `kedapp_mixcache.py` | 243 | Keeps the dubbing editor's mix up to date without making the whole of it again after every edit |
 | `kedapp_preview.py` | 96 | Hearing a voice before it is given to a speaker |
-| `kedapp_render.py` | 197 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 195 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
-| `kedapp_state.py` | 158 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
+| `kedapp_state.py` | 212 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
 | `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
@@ -107,7 +108,7 @@ docstring instead, then run the script.
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
 | `mailer.py` | 332 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
-| `media_library.py` | 271 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
+| `media_library.py` | 272 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
 | `meeting_bot.py` | 174 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
 | `meeting_notes.py` | 86 | When a meeting Kauli attended has become a transcript, write its notes (summary, decisions, action items) without anyone asking, and, if the customer switched it on for their calendar, email those not... |
@@ -199,8 +200,9 @@ docstring instead, then run the script.
 | `directions.py` | 54 | Notes to the voice that an editor writes into a line, in brackets |
 | `dub_levels.py` | 71 | The three levels of care a customer can ask for on a dub, and what an editor does at each |
 | `dub_markup.py` | 152 | The small markup a dubbing editor types into a translated line to steer the voice |
-| `dub_mix.py` | 178 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
-| `dub_ops.py` | 387 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
+| `dub_mix.py` | 181 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
+| `dub_mix_window.py` | 167 | One stretch of the dub, mixed exactly as dub_mix.build_stems mixes the whole of it, so an edit in a long job only remakes the seconds it touched instead of every minute of the recording |
+| `dub_ops.py` | 410 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 152 | Lay rendered segments onto a single timeline |
 | `models.py` | 441 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |

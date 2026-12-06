@@ -559,3 +559,55 @@ def test_resynthesize_speaks_the_words_that_are_in_the_box_even_if_they_were_not
     job = Job.load(str(Path(dub["outdir"]) / "manifest.json"))
     assert job.segments[1].final_text == "Un texto completamente nuevo." and job.segments[1].audio_path != before
     assert _api(env, dub, "segment/s0/resynth").json()["ok"]  # no words: as before
+
+
+# ------------------------------------------------------------------ one person under two labels, and Ereri's tools
+def test_two_labels_for_one_person_are_merged_into_one_speaker_and_undo_brings_them_back(env, dub):
+    _staff(env)
+    _api(env, dub, "speaker/B/name", {"name": "Wanjiru"})
+    reply = _api(env, dub, "speaker/B/merge", {"into": "A"}).json()
+    assert reply["ok"] and {s["speaker"] for s in reply["segments"]} == {"A"}
+    state = _state(env, dub)
+    assert [sp["id"] for sp in state["speakers"]] == ["A"]
+    assert all(s["speaker"] == "A" for s in state["segments"])
+    assert _api(env, dub, "speaker/A/merge", {"into": "A"}).status_code == 400            # not into itself
+    undone = _api(env, dub, "undo").json()
+    assert undone["label"] == "Merge two speakers" and {s["id"] for s in undone["segments"]} == {"s2"}  # only it
+    assert {sp["id"] for sp in _state(env, dub)["speakers"]} == {"A", "B"}
+
+
+def test_each_speaker_can_be_heard_and_left_out_of_the_subtitles(env, dub):
+    _staff(env)
+    speakers = {sp["id"]: sp for sp in _state(env, dub)["speakers"]}
+    assert speakers["B"]["lines"] == 1 and speakers["B"]["first_ms"] == 9000 and speakers["B"]["subtitled"]
+    assert speakers["B"]["check"] is False                                  # a short job: no hint
+    r = env.client.get(f"/staff/kedapp/{dub['id']}/api/speaker-sample?speaker=A")
+    assert r.status_code == 200 and r.content[:4] == b"RIFF"
+    assert env.client.get(f"/staff/kedapp/{dub['id']}/api/speaker-sample?speaker=Z").status_code == 404
+    assert _api(env, dub, "speaker/B/subtitles", {"on": False}).json()["ok"]
+    assert {sp["id"]: sp for sp in _state(env, dub)["speakers"]}["B"]["subtitled"] is False
+
+
+def test_a_line_is_translated_again_from_the_original_and_spoken(env, dub, monkeypatch):
+    _staff(env)
+    from webapp import kedapp_api
+
+    def fake(seg, mt, source, target, cps, all_segments=None):
+        seg.spoken, seg.selected, seg.edited_text = "Hola de nuevo.", "spoken", None
+    monkeypatch.setattr(kedapp_api, "translate_segment", fake)
+    monkeypatch.setattr(kedapp_api, "get_mt", lambda name: object())
+    reply = _api(env, dub, "segment/s1/retranslate").json()
+    line = next(s for s in reply["segments"] if s["id"] == "s1")
+    assert line["text"] == "Hola de nuevo." and not any(f["code"] == "stale" for f in line["flags"])
+    assert reply["mix"] != []                                               # the new words were spoken and mixed in
+
+
+def test_an_edit_remixes_only_its_stretch_and_the_page_is_told_which(env, dub):
+    _staff(env)
+    _state(env, dub)                                                        # the first mix is made whole
+    reply = _api(env, dub, "segment/s0/volume", {"db": -6}).json()
+    assert isinstance(reply["mix"], list) and reply["mix"] and reply["mix"][0][0] < 3000
+    part = env.client.get(f"/staff/kedapp/{dub['id']}/api/peaks?track=voices&bps=20&from_ms=0&to_ms=3000").json()
+    whole = env.client.get(f"/staff/kedapp/{dub['id']}/api/peaks?track=voices&bps=20").json()
+    assert part["start"] == 0 and part["peaks"] == whole["peaks"][:len(part["peaks"])] and part["top"] == whole["top"]
+    assert _api(env, dub, "segment/s0/text", {"text": "Hola."}).json()["mix"] == []      # typing changes no sound

@@ -4,17 +4,15 @@ job does not pay for them twice.
 """
 from __future__ import annotations
 
-import json
 import mimetypes
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse
 
-from kauli import dub_mix
 from kauli.mixer import extract_audio_window
 
-from . import kedapp_api, kedapp_copy, kedapp_render
+from . import kedapp_api, kedapp_copy, kedapp_mixcache, kedapp_render
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}")
 A = None
@@ -64,19 +62,18 @@ def _track_file(order, track: str, total_ms: int) -> Path | None:
 
 
 @router.get("/api/peaks")
-def peaks(request: Request, order_id: str, track: str = "source", bps: int = 20):
-    """Heights (0 to 1) for drawing a track's waveform, `bps` bars per second."""
+def peaks(request: Request, order_id: str, track: str = "source", bps: int = 20, from_ms: int | None = None,
+          to_ms: int | None = None):
+    """Heights (0 to 1) for drawing a track's waveform, `bps` bars per second. With from_ms and to_ms, only that
+    stretch (after an edit remade it): `start` is the first bar's index and `top` the scale, which the page checks."""
     _user, order = kedapp_api.open_job(request, order_id)
     bps = max(5, min(bps, 50))
-    job = kedapp_api._load(order)
-    file = _track_file(order, track, job.source_duration_ms or 0)
+    total = (kedapp_api._load(order).source_duration_ms or 0) if track == "source" else 0
+    file = _track_file(order, track, total)
     if file is None or not file.exists():
-        return {"bps": bps, "peaks": []}
-    cache = Path(order["outdir"]) / f"kedapp_peaks_{track}_{bps}_{int(file.stat().st_mtime)}.json"
-    if cache.exists():
-        return json.loads(cache.read_text(encoding="utf-8"))
-    data = {"bps": bps, "peaks": dub_mix.peaks_for_wav(str(file), bps)}
-    for old in Path(order["outdir"]).glob(f"kedapp_peaks_{track}_{bps}_*.json"):
-        old.unlink(missing_ok=True)
-    cache.write_text(json.dumps(data), encoding="utf-8")
-    return data
+        return {"bps": bps, "peaks": [], "start": 0, "top": 1.0}
+    data = kedapp_mixcache.load_peaks(Path(order["outdir"]), track, file, bps)
+    raw, top = data["raw"], data["top"]
+    start = max(0, int((from_ms or 0) / 1000 * bps))
+    stop = len(raw) if to_ms is None else min(len(raw), -(-int(to_ms) * bps // 1000))
+    return {"bps": bps, "start": start, "top": top, "peaks": [round(v / top, 3) for v in raw[start:stop]]}

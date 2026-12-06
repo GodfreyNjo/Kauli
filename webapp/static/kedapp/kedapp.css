@@ -67,6 +67,7 @@ html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%
 .kd-progress { flex: 1; min-width: 40px; height: 6px; background: var(--kd-line); border-radius: 3px; cursor: pointer; }
 .kd-progress-bar { height: 100%; width: 0; background: var(--kd-accent); border-radius: 3px; }
 @media (max-width: 1100px) { .kd-brand, .kd-save { display: none; } .kd-top { gap: 8px; } }
+@media (max-width: 1200px) { .kd-progress, #kd-time-total { display: none; } .kd-transport { flex: none; gap: 6px; padding-right: 5px; } }
 
 /* ---- timeline ---- */
 .kd-timeline { background: var(--kd-panel); border-bottom: 1px solid var(--kd-line); }
@@ -98,7 +99,8 @@ html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%
 .kd-video-handle span { width: 4px; height: 4px; border-radius: 50%; background: #8da0c4; }
 .kd-video video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; }
 .kd-lines { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.kd-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 24px; gap: 10px; }
+.kd-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 24px; gap: 10px;
+  content-visibility: auto; contain-intrinsic-size: auto 92px; }      /* lines out of sight are not laid out */
 .kd-flagbtn { align-self: start; margin-top: 4px; display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center;
   border: 0; background: none; border-radius: 6px; cursor: pointer; color: var(--kd-muted); opacity: 0.35; padding: 0; }
 .kd-line:hover .kd-flagbtn, .kd-line.selected .kd-flagbtn, .kd-flagbtn:focus-visible { opacity: 0.9; }
@@ -113,7 +115,8 @@ html[data-theme="dark"] .kd-app { background: linear-gradient(180deg, #0b1424 0%
   border: 1px solid var(--kd-accent); border-radius: 6px; background: var(--kd-panel); color: var(--kd-ink); }
 .kd-time { white-space: nowrap; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .kd-body { padding: 8px 10px 10px; font-size: 0.95rem; line-height: 1.5; min-height: 38px; color: var(--kd-ink); overflow-wrap: anywhere; }
-.kd-body textarea { width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; font: inherit; background: transparent; color: inherit; outline: none; overflow: hidden; }
+.kd-body textarea { width: 100%; box-sizing: border-box; border: 0; padding: 0; resize: none; font: inherit; background: transparent; color: inherit; outline: none; overflow: hidden;
+  field-sizing: content; min-height: 1.5em; }
 /* following the voice: a layer behind the text box carries the highlight, so the box itself is untouched */
 .kd-field { position: relative; }
 .kd-hl, .kd-body textarea { font: inherit; line-height: inherit; white-space: pre-wrap; overflow-wrap: anywhere; box-sizing: border-box; }
@@ -179,6 +182,7 @@ html[data-theme="dark"] .kd-line .kd-card { background: var(--kd-panel); }
 .kd-dialog label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 0.85rem; }
 .kd-dialog input:not([type=checkbox]), .kd-dialog textarea, .kd-dialog select { width: 100%; box-sizing: border-box; }
 .kd-check { display: flex !important; gap: 8px; align-items: center; font-weight: 400 !important; }
+.kd-check input { flex: 0 0 auto; width: auto; margin: 0; }
 .kd-dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .kd-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--kd-warn-soft); color: var(--kd-warn); font-weight: 600; }
 .kd-note.soft { background: var(--kd-accent-soft); color: var(--kd-accent); }
@@ -190,3 +194,13 @@ html[data-theme="dark"] .kd-line .kd-card { background: var(--kd-panel); }
 }
 
 .kd-sign { display: inline-flex; vertical-align: middle; color: var(--kd-warn); }
+
+/* Ereri's tools in KeDApp: speed, bookmarks, macros, and telling speakers apart */
+.kd-speed { flex: 0 0 auto; width: auto; min-width: 3.6em; height: 30px; border: 1px solid var(--kd-line); border-radius: 8px; background: var(--kd-panel); color: var(--kd-ink); font: inherit; font-size: 0.8rem; padding: 0 4px; }
+.kd-line[data-bookmark="1"] .kd-tgt { box-shadow: inset 4px 0 0 var(--kd-accent); }
+.kd-macro { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 8px; margin: 4px 0; }
+.kd-speaker-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.kd-speaker-body > .kd-check { flex: 1 1 100%; margin: 2px 0 0; }
+.kd-merge { flex: 1 1 100%; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--kd-line); }
+.kd-merge select { flex: 1; min-width: 0; }
+.kd-speaker.kd-check-me { outline: 2px solid var(--kd-warn); outline-offset: 2px; border-radius: 10px; }

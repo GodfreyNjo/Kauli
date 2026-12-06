@@ -7,6 +7,7 @@ order's dub voice and the speaker voices), so a line made here sounds like the l
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import uuid
 from pathlib import Path
@@ -19,7 +20,7 @@ from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
 from kauli.providers import get_tts, separate
 
-from . import kedapp_preview, kedapp_voices
+from . import kedapp_mixcache, kedapp_preview, kedapp_voices
 
 A = None
 
@@ -47,6 +48,7 @@ def _speakable(seg) -> str:
     box: a speaker's name in front of the words is shown apart from the box and is not read, anything else is."""
     _tag, text = split_off_name_tag(seg.final_text.strip())
     text = strip_bracket_tags_for_tts(directions.as_tags(text)).strip()     # directions kept as tags, captions dropped
+    text = re.sub(r"^>>\s*", "", text).replace("--", "—")             # Ereri's crosstalk mark is not read; -- is a dash
     return spell_out_text(dub_markup.spoken_text(text)) if seg.spell_out else text
 
 
@@ -105,11 +107,25 @@ def resynthesize(order, job, seg, level: str) -> list[str]:
     return speaker.notices + plan.problems
 
 
-def _original_clip(order, seg, sample_rate: int) -> str | None:
+def _on_disk(paths) -> set[str]:
+    """Which of these files exist, found by listing each folder once rather than asking about every file (a long
+    dub has hundreds of clips, and asking one by one was most of an edit's wait)."""
+    found: set[str] = set()
+    for folder in {os.path.dirname(os.path.normpath(p)) for p in paths if p}:
+        try:
+            with os.scandir(folder or ".") as entries:
+                found.update(os.path.normpath(os.path.join(folder, e.name)) for e in entries)
+        except OSError:
+            continue
+    return found
+
+
+def _original_clip(order, seg, sample_rate: int, known: set[str] | None = None) -> str | None:
     """The original sound for a retained line, cut from the uploaded file (cached by window)."""
     start, end = seg.slot_start_ms, seg.slot_end_ms
     path = _segments_dir(order) / f"{seg.segment_id}_orig_{start}_{end}.wav"
-    if not path.exists() and not extract_audio_window(order["audio_path"], start, end, str(path), sample_rate):
+    there = os.path.normpath(path) in known if known is not None else path.exists()
+    if not there and not extract_audio_window(order["audio_path"], start, end, str(path), sample_rate):
         return None
     return str(path)
 
@@ -124,16 +140,17 @@ def placements(order, job, sample_rate: int) -> list[dub_mix.Placement]:
     sound people make (a laugh, applause) that the separation would have taken with the voices: playing the original
     elsewhere brings the original speech back."""
     separated = stem_paths(order)["background"].exists()
+    known = _on_disk([s.audio_path for s in job.segments] + [str(_segments_dir(order) / "x")])
     out = []
     for seg in job.segments:
         if seg.segment_type == "gap":
             if seg.audio_path and (not separated or _PEOPLE_SOUNDS.search(seg.final_text or seg.source_final_text)):
                 out.append(dub_mix.Placement(seg.start_ms, seg.audio_path, None, seg.volume_db, bed=True))
         elif seg.retain_original:
-            clip = _original_clip(order, seg, sample_rate)
+            clip = _original_clip(order, seg, sample_rate, known)
             if clip:
                 out.append(dub_mix.Placement(seg.slot_start_ms, clip, None, seg.volume_db, bed=True))
-        elif seg.audio_path and Path(seg.audio_path).exists():
+        elif seg.audio_path and os.path.normpath(seg.audio_path) in known:
             out.append(dub_mix.Placement(seg.slot_start_ms, seg.audio_path, seg.speaker_id or "?", seg.volume_db))
     return out
 
@@ -152,18 +169,15 @@ def video_copy_path(order) -> Path | None:
     return path if path and path.exists() else None
 
 
-def rebuild_mix(order, job) -> None:
-    """Write the mixed dub (the file the customer receives) and the two stems the editor plays and can mute."""
+def rebuild_mix(order, job) -> list | None:
+    """Bring the mixed dub (the file the customer receives) and the two stems the editor plays and can mute up to
+    date. Only the stretches an edit changed are mixed again (see kedapp_mixcache). Returns those stretches as
+    [start_ms, end_ms] pairs, or None when the whole dub was made again."""
     provider = get_tts(A._current_tts_route(order)[0])
     rate = provider.sample_rate
     total = job.source_duration_ms or max((s.end_ms for s in job.segments), default=0)
-    paths = stem_paths(order)
-    underlay = dub_mix.load(str(paths["background"]), rate) if paths["background"].exists() else None
-    cleaned = [(c["start_ms"], dub_mix.load(c["path"], rate)) for c in job.bg_clean if Path(c["path"]).exists()]
-    voices, bed = dub_mix.build_stems(placements(order, job, rate), total, rate, job.bg_regions, underlay, cleaned)
-    write_wav_mono(str(paths["mix"]), voices + bed, rate)
-    write_wav_mono(str(paths["voices"]), voices, rate)
-    write_wav_mono(str(paths["bed"]), bed, rate)
+    return kedapp_mixcache.remix(order["outdir"], stem_paths(order), rate, total, placements(order, job, rate),
+                                 job.bg_regions, job.bg_clean)
 
 
 def clean_background(order, job, start_ms: int, end_ms: int) -> None:

@@ -15,11 +15,14 @@ from typing import Annotated
 from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from kauli import dub_ops
+from kauli import dub_ops, timing
+from kauli.models import split_off_name_tag
+from kauli.pipeline import translate_segment
+from kauli.providers import get_mt
 
 from . import kedapp_history as history
 from . import kedapp_copy, kedapp_jobs, kedapp_preview, kedapp_render, kedapp_separate, kedapp_state, kedapp_voices
-from . import contractors, notifications
+from . import contractors, notifications, typed_language
 
 router = APIRouter(prefix="/staff/kedapp/{order_id}/api")
 A = None
@@ -82,7 +85,14 @@ def _load(order):
     return job
 
 
-def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> dict:
+def _views(job) -> dict[str, dict]:
+    speakers, named = kedapp_state.speaker_ids(job), kedapp_state.line_names(job)
+    return {s.segment_id: kedapp_state.segment_view(s, speakers, named[s.segment_id]) for s in job.segments}
+
+
+def _reply(order, job, before: set[str], ids: list[str], notices: list[str], mix=None) -> dict:
+    """What changed, for the page to fold in. `mix` is the stretches of the mix made again ([start_ms, end_ms]
+    pairs), "all" when the whole of it was, or [] when the sound did not change: the page reloads only what it must."""
     ids_now = {s.segment_id: s for s in job.segments}
     speakers, named = kedapp_state.speaker_ids(job), kedapp_state.line_names(job)
     return {
@@ -91,6 +101,7 @@ def _reply(order, job, before: set[str], ids: list[str], notices: list[str]) -> 
                      for i in dict.fromkeys(ids) if i in ids_now],
         "removed": sorted(before - set(ids_now)), "speakers": kedapp_state.speakers(job, order),
         "bg_regions": job.bg_regions, "bg_clean": kedapp_state.cleaned(job), "history": history.status(order["outdir"]),
+        "mix": "all" if mix is None else mix,
     }
 
 
@@ -126,9 +137,8 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
         if not (burst and _continues_burst(order, label, burst)):
             history.checkpoint(order["outdir"], label)       # the saved job is still as it was: undo returns to it
         job.save(_manifest(order))
-        if remix:
-            kedapp_render.rebuild_mix(order, job)
-        return _reply(order, job, before, ids, notices)
+        mix = kedapp_render.rebuild_mix(order, job) if remix else []
+        return _reply(order, job, before, ids, notices, mix)
 
 
 @router.get("/state")
@@ -233,6 +243,58 @@ def speaker_name(request: Request, order_id: str, speaker_id: str, body: Annotat
     """Name a speaker (an empty name takes the name away). Every line of theirs shows it."""
     return _apply(request, order_id, "Name a speaker",
                   lambda job: dub_ops.rename_speaker(job, speaker_id, str(body.get("name", ""))), remix=False)
+
+
+@router.post("/speaker/{speaker_id}/merge")
+def merge_speaker(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
+    """One person under two labels: every line of this speaker becomes the other's, in the other's voice."""
+    into = str(body.get("into", ""))
+    return _apply(request, order_id, "Merge two speakers", lambda job: dub_ops.merge_speakers(job, speaker_id, into),
+                  remix=False)
+
+
+@router.post("/speaker/{speaker_id}/subtitles")
+def speaker_subtitles(request: Request, order_id: str, speaker_id: str, body: Annotated[dict, Body()]):
+    """Leave a speaker's lines out of the delivered subtitles, or put them back (their voice is not touched)."""
+    def choose(job):
+        job.speaker_subtitle_included[speaker_id] = bool(body.get("on", True))
+        return []
+    return _apply(request, order_id, "Change who is subtitled", choose, remix=False)
+
+
+@router.get("/speaker-sample")
+def speaker_sample(request: Request, order_id: str, speaker: str):
+    """A few seconds of a speaker's own voice from the original (their longest line), to tell by ear who is who."""
+    _user, order = open_job(request, order_id)
+    path = kedapp_state.sample_clip(order, _load(order), speaker)
+    if path is None:
+        raise HTTPException(404, "There is no line of theirs to play.")
+    return Response(path.read_bytes(), media_type="audio/wav", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.post("/segment/{segment_id}/retranslate")
+def retranslate(request: Request, order_id: str, segment_id: str):
+    """Translate one line again from its original words, as Ereri does, replacing what was written in its box, and
+    speak it. Undo brings the old words back."""
+    _user, order = open_job(request, order_id)
+
+    def again(job):
+        _i, seg = dub_ops.find(job, segment_id)
+        if seg.segment_type == "gap" or seg.retain_original:
+            raise dub_ops.OpError("This line has no words to translate.")
+        tag, _rest = split_off_name_tag(seg.final_text.strip())
+        cps = timing.DEFAULT_CPS.get(order["target_lang"], 14.0)
+        try:
+            translate_segment(seg, get_mt(order["mt"]), typed_language.source_for(order, seg), order["target_lang"],
+                              cps, all_segments=job.segments)
+        except Exception as exc:  # noqa: BLE001 - a provider failure is shown to the editor, the line stays as it was
+            raise dub_ops.OpError(f"The translation could not be made just now ({exc}).") from exc
+        if tag and not split_off_name_tag(seg.final_text.strip())[0]:
+            seg.edited_text = f"{tag} {seg.final_text.strip()}"          # the speaker's name stays in front
+        seg.translation_stale = False
+        dub_ops.mark_stale(seg)
+        return [segment_id]
+    return _apply(request, order_id, "Translate a line again", again, remake=True)
 
 
 @router.post("/segment/{segment_id}/speaker")
@@ -421,13 +483,14 @@ def replace(request: Request, order_id: str, body: Annotated[dict, Body()]):
 def _travel(request: Request, order_id: str, step) -> dict:
     _user, order = open_job(request, order_id)
     with history.lock_for(order_id):
-        before = {s.segment_id for s in _load(order).segments}
+        was = _views(_load(order))
         label = step(order["outdir"])
         if label is None:
             return {"ok": False, "error": "There is nothing to go back to."}
         job = _load(order)
-        kedapp_render.rebuild_mix(order, job)
-        reply = _reply(order, job, before, [s.segment_id for s in job.segments], [])
+        mix = kedapp_render.rebuild_mix(order, job)
+        now = _views(job)                                   # only the lines the step changed go back to the page
+        reply = _reply(order, job, set(was), [i for i, v in now.items() if was.get(i) != v], [], mix)
         reply["label"] = label
         return reply
 
