@@ -5,14 +5,15 @@ python scripts/kikuyu_draft_eval.py recording.wav correct_text.txt
 Give it a recording of Kikuyu speech and the text a Kikuyu speaker wrote for it (the same words, in order). It runs
 the draft model exactly as an order would, prints the draft, and reports the character and word error rates. Run it on
 several kinds of audio (a clear single speaker, a noisy room, two people, Kikuyu mixed with English) before turning
-KAULI_KIKUYU_DRAFT on. Needs the omnilingual-asr package; the first run downloads the model.
+KAULI_KIKUYU_DRAFT on. Uses the engine KAULI_KIKUYU_ENGINE names (sunflower by default, whose model folder must
+be in place; see kauli/providers/asr_kikuyu_draft.py).
 """
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from kauli.providers.asr_kikuyu_draft import DEFAULT_MODEL, KikuyuDraftASR, enabled, error_rates  # noqa: E402
+from kauli.providers.asr_kikuyu_draft import KikuyuDraftASR, enabled, engine, error_rates  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -21,13 +22,13 @@ def main(argv: list[str]) -> int:
         return 2
     audio, reference = argv[1], Path(argv[2]).read_text(encoding="utf-8")
     if not enabled():
-        print("Set KAULI_KIKUYU_DRAFT=on and install omnilingual-asr (pip install omnilingual-asr) first.")
+        print(f"Set KAULI_KIKUYU_DRAFT=on and put the {engine()} model in place first.")
         return 1
     asr = KikuyuDraftASR()
     segments = asr.transcribe(audio, "ki")
     draft = " ".join(s.source_transcript for s in segments if s.source_transcript)
     rates = error_rates(reference, draft)
-    print(f"model: {DEFAULT_MODEL} (change with KAULI_KIKUYU_DRAFT_MODEL)\n")
+    print(f"engine: {asr.engine} (change with KAULI_KIKUYU_ENGINE)\n")
     print(draft, "\n")
     print(*asr.notes, sep="\n")
     print(f"\ncharacter error rate {rates['cer']:.1%}   word error rate {rates['wer']:.1%}")

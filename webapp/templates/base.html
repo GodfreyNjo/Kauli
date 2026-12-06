@@ -210,7 +210,7 @@
               <a href="{{ href }}" class="{{ 'active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span>{% if badge %}<span class="nav-badge" aria-label="{{ badge }} need you">{{ badge }}</span>{% endif %}</a>
               <button type="button" class="nav-toggle" aria-expanded="{{ 'true' if ns.on or ns.child else 'false' }}" aria-label="Show or hide the pages under {{ label }}"><svg viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5L7.5 6 4 9.5"/></svg></button>
             </div>
-            <div class="nav-sub">{% for c in children %}<a href="{{ c[0] }}" class="{{ 'active' if c[3] in sp else '' }}">{{ nav_icon(c[2]) }}<span class="label">{{ c[1] }}</span>{% if c|length > 4 and c[4] %}<span class="nav-badge">{{ c[4] }}</span>{% endif %}</a>{% endfor %}</div>
+            <div class="nav-sub"><a href="{{ href }}" class="nav-sub-home{{ ' active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span></a>{% for c in children %}<a href="{{ c[0] }}" class="{{ 'active' if c[3] in sp else '' }}">{{ nav_icon(c[2]) }}<span class="label">{{ c[1] }}</span>{% if c|length > 4 and c[4] %}<span class="nav-badge">{{ c[4] }}</span>{% endif %}</a>{% endfor %}</div>
           </div>
           {% else %}
           <a href="{{ href }}" class="{{ 'active' if ns.on else '' }}">{{ nav_icon(icon) }}<span class="label">{{ label }}</span></a>

@@ -94,7 +94,7 @@
           <button type="button" class="blog-editor-tab" data-tab="preview">Preview</button>
         </div>
       </div>
-      <textarea name="body_html" id="blog-body-input" rows="18" required
+      <textarea name="body_html" id="blog-body-input" rows="18" required aria-label="Post body"
                 placeholder="Start writing - use the toolbar above, or type real HTML directly."
                 style="font-family:monospace; font-size:0.85rem; border:none; border-radius:0; margin:0;">{{ post['body_html'] if post else '' }}</textarea>
       <div class="m-blog-body" id="blog-body-preview" hidden style="padding:20px; min-height:300px; background:var(--panel);"></div>

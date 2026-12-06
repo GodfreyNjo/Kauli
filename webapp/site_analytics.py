@@ -159,6 +159,25 @@ def _exclude_internal(conn) -> None:
     conn.execute(f"CREATE TEMP VIEW IF NOT EXISTS site_hits AS SELECT * FROM main.site_hits WHERE user_id IS NULL OR user_id NOT IN {inner}")
 
 
+def _landing_and_time_on(views, sess: dict, top_paths: list[str]) -> tuple[list[dict], dict[str, float]]:
+    """From one read of the period's page views (ordered by session, then time): the six most common landing pages with
+    how many of those visits saw only that page, and the average time on each top page (the gap to the next view in the
+    same visit). This used to be two queries that looked the whole table up again for every row, which took minutes
+    once there were tens of thousands of views."""
+    landing: dict[str, dict] = {}
+    gaps: dict[str, list[float]] = {p: [] for p in top_paths}
+    for i, v in enumerate(views):
+        if v["is_landing"]:
+            row = landing.setdefault(v["path"], {"path": v["path"], "views": 0, "bounced": 0})
+            row["views"] += 1
+            row["bounced"] += 1 if sess.get(v["session"], {"n": 0})["n"] == 1 else 0
+        nxt = views[i + 1] if i + 1 < len(views) else None
+        if v["path"] in gaps and nxt is not None and nxt["session"] == v["session"] and nxt["ts"] > v["ts"]:
+            gaps[v["path"]].append(nxt["ts"] - v["ts"])
+    top = sorted(landing.values(), key=lambda r: -r["views"])[:6]
+    return top, {p: (sum(g) / len(g) if g else 0.0) for p, g in gaps.items()}
+
+
 def _rows(conn, sql: str, params: tuple = ()) -> list:
     return conn.execute(sql, params).fetchall()
 
@@ -373,15 +392,9 @@ def dashboard(days: int = 28, now: float | None = None, include_internal: bool =
         bounce_sessions = sum(1 for r in sess.values() if r["n"] == 1)
         multi = [r for r in sess.values() if r["n"] > 1]
         avg_session = sum(r["t1"] - r["t0"] for r in multi) / len(multi) if multi else 0.0
-        landing_rows = _rows(conn, "SELECT path, COUNT(*) AS views, SUM(CASE WHEN (SELECT COUNT(*) FROM site_hits h2 WHERE h2.session = h.session) = 1 THEN 1 ELSE 0 END) AS bounced "
-                                   "FROM site_hits h WHERE is_landing = 1 AND day >= ? AND day <= ? GROUP BY path ORDER BY views DESC LIMIT 6", (_day(start), _day(end)))
-        # time on page: the gap to the next view in the same session
-        top_paths = [p["path"] for p in pages]
-        time_on = {}
-        for p in top_paths:
-            r = _rows(conn, "SELECT AVG(nxt - ts) AS secs FROM (SELECT ts, (SELECT MIN(h2.ts) FROM site_hits h2 WHERE h2.session = h.session AND h2.ts > h.ts) AS nxt "
-                            "FROM site_hits h WHERE path = ? AND day >= ? AND day <= ?) WHERE nxt IS NOT NULL", (p, _day(start), _day(end)))[0]["secs"]
-            time_on[p] = r or 0.0
+        views = _rows(conn, "SELECT session, path, ts, is_landing FROM site_hits WHERE day >= ? AND day <= ? ORDER BY session, ts",
+                      (_day(start), _day(end)))
+        landing_rows, time_on = _landing_and_time_on(views, sess, [p["path"] for p in pages])
         landing_bounce = {r["path"]: _pct(r["bounced"] or 0, r["views"]) for r in landing_rows}
         devices = {r["device"]: r["n"] for r in _rows(conn, "SELECT device, COUNT(DISTINCT session) AS n FROM site_hits WHERE day >= ? AND day <= ? GROUP BY device", (_day(start), _day(end)))}
         browsers = {r["browser"]: r["n"] for r in _rows(conn, "SELECT browser, COUNT(DISTINCT session) AS n FROM site_hits WHERE day >= ? AND day <= ? GROUP BY browser ORDER BY n DESC", (_day(start), _day(end)))}

@@ -89,7 +89,7 @@ docstring instead, then run the script.
 | `kedapp_media.py` | 79 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
 | `kedapp_mixcache.py` | 243 | Keeps the dubbing editor's mix up to date without making the whole of it again after every edit |
 | `kedapp_preview.py` | 96 | Hearing a voice before it is given to a speaker |
-| `kedapp_render.py` | 195 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 211 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 212 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
@@ -153,7 +153,7 @@ docstring instead, then run the script.
 | `seo_pages.py` | 241 | Pages for the searches where a visitor already needs what Kauli sells: a language plus a job ("Spanish interview transcription") |
 | `sessions.py` | 175 | Where you are signed in: a list of devices, and the power to sign any of them out |
 | `sidebar_plan.py` | 33 | The plan card at the top of a customer's menu, and the upgrade button at its foot |
-| `site_analytics.py` | 742 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
+| `site_analytics.py` | 755 | Kauli's own analytics, alongside Google Analytics: a cookie-free visit counter, and the engines that turn visits, orders and payments into the numbers on the staff Site analytics tab (traffic, audienc... |
 | `solution_creators.py` | 74 | The look and words of the two landing pages an ad lands on: the YouTube creators page and the podcast page |
 | `solution_pages.py` | 795 | The /solutions/<slug> pages: what each service is, who it is for, how to choose between its options, and where to read or hear more |
 | `solution_sectors.py` | 221 | The look and words of five sector pages: NGOs, media and broadcast, call centers, courses and training, interviews |
@@ -204,12 +204,12 @@ docstring instead, then run the script.
 | `dub_mix_window.py` | 167 | One stretch of the dub, mixed exactly as dub_mix.build_stems mixes the whole of it, so an edit in a long job only remakes the seconds it touched instead of every minute of the recording |
 | `dub_ops.py` | 410 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 152 | Lay rendered segments onto a single timeline |
-| `models.py` | 441 | Core data model |
+| `models.py` | 444 | Core data model |
 | `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
-| `providers/asr_kikuyu_draft.py` | 122 | A machine draft of Kikuyu speech, for a person to correct |
+| `providers/asr_kikuyu_draft.py` | 178 | A machine draft of Kikuyu speech, for a person to correct |
 | `providers/elevenlabs_audio.py` | 165 | ElevenLabs audio services beyond voices, over their REST API (no SDK): |
 | `providers/mt.py` | 648 | Translation providers |
 | `providers/own_quality.py` | 58 | Where our own models are good enough to be used first, from measurement rather than hope |
@@ -232,7 +232,7 @@ docstring instead, then run the script.
 | `export_media_library.py` | 214 | Gathers every video and audio piece Kauli has made into one folder for the staff media library, with each piece's separate audio: the voice on its own, the music, the sound effects, and music and effe... |
 | `export_model_quality.py` | 35 | Turn the language evaluation (scripts/eval_languages.py -> results.jsonl) into kauli/providers/own_model_quality.json, the file that decides where our own models go first |
 | `generate_module_map.py` | 73 | Writes the module map page of the engineering guide from the modules' own docstrings |
-| `kikuyu_draft_eval.py` | 39 | Measure the Kikuyu draft model on a real recording: how many characters and words does a person have to fix? |
+| `kikuyu_draft_eval.py` | 40 | Measure the Kikuyu draft model on a real recording: how many characters and words does a person have to fix? |
 | `make_demo_audio.py` | 119 | Render the audio for the /try demo with ElevenLabs and save it under webapp/static/demo/ |
 | `make_demo_music.py` | 95 | Background music for the demo videos, composed by ElevenLabs Music (instrumental, no vocals), so it sounds like a real track rather than a synthesizer loop |
 | `make_demo_videos.py` | 440 | Render the demo videos shown on /try: people on screen who speak with the pre-rendered ElevenLabs voices, with the captions burned into the picture |

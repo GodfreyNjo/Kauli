@@ -196,7 +196,7 @@
       <header class="sa-card-head"><div><h2 id="sx-t14">Cohort retention</h2><p>Of the people who signed up in a week, how many came back.</p></div></header>
       <table class="sa-cohort"><thead><tr><th>Signup week</th><th>Week 1</th><th>Week 2</th><th>Week 3</th><th>Week 4</th></tr></thead><tbody>
         {% for r in d.engagement.cohorts %}<tr><td>{{ r.label }} <small class="muted">({{ r.size }})</small></td>
-          {% for c in r.cells %}{% if c is none %}<td class="empty">-</td>{% else %}<td style="background: rgba(43,123,228,{{ '%.2f'|format(0.08 + c / 100 * 0.62) }}); color: {{ '#fff' if c > 55 else '#0b2447' }}">{{ '%.0f'|format(c) }}%</td>{% endif %}{% endfor %}</tr>
+          {% for c in r.cells %}{% if c is none %}<td class="empty">-</td>{% else %}{% set hot = c > 55 %}<td class="heat{{ ' hot' if hot else '' }}" style="background: rgba({{ '8,88,168' if hot else '43,123,228' }},{{ '%.2f'|format(0.85 + (c - 55) / 45 * 0.15 if hot else 0.08 + c / 55 * 0.4) }})">{{ '%.0f'|format(c) }}%</td>{% endif %}{% endfor %}</tr>
         {% else %}<tr><td colspan="5" class="muted">Needs customers who signed up in the last ten weeks.</td></tr>{% endfor %}
       </tbody></table>
     </section>

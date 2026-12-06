@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Search</h1>
 <form method="get" action="/staff/search" class="search-form" style="margin-bottom:20px;">
-  <input type="text" name="q" value="{{ q }}" placeholder="Search jobs, customers, leads..." autofocus
+  <input type="search" name="q" value="{{ q }}" aria-label="Search" placeholder="Search jobs, customers, leads..." autofocus
          style="max-width:420px;">
   <button type="submit" class="btn">Search</button>
 </form>
