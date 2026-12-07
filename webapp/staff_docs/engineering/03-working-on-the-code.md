@@ -33,7 +33,7 @@ cp .env.example .env                                   # then fill in only what 
 5. **Commit** with a message that says why, not just what (below).
 6. **Open a pull request** and ask a second person to review it. The reviewer reads the test first, then the code, and uses the checklist below.
 7. **Merge to `main` only after approval and green checks.** `main` always works.
-8. **Deploy** only when the owner asks (see [Deploying](/staff/engineering/05-deploying)).
+8. **Merge to `main` only when it is ready for customers**: a push to `main` deploys by itself once the checks pass (see [Deploying](/staff/engineering/05-deploying)).
 
 If you are working alone, wait before merging and read your own change on the diff screen as if you had not written it. The checklist still applies.
 

@@ -1,17 +1,50 @@
 # Deploying
 
-**Deploy only when the owner asks.** A deploy replaces what customers are using, so it is a deliberate act, not a side effect of finishing a task.
+**A push to `main` deploys.** Once GitHub's checks pass on `main`, the live site is updated by itself, whether the
+change was edited on github.com, merged from a pull request or pushed from any code editor. So only push to `main`
+what is ready for customers; work in progress goes on a branch and a pull request (the checks run there too, and
+nothing deploys until it is merged).
 
-## Before
+## The automatic deploy
+
+1. You push to `main` (or merge a pull request into it).
+2. GitHub runs the `checks` job: the quality gate and the whole test suite (about 12 minutes). If it fails, nothing
+   deploys; fix it and push again.
+3. The `deploy` job connects to the server with a key that can do one thing only: start a deploy of a commit that is
+   already on `main` and follows on from what is live (`ops/ci_deploy_gate.sh`, installed as `/root/kauli-ci/gate.sh`).
+4. The server (`ops/ci_deploy.sh`) builds the new image while the old one keeps serving, waits until no order is
+   queued or processing (up to 30 minutes), backs up the database (`backup_pre_ci_<commit>.db`, the last 10 kept),
+   switches over and checks the home page. If any step fails it puts the previous version back by itself.
+5. Watch it under **Actions** on GitHub; the deploy step prints each stage. The server keeps the full log in
+   `/root/kauli-ci/deploys.log`.
+
+To re-run a deploy that waited too long for running orders, open the run on GitHub and choose **Re-run jobs**.
+A pushed commit that only changes documentation still deploys; that is harmless.
+
+### The three deploy secrets (repository Settings, Secrets and variables, Actions)
+
+- `KAULI_DEPLOY_HOST`: the server address.
+- `KAULI_DEPLOY_KNOWN_HOSTS`: the server's SSH host key line, so GitHub cannot be pointed at another machine.
+- `KAULI_DEPLOY_SSH_KEY`: the private half of the deploy-only key. Its public half is in the server's
+  `authorized_keys` as `restrict,command="/root/kauli-ci/gate.sh" ... kauli-github-deploy`. To revoke it, delete that
+  line on the server and the secret on GitHub.
+
+Until all three are set the deploy job only prints a warning.
+
+## Deploying by hand
+
+Still possible, and needed if `main` was rewritten or the automatic deploy refuses.
+
+### Before
 
 1. `bash scripts/check.sh` passes (quality gate and the whole test suite).
 2. The change is reviewed and merged to `main`, and `git log` shows the commits you expect.
 3. **If it changes the database** (a new table or column, or a migration that updates rows): take a backup first and check it is sound (step 3 below).
 4. Say what is going out, in plain words, and what you will check afterwards.
 
-## How a deploy works
+### Steps
 
-The server builds its own image from a copy of the repository. We send it only the new commits, as a git bundle, so a deploy never depends on GitHub being up. GitHub (a public repository) is updated separately, and only when the owner says "push"; its `checks` run (quality gate and the whole test suite) must pass, and a failure there is fixed before the next deploy.
+The server builds its own image from a copy of the repository. We send it only the new commits, as a git bundle, so a deploy never depends on GitHub being up. Push the same commits to GitHub afterwards, so `main` and the server agree; otherwise the next automatic deploy refuses (it only deploys a commit that follows on from what is live).
 
 1. Make a bundle of everything since the commit the server is on: `git bundle create k.bundle <server-commit>..HEAD`.
 2. Copy it to the server with the deploy key (the key and the server address are in the team's password manager, never in the repository).

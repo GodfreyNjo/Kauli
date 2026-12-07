@@ -16,13 +16,13 @@ docstring instead, then run the script.
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
-| `blog_ai_assist.py` | 107 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
+| `blog_ai_assist.py` | 108 | AI-assisted blog drafting for staff - the honest, human-reviewed version of the "Research Specialist / Content Writer / SEO Optimizer / Social Media Manager" pipeline a marketing doc asked for |
 | `blog_audio.py` | 471 | Listenable blog posts: a narrated audio version of each post, a podcast feed for Apple Podcasts, Spotify and the rest, and the staff page that makes them |
 | `blog_dubbing.py` | 168 | The guide to dubbing for film, series and other long-form work |
 | `blog_faq.py` | 36 | FAQ markup for blog posts: a post with a "Frequently asked questions" section (an h2, then each question as an h3 followed by its answer in paragraphs) gets matching FAQ structured data, which search ... |
-| `blog_guides.py` | 783 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
+| `blog_guides.py` | 785 | Five guides written for the audiences the solution pages serve: podcasters with a website, teams that record meetings and interviews, media and broadcast partners, course creators, and NGOs and civil ... |
 | `blog_images.py` | 50 | Blog cover pictures at the size a page shows them |
-| `blog_language_guides.py` | 355 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
+| `blog_language_guides.py` | 357 | Ten guides for the Swahili and Kikuyu blogs (/swahili/blog and /kikuyu/blog), five for each language |
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_repurposing.py` | 130 | A guide to content repurposing: what to make from one recording and how Kauli's services do each step |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
@@ -74,7 +74,7 @@ docstring instead, then run the script.
 | `guest_cleanup.py` | 143 | Removing a free try completely, with no message to the visitor: the files, the order and the temporary guest account |
 | `guest_limits.py` | 121 | Keeping the free try for the people it is meant for: limits that cannot be reset by cancelling, clearing cookies or waiting for a restart |
 | `guest_try.py` | 524 | The free try-it box on the home page: send a file or a video link with no account, see a short part of the result, and open the whole thing in a free account |
-| `human_review_content.py` | 143 | Content for the human-review pages: /human-review and one page per language |
+| `human_review_content.py` | 145 | Content for the human-review pages: /human-review and one page per language |
 | `instant_ai_release.py` | 71 | Instant AI orders ship by themselves: none waits for a person to mark it ready |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `integration_cards.py` | 36 | How the integration cards are dressed and laid out on the Integrations tab |

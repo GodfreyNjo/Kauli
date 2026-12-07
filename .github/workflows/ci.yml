@@ -34,3 +34,34 @@ jobs:
         run: |
           pip install -q bandit
           bandit -q -r webapp kauli -ll -x tests || echo "::warning title=bandit::Code security findings (details in this step's log)"
+
+  # Automatic deploy: after the checks pass on a push to main (an edit on github.com, a merged pull request or a push
+  # from any code editor), the live site is updated. The server builds the new version, waits until no order is
+  # running, backs up the database, switches over and goes back to the previous version by itself if the new one does
+  # not answer (ops/ci_deploy.sh). The key GitHub holds can only start that deploy (ops/ci_deploy_gate.sh).
+  # Until the three deploy secrets are set (engineering guide, Deploying), this step only prints a warning.
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'GodfreyNjo/Kauli'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    timeout-minutes: 75
+    steps:
+      - name: deploy to the live server
+        env:
+          DEPLOY_KEY: ${{ secrets.KAULI_DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.KAULI_DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.KAULI_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$DEPLOY_KEY" ] || [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::warning title=deploy::Not deployed: the deploy secrets are not set (engineering guide, Deploying)."
+            exit 0
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "root@$DEPLOY_HOST" "$GITHUB_SHA"

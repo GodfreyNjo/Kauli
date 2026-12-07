@@ -60,7 +60,7 @@ bash scripts/check.sh fast     # skips the whole suite
 
 ## Deploying
 
-Deploys happen only when the owner asks. The server builds its own image from a copy of the repository, sent as a git bundle, after a database backup. The full procedure and the checks to run afterwards are in the engineering guide, [Deploying](webapp/staff_docs/engineering/05-deploying.md). GitHub is updated only when the owner asks for a push.
+A push to `main` deploys: once GitHub's checks pass, the server builds the new version, waits for running orders, backs up the database, switches over and rolls back by itself if the new version does not answer. The full procedure and the checks to run afterwards are in the engineering guide, [Deploying](webapp/staff_docs/engineering/05-deploying.md).
 
 ## Where to read next
 

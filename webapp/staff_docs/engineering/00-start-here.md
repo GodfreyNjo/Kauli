@@ -34,7 +34,7 @@ The [module map](/staff/engineering/08-module-map) lists every module with a one
 
 ## The rules that matter most
 
-- **Nothing is deployed without being asked.** Deploys happen when the owner says so, after the checks pass.
+- **A push to `main` goes live.** GitHub runs the checks and, if they pass, deploys by itself. Work in progress stays on a branch.
 - **No discounts or percentage coupons.** Prices are the same for everyone; free minutes are the only free thing.
 - **Instant AI is always labelled** as AI-generated and not reviewed by a person.
 - **Emails to customers are signed "Kauli Team".**
