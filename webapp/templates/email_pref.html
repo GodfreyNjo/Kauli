@@ -21,7 +21,12 @@
 <div class="wrap">
   <div class="top"><a href="/"><img src="/static/kauli-logo-nav-light.png" width="150" height="40" alt="Kauli" style="border:0;"></a></div>
   <div class="card">
-    {% if mode == "done" %}
+    {% if mode == "confirm" %}
+      <h1>Unsubscribe from Kauli emails?</h1>
+      <p>You will stop getting newsletters, tips and reminders. Order updates, receipts and security notices still reach you, because they are how your account works.</p>
+      <form method="post" action="/unsubscribe/{{ user_id }}"><input type="hidden" name="confirm" value="1"><button type="submit">Unsubscribe</button></form>
+      <p style="margin-top:16px;"><a href="/settings?tab=notifications">Manage all email settings</a></p>
+    {% elif mode == "done" %}
       <h1>You&rsquo;re unsubscribed</h1>
       <p>You won&rsquo;t get Kauli newsletters, tips or reminders any more. Order updates, receipts and security notices still reach you, because they are how your account works.</p>
       <form method="post" action="/resubscribe/{{ user_id }}"><input type="hidden" name="t" value="{{ resub_token }}"><button type="submit">Changed your mind? Resubscribe</button></form>

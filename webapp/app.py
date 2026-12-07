@@ -7926,7 +7926,7 @@ def _checkout(request: Request, user, provider: str, plan: str, amount_usd: floa
             else "<p>We'll follow up shortly with the account details to transfer to.</p>"
         )
         client_html = mailer.wrap_email_html(
-            f"<p>Hi {user['display_name']}, thanks - we've got your bank transfer request for "
+            f"<p>Hi {mailer.html_lib.escape(user['display_name'] or 'there')}, thanks - we've got your bank transfer request for "
             f"${amount_usd:.2f}.</p>{details_html}"
             f"<p>Please include reference <strong>{payment_id}</strong> on the transfer so we can match it "
             f"to your account quickly. We confirm bank transfers manually once they land - you'll get a "

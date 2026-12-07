@@ -104,12 +104,13 @@ def complete(lead_id: str, values: dict) -> None:
 def _remind(draft: dict, base: str, contact: str) -> None:
     link = f"{base}/dubbing/quote"
     if mailer.email_configured():
-        mailer.send_email(
-            draft["email"], "Finish your dubbing request",
-            "<p>You started a dubbing quote request with Kauli and did not finish it.</p>"
-            f'<p><a href="{link}">Finish your request</a>, or write to {html.escape(contact)} with your languages, '
-            "the length of each video and when you need it.</p>"
-            "<p>If this was not you, ignore this message. We will not send another reminder.</p>")
+        inner = ("<p>You started a dubbing quote request with Kauli and did not finish it.</p>"
+                 f"<p>Finish it in a minute, or write to {html.escape(contact)} with your languages, the length of "
+                 "each video and when you need it.</p>"
+                 "<p>If this was not you, ignore this message. We will not send another reminder.</p>")
+        mailer.send_as("team", draft["email"], "Finish your dubbing request",
+                       mailer.wrap_email_html(inner, title="Finish your dubbing request",
+                                              cta_text="Finish your request", cta_url=link, signoff="Kauli Team"))
     notifications.notify_staff(f"Unfinished dubbing request: {draft['email']}",
                                f"{html.escape(draft['email'])} started a dubbing quote and did not finish. "
                                f"Worth a personal follow-up.\n\n{base}/staff/leads/{draft['lead_id']}")

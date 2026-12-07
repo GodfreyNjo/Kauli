@@ -11,10 +11,18 @@ def _consent(env, user_id="u1"):
     return bool(env.db.get_user(user_id)["marketing_consent"])
 
 
-def test_the_link_unsubscribes_at_once_without_logging_in(env):
+def test_opening_the_link_only_asks_so_a_mail_scanner_cannot_unsubscribe_anyone(env):
     env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
     env.db.set_marketing_consent("u1", True, "1.2.3.4")
     page = env.client.get("/unsubscribe/u1")
+    assert page.status_code == 200 and "Unsubscribe from Kauli emails?" in page.text
+    assert 'name="confirm" value="1"' in page.text and _consent(env) and page.headers["x-robots-tag"] == "noindex"
+
+
+def test_the_button_unsubscribes_without_logging_in(env):
+    env.monkeypatch.setattr(env.app, "current_user", lambda request: None)
+    env.db.set_marketing_consent("u1", True, "1.2.3.4")
+    page = env.client.post("/unsubscribe/u1", data={"confirm": "1"})
     assert page.status_code == 200 and "You&rsquo;re unsubscribed" in page.text and "Resubscribe" in page.text
     assert "Order updates, receipts and security notices" in page.text
     assert not _consent(env) and page.headers["x-robots-tag"] == "noindex"
@@ -39,7 +47,7 @@ def test_resubscribe_needs_the_signed_token_from_the_page(env):
     other = email_prefs.token("someone-else")                      # a token for another account does not work either
     env.client.post("/resubscribe/u1", data={"t": other})
     assert not _consent(env)
-    page = env.client.get("/unsubscribe/u1").text
+    page = env.client.post("/unsubscribe/u1", data={"confirm": "1"}).text
     token = page.split('name="t" value="')[1].split('"')[0]
     assert "Welcome back" in env.client.post("/resubscribe/u1", data={"t": token}).text and _consent(env)
 

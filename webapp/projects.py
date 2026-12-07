@@ -45,8 +45,9 @@ def _link(base: str, project: dict) -> str:
 def _email(to: str, subject: str, paragraphs: list[str], link: str) -> bool:
     if not mailer.email_configured():
         return False
-    body = "".join(f"<p>{part}</p>" for part in paragraphs) + f'<p><a href="{link}">Open your project</a></p>'
-    ok, _detail = mailer.send_email(to, subject, body)
+    body = "".join(f"<p>{part}</p>" for part in paragraphs)
+    ok, _detail = mailer.send_as("orders", to, subject, mailer.wrap_email_html(
+        body, title=subject, cta_text="Open your project", cta_url=link, signoff="Kauli Team"))
     return ok
 
 

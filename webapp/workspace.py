@@ -13,6 +13,7 @@ sent here too (send_invite), and Resend sends it again for an invite that has no
 """
 from __future__ import annotations
 
+import html
 import time
 from datetime import datetime
 from urllib.parse import quote_plus
@@ -67,14 +68,15 @@ def when(ts) -> str:
 def send_invite(request: Request, user, email: str) -> bool:
     """The invite email. Never raises: the invite row is what counts, acceptance is checked at sign-in regardless."""
     try:
-        name = user["display_name"] or user["email"]
+        name = html.escape(user["display_name"] or user["email"])
         inner = (f"<p>{name} invited you to their Kauli account, so you can see and manage the same orders and "
-                 f"billing together.</p><p>Sign up or log in with this email address ({email}) to accept.</p>")
+                 f"billing together.</p><p>Sign up or log in with this email address ({html.escape(email)}) to "
+                 "accept.</p>")
         base = str(request.base_url)
-        html = mailer.wrap_email_html(inner, cta_text="Sign up for Kauli", cta_url=base.rstrip("/") + "/login",
-                                      base_url=base)
+        page = mailer.wrap_email_html(inner, title="You are invited to a Kauli team", cta_text="Accept the invitation",
+                                      cta_url=base.rstrip("/") + "/login", base_url=base, signoff="Kauli Team")
         subject = f"{user['display_name'] or 'A Kauli client'} invited you to their team"
-        return bool(mailer.send_as("team", email, subject, html, inner))
+        return bool(mailer.send_as("team", email, subject, page)[0])
     except Exception:  # noqa: BLE001
         return False
 

@@ -182,10 +182,13 @@ def _email_quote(quote: dict, link: str) -> bool:
     if not mailer.email_configured():
         return False
     name = html.escape(quote["client_name"])
-    body = (f"<p>Hello {name},</p><p>Your quote {quote['number']} from Kauli is ready:</p>"
-            f'<p><a href="{link}">View the quote</a></p><p>It is valid for {quote["valid_days"]} days. '
-            "You can accept it on that page, or reply to this email with questions.</p>")
-    ok, _detail = mailer.send_email(quote["client_email"], f"Your Kauli quote {quote['number']}", body)
+    number = html.escape(str(quote["number"]))
+    body = (f"<p>Hello {name},</p><p>Your quote {number} from Kauli is ready. It is valid for "
+            f'{quote["valid_days"]} days.</p>'
+            "<p>You can accept it on the quote page, or reply to this email with questions.</p>")
+    ok, _detail = mailer.send_as("team", quote["client_email"], f"Your Kauli quote {quote['number']}",
+                                 mailer.wrap_email_html(body, title=f"Your quote {quote['number']}",
+                                                        cta_text="View the quote", cta_url=link, signoff="Kauli Team"))
     return ok
 
 

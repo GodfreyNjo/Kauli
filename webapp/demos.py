@@ -151,11 +151,13 @@ def invite(request: Request, demo_id: str):
     link = f"{A._site_base(request)}/d/{demo['token']}"
     sent = False
     if mailer.email_configured():
-        sent, _detail = mailer.send_email(
-            demo["client_email"], "Your Kauli dubbing demo",
-            f"<p>Hello {html.escape(demo['client_name'])},</p>"
-            "<p>Your demo page is ready. Send us a short piece of your own video there and we will dub it for you to "
-            f'judge.</p><p><a href="{link}">Open your demo</a></p>')
+        inner = (f"<p>Hello {html.escape(demo['client_name'])},</p>"
+                 "<p>Your demo page is ready. Send us a short piece of your own video there and we will dub it for you "
+                 "to judge.</p>")
+        sent, _detail = mailer.send_as(
+            "team", demo["client_email"], "Your Kauli dubbing demo",
+            mailer.wrap_email_html(inner, title="Your dubbing demo is ready", cta_text="Open your demo", cta_url=link,
+                                   base_url=A._site_base(request), signoff="Kauli Team"))
     notice = "Invitation sent" if sent else "Email is not set up here: copy the link and send it yourself"
     return RedirectResponse(f"/staff/demos/{demo_id}?notice={notice}", status_code=303)
 

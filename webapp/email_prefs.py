@@ -4,8 +4,10 @@
   "Unsubscribe" link in its footer AND the List-Unsubscribe headers, so Gmail, Yahoo and Apple Mail show their own
   Unsubscribe button next to the sender. Both go to /unsubscribe/<account id>:
 
-    GET   opts the account out at once (no login, no questions) and shows a page that says so, with Resubscribe;
-    POST  the "one-click" form of the same thing, which the mailbox provider sends by itself (RFC 8058);
+    GET   shows one button, "Unsubscribe" (no login, no questions). Opening the link changes nothing by itself, because
+          mail security scanners open every link in an email: a GET that unsubscribed would opt people out unasked;
+    POST  unsubscribes. From that button it shows a page that says so, with Resubscribe; the "one-click" POST the
+          mailbox provider sends by itself (RFC 8058) gets a short plain answer;
     POST /resubscribe/<id>  puts the account back, but only with the signed token that the unsubscribed page carries, so
                             nobody can opt another person back in to marketing without them asking.
 
@@ -67,7 +69,8 @@ def _page(request: Request, mode: str, user_id: str = "") -> HTMLResponse:
     """One small standalone page (email_pref.html): mode is done, back, failed or missing."""
     resp = A.templates.TemplateResponse(request, "email_pref.html", {
         "mode": mode, "user_id": user_id, "contact": CONTACT, "resub_token": token(user_id) if user_id else "",
-        "title": {"done": "You are unsubscribed", "back": "Subscribed again"}.get(mode, "Email preferences")})
+        "title": {"done": "You are unsubscribed", "back": "Subscribed again", "confirm": "Unsubscribe"}.get(
+            mode, "Email preferences")})
     resp.headers["X-Robots-Tag"] = "noindex"
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -80,18 +83,21 @@ def _ip(request: Request) -> str | None:
 # ------------------------------------------------------------------------------------------------- the routes
 @router.get("/unsubscribe/{user_id}", response_class=HTMLResponse)
 def unsubscribe(request: Request, user_id: str):
-    """No login: the link in the email is the proof. Only marketing consent changes."""
+    """No login: the link in the email is the proof. The page asks once, with one button; nothing changes yet."""
     if not db.get_user(user_id):
         return _page(request, "missing")
-    db.set_marketing_consent(user_id, False, _ip(request))
-    return _page(request, "done", user_id)
+    return _page(request, "confirm", user_id)
 
 
 @router.post("/unsubscribe/{user_id}")
-def unsubscribe_one_click(request: Request, user_id: str):
-    """The mailbox provider's one-click Unsubscribe button (RFC 8058) posts here."""
-    if db.get_user(user_id):
+def unsubscribe_one_click(request: Request, user_id: str, confirm: str = Form("")):
+    """The page's Unsubscribe button and the mailbox provider's one-click Unsubscribe (RFC 8058) both post here.
+    Only marketing consent changes."""
+    known = bool(db.get_user(user_id))
+    if known:
         db.set_marketing_consent(user_id, False, _ip(request))
+    if confirm:
+        return _page(request, "done" if known else "missing", user_id if known else "")
     return PlainTextResponse("Unsubscribed")
 
 

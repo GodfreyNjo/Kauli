@@ -110,7 +110,7 @@ def _button(text: str, url: str, center: bool) -> str:
     side = "auto" if center else "0"
     return f"""
         <table role="presentation" cellpadding="0" cellspacing="0"{align} style="margin:26px {side} 6px;">
-          <tr><td style="border-radius:10px; background:{BRAND_ACCENT};">
+          <tr><td bgcolor="{BRAND_ACCENT}" style="border-radius:10px; background:{BRAND_ACCENT};">
             <a href="{url}" style="display:inline-block; padding:15px 30px; font-size:16px; line-height:1.2;
                font-weight:700; color:#ffffff; text-decoration:none; border-radius:10px;">{text}</a>
           </td></tr>
@@ -155,7 +155,7 @@ TOP_BAND = f"background:{FOOTER_BG}; border-radius:14px; padding:20px 16px; text
 BODY_STYLE = (f"padding:28px 26px 8px; font-size:16px; line-height:1.6; color:{BRAND_INK}; "
               f"overflow-wrap:anywhere; word-break:break-word;")
 # for the clients that read a style block: a deliberate dark palette, and a smaller headline and side padding on phones
-EMAIL_STYLES = ("@media (prefers-color-scheme: dark) { .k-page{background:#0b1424 !important}"
+EMAIL_STYLES = ("@media (prefers-color-scheme: dark) { .k-page,.k-body{background:#0b1424 !important}"
                 ".k-card{background:#101c30 !important;border-color:#24344f !important}"
                 ".k-hero{background:#16304f !important}.k-hero h1{color:#cfe0ff !important}"
                 ".k-ink,.k-ink p{color:#e8eefb !important} }"
@@ -189,6 +189,8 @@ def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | 
 <div style="{hide}">{hidden}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <style>{EMAIL_STYLES}</style>
 <div class="k-page" style="background:{BRAND_PAGE_BG}; padding:20px 10px; font-family:{font};">
+  <!--[if mso]><table role="presentation" align="center" width="600" cellpadding="0" cellspacing="0"><tr><td>
+  <![endif]-->
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px; margin:0 auto;">
     <tr><td style="{TOP_BAND}">{home}</td></tr>
     <tr><td style="height:12px; line-height:12px; font-size:0;">&nbsp;</td></tr>
@@ -206,7 +208,40 @@ def wrap_email_html(body_html: str, cta_text: str | None = None, cta_url: str | 
     <tr>{_footer(site)}</tr>
     {note}
   </table>
+  <!--[if mso]></td></tr></table><![endif]-->
 </div>"""
+
+
+def html_to_text(body_html: str) -> str:
+    """The plain-text part of an email made from its HTML, for the messages written only as HTML. Every email goes out
+    with both parts: spam filters mark down HTML-only mail, and some people read mail as text. Links keep their
+    address."""
+    text = re.sub(r"(?is)<(style|script|head)\b.*?</\1>", "", body_html or "")
+    text = re.sub(r"(?is)<div[^>]*display:none[^>]*>.*?</div>", "", text)          # the hidden inbox preview line
+    text = re.sub(r"(?is)<!--.*?-->", "", text)
+    text = re.sub(r'(?is)<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>',
+                  lambda m: m.group(2) if m.group(1) in m.group(2) or m.group(1).startswith("mailto:")
+                  else f"{m.group(2)} ({m.group(1)})", text)
+    text = re.sub(r"(?i)<br\s*/?>", "\n", text)
+    text = re.sub(r"(?i)</(p|div|h[1-6]|tr|li|table)>", "\n\n", text)
+    text = re.sub(r"(?i)</td>", "  ", text)
+    text = html_lib.unescape(re.sub(r"<[^>]+>", "", text)).replace("​", "").replace("\xa0", " ")
+    lines = [re.sub(r"[ \t]+", " ", ln).strip() for ln in text.splitlines()]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def as_document(body_html: str, subject: str) -> str:
+    """The whole HTML document an email is sent as: a doctype, the language, the character set, a phone-width viewport
+    and the light-and-dark hint, the way mail clients expect it. A body that is already a full document is left
+    alone."""
+    if re.match(r"(?is)\s*<!doctype", body_html or ""):
+        return body_html
+    return ('<!DOCTYPE html>\n<html lang="en" xmlns="http://www.w3.org/1999/xhtml"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<meta name="x-apple-disable-message-reformatting">'
+            '<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">'
+            f"<title>{html_lib.escape(subject or 'Kauli')}</title></head>"
+            f'<body class="k-body" style="margin:0; padding:0; background:{BRAND_PAGE_BG};">{body_html}</body></html>')
 
 
 def _in_recipients_language(to: str, subject: str, html_body: str, text_body: str | None):
@@ -266,7 +301,9 @@ def send_email(to: str, subject: str, html_body: str, text_body: str | None = No
     without needing a second verified sender identity."""
     if not email_configured():
         return False, "email not configured (BREVO_API_KEY / BREVO_FROM_EMAIL not set)"
+    text_body = text_body or html_to_text(html_body)
     subject, html_body, text_body = _in_recipients_language(to, subject, html_body, text_body)
+    html_body = as_document(html_body, subject)
     payload = _payload(to, subject, html_body, text_body, tags, sender_name, headers)
     try:
         resp = httpx.post(

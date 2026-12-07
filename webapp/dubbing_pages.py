@@ -160,9 +160,11 @@ def _summary(form: dict) -> str:
 def _acknowledge(email: str) -> None:
     """Tell the person their request arrived. Nothing they typed goes into this message."""
     if mailer.email_configured():
-        mailer.send_email(email, "We have your dubbing request",
-                          "<p>Thank you. We have your dubbing request and will reply with questions or a written "
-                          "quote.</p><p>Kauli</p>")
+        inner = ("<p>Thank you. We have your dubbing request and will reply with questions or a written quote.</p>"
+                 "<p>If you think of anything else, such as a script, a glossary or a deadline, reply to this "
+                 "email.</p>")
+        mailer.send_as("team", email, "We have your dubbing request",
+                       mailer.wrap_email_html(inner, title="We have your dubbing request", signoff="Kauli Team"))
 
 
 def _number(value: str) -> float:

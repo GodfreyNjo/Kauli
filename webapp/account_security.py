@@ -109,5 +109,12 @@ def confirm_send_code(request: Request, next: str = Form("")):
     body = (f"Hi,\n\nYour Kauli confirmation code is {code}. It works for {sudo_mode.CODE_MINUTES} minutes.\n\n"
             "If you did not ask for it, you can ignore this email. If you are worried about your account, "
             "change your password.\n\nKauli Team")
-    mailer.send_as("support", user["email"], "Your Kauli confirmation code", mailer.text_to_html_paragraphs(body), body)
+    inner = (f'<p style="margin:0 0 14px;">Use this code to confirm it is you: {code}</p>'
+             '<p style="margin:0 0 18px; font-size:32px; font-weight:800; letter-spacing:8px; '
+             f'color:{mailer.BRAND_DEEP};">{code}</p>'
+             f'<p style="margin:0 0 14px;">It works for {sudo_mode.CODE_MINUTES} minutes. If you did not ask for it, '
+             "you can ignore this email. If you are worried about your account, change your password.</p>"
+             '<p style="margin:0;">Kauli Team</p>')
+    mailer.send_as("support", user["email"], "Your Kauli confirmation code",
+                   mailer.wrap_email_html(inner, title="Your confirmation code"), body)
     return back_to(destination, "notice", f"We sent a 6-digit code to {sudo_mode.mask_email(user['email'])}.")
