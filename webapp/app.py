@@ -1887,6 +1887,13 @@ def _pick_mt(source_lang: str, target_lang: str, plan_mt: str, review_tier: str,
 MANUAL_TRANSCRIPTION_LANGUAGES = {"ki"}
 
 
+def _kikuyu_into_wider_ok(source_lang: str, target_lang: str, service_level: str, ai_translation_ok: bool) -> bool:
+    """Kikuyu into one of the wider languages: a Kikuyu speaker checks the transcript, then it is translated by machine.
+    A translation only, never a dub (no voice for most of them)."""
+    return (source_lang in MANUAL_TRANSCRIPTION_LANGUAGES and target_lang in AI_ONLY_LANGUAGES
+            and service_level == "translate" and ai_translation_ok)
+
+
 # ----------------------------------------------------------- marketing ----
 CONTACT_EMAIL = "hello@kauli-forgemedia.com"
 # base.html's account menu (every authenticated page) needs a real contact
@@ -1977,7 +1984,8 @@ MARKETING_FAQ = [
           "time when you order."},
     {"q": "Which languages do you support?",
      "a": f"Instant AI transcribes {len(AI_ONLY_LANGUAGES) + len(SOURCE_LANGUAGES)} languages and translates "
-          "between them (except Kikuyu). Dubbing and human review are available in selected languages, and more are coming soon.",
+          "between them. Kikuyu is checked by a Kikuyu speaker and can be translated into any of them. Dubbing and human review are "
+          "available in selected languages, and more are coming soon.",
      "link": ("/human-review", "See the human review languages")},
     {"q": "What is the difference between verbatim and clean read?",
      "a": "Clean read tidies filler words and false starts for easy reading. Verbatim keeps everything exactly "
@@ -2174,7 +2182,7 @@ SOLUTION_PAGES = {
                   "and our staff. See our privacy policy for how files and our transcription provider are handled."},
             {"q": "Can you transcribe interviews in languages other than English?",
              "a": "Yes - Instant AI transcribes 76+ languages, and human review is available in "
-                  f"{_HR_NAMES}. Kikuyu goes through a real human transcriber, since no speech-recognition model supports it yet."},
+                  f"{_HR_NAMES}. Every Kikuyu transcript is checked line by line by a Kikuyu speaker."},
         ],
     },
 }
@@ -6181,7 +6189,8 @@ def create_order(
         # A wider-language TARGET is Instant AI translation only (never a dub,
         # never human-reviewed), and never Kikuyu without a human in the loop -
         # except the human-reviewed extras (Chinese, German, Spanish) when switched on.
-        extra_target_ok = (target_lang in extras_on and review_tier == "human" and service_level in ("translate", "dub"))
+        extra_target_ok = (target_lang in extras_on and review_tier == "human" and service_level in ("translate", "dub")
+                           or _kikuyu_into_wider_ok(source_lang, target_lang, service_level, ai_translation_ok))
         if not extra_target_ok and not (target_lang in AI_ONLY_LANGUAGES and service_level == "translate"
                                         and review_tier == "ai" and ai_translation_ok):
             return _client_dashboard_error(

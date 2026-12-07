@@ -508,7 +508,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     let selected = $('input[name="service_level"]:checked');
 
     // Review tier: Instant AI vs Human-reviewed. A manual-transcription
-    // language (no ASR model - a person types it) is always human-reviewed,
+    // language (Kikuyu: a machine draft at best, a person checks every line) is always human-reviewed,
     // mirroring create_order's server-side override.
     const tierLangSelect = $("#source-lang-select");
     const tierManualLangs = tierLangSelect ? (tierLangSelect.dataset.manualLangs || "").split(",").filter(Boolean) : [];
@@ -549,7 +549,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         ? (laraOn
             ? "This language is Instant AI only: transcription and translation, with no dubbing or human review."
             : "This language is available as Instant AI transcription only (no translation, dubbing or human review).")
-        : "This language is transcribed by one of our team by hand, so it is always human-reviewed.";
+        : "Kikuyu is always checked by a Kikuyu speaker, so it is human-reviewed.";
     }
     // Studio is made for dubbing: it is offered with the Dubbing service only, and a switch to anything else puts the choice back on Human-reviewed.
     const studioOption = $("#studio-option");
@@ -589,8 +589,10 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // Picking another language while Transcription is chosen turns the order into a translation, so those languages stay selectable then.
     const aiTranslating = laraOn && isAiTier && !!selected && (selected.value === "translate" || selected.value === "transcribe");
     const humanTranslating = !isAiTier && !!selected;
+    // Kikuyu: a Kikuyu speaker checks the transcript, then it can be translated by AI into any of the wider languages (not dubbed).
+    const kikuyuTranslating = laraOn && tierForced && !!selected && selected.value !== "dub";
     $all("#target-lang-field option.ai-target").forEach((o) => {
-      o.disabled = !(aiTranslating || (humanTranslating && extraLangs.includes(o.value)));
+      o.disabled = !(aiTranslating || kikuyuTranslating || (humanTranslating && extraLangs.includes(o.value)));
     });
     const targetSelect = $("#target-lang-field select");
     if (targetSelect && targetSelect.selectedOptions[0] && targetSelect.selectedOptions[0].disabled) targetSelect.value = "same";

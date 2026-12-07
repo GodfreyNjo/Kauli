@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12400 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12409 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -74,7 +74,7 @@ docstring instead, then run the script.
 | `guest_cleanup.py` | 143 | Removing a free try completely, with no message to the visitor: the files, the order and the temporary guest account |
 | `guest_limits.py` | 121 | Keeping the free try for the people it is meant for: limits that cannot be reset by cancelling, clearing cookies or waiting for a restart |
 | `guest_try.py` | 524 | The free try-it box on the home page: send a file or a video link with no account, see a short part of the result, and open the whole thing in a free account |
-| `human_review_content.py` | 142 | Content for the human-review pages: /human-review and one page per language |
+| `human_review_content.py` | 143 | Content for the human-review pages: /human-review and one page per language |
 | `instant_ai_release.py` | 71 | Instant AI orders ship by themselves: none waits for a person to mark it ready |
 | `intake.py` | 212 | Setting up an order in the background, so nobody has to sit and wait for it |
 | `integration_cards.py` | 36 | How the integration cards are dressed and laid out on the Integrations tab |
@@ -93,7 +93,7 @@ docstring instead, then run the script.
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 212 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
-| `language_hub_content.py` | 474 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
+| `language_hub_content.py` | 477 | The words on the Swahili and Kikuyu pages: /swahili, /kikuyu and the four service pages under each |
 | `language_hubs.py` | 177 | The Swahili and Kikuyu pages: a hub for each language, four service pages under each, and a blog for each |
 | `language_profiles.py` | 669 | What is true of each language, and where it is spoken, so each language page says something no other page says |
 | `late_routes.py` | 26 | Route modules that must be registered last, in this order, so that app.py does not need a line for each |

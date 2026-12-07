@@ -276,7 +276,7 @@
             </label>
             {% endif %}
             <p class="muted" id="review-tier-forced-note" hidden style="font-size:0.82rem; margin:6px 0 0;">
-              This language is transcribed by one of our team by hand, so it is always human-reviewed.</p>
+              Kikuyu is always checked by a Kikuyu speaker, so it is human-reviewed.</p>
           </fieldset>
           </details>
 
@@ -407,7 +407,7 @@
             <option value="en" {% if form_values.get('target_lang') == 'en' and form_values.get('source_lang') != 'en' %}selected{% endif %}>English</option>
             <option value="sw" {% if form_values.get('target_lang') == 'sw' %}selected{% endif %}>Swahili</option>
             {% if lara_available %}
-            <optgroup label="Instant AI translation only">
+            <optgroup label="AI translation only">
               {% for code, label in ai_only_languages.items()|sort(attribute='1') %}
               <option class="ai-target" value="{{ code }}" {% if form_values.get('target_lang') == code %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
@@ -418,10 +418,8 @@
       </div>
       <p class="muted" id="translation-switch-note" role="status" hidden style="margin-top:8px; font-size:0.86rem; color:var(--brand-blue-deep);">You chose a different language to translate into, so this order is Transcription + translation.</p>
       <p class="muted" id="manual-transcription-note" hidden style="margin-top:8px; font-size:0.82rem;">
-         We don't have a speech-recognition model for this language, so one of our team transcribes it by
-         hand before translation starts. Same pipeline from there - just a bit more turnaround time on the
-         first step, and a +${{ "%.2f"|format(addons['manual_transcription']['rate_per_min']) }}/audio-minute
-         manual transcription charge on top of the service rate below.</p>
+         A Kikuyu speaker checks every line of the transcript before it is translated.
+         +${{ "%.2f"|format(addons['manual_transcription']['rate_per_min']) }}/audio-minute for Kikuyu transcription.</p>
           </details>
 
           <details class="od-more extras-box" name="ow-acc" id="extras" {% if form_values.get('addon_video_deliverables') or form_values.get('addon_human_voice_over') or form_values.get('addon_audio_cleanup') or form_values.get('addon_premium_voice') or form_values.get('voice_clone_consent') or form_values.get('rush') %}open{% endif %}>

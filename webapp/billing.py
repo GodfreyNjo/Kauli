@@ -282,7 +282,7 @@ ADDONS = {
     # combined range. Revisit once you have a real observed cost from
     # whoever is actually doing the transcribing.
     "manual_transcription": {
-        "name": "Manual transcription (no ASR model available for this language)",
+        "name": "Kikuyu transcription (checked by a Kikuyu speaker)",
         "rate_per_min": 1.50,
         "included_in": (),
     },

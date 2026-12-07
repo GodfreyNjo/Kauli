@@ -2,9 +2,9 @@
 
 Everything here is a plain statement of what Kauli does today. Prices are never typed in: they appear as {ai_tr},
 {ai_tl}, {ai_dub}, {hu_tr}, {hu_tl} and {hu_dub} and are filled from the price card, so a page can never disagree with
-the order form. Kikuyu is always transcribed by a person (no speech-recognition model supports it) and has no
-synthetic voice, so no Kikuyu text claims an instant draft or a Kikuyu voice. No hosting, network or transcription
-provider is named, and no statistic is quoted that Kauli cannot back.
+the order form. Every Kikuyu file is checked line by line by a Kikuyu speaker (a speech model may write the first
+draft) and there is no synthetic Kikuyu voice, so no Kikuyu text claims an instant result or a Kikuyu voice. No hosting,
+network or transcription provider is named, and no statistic is quoted that Kauli cannot back.
 """
 from __future__ import annotations
 
@@ -254,13 +254,13 @@ LANGUAGES = {
                        "Nairobi. Every file is checked by a person, with prices up front.",
         "eyebrow": "Gĩkũyũ transcription, translation, dubbing and subtitles",
         "h1": ("Kikuyu", "Transcription, Translation & Dubbing"),
-        "lede": "No machine can transcribe Kikuyu well today, so a Kikuyu speaker listens to every recording. Get "
-                "transcripts, English translations, subtitles and dubbed video from a team in Nairobi.",
+        "lede": "A Kikuyu speaker checks every recording line by line. Get transcripts, translations into English, "
+                "Swahili and 74 other languages, subtitles and dubbed video.",
         "pills": ["Done by Kikuyu speakers", "Correct ĩ and ũ spelling", "Prices shown up front",
                   "Serving all of Kenya"],
         "trust": [
-            ("A person on every file", "No speech-recognition model supports Kikuyu, so your recording is "
-                                       "transcribed by ear by someone who speaks it."),
+            ("A person on every file", "Our speech model writes a first draft, and someone who speaks Kikuyu "
+                                       "checks every line against your recording."),
             ("Spelled the way it is written", "The vowels ĩ and ũ are kept, because a wrong vowel can change the "
                                               "meaning of a word."),
             ("Translation that keeps meaning", "Proverbs and respectful forms are carried across, not translated "
@@ -269,8 +269,8 @@ LANGUAGES = {
         ],
         "steps": [
             ("Upload or paste a link", "Send an audio or video file, or a link to it."),
-            ("A Kikuyu speaker transcribes", "Your recording is typed by ear, then checked."),
-            ("Get your files", "Download text, Word, SRT and VTT files, plus an English translation if you ask."),
+            ("A Kikuyu speaker checks it", "The draft is corrected line by line against your recording."),
+            ("Get your files", "Download text, Word, SRT and VTT files, plus a translation if you ask."),
         ],
         "sample_title": "Why the vowels matter",
         "sample_intro": "Kikuyu uses seven vowels, including ĩ and ũ. Plain English keyboards and most tools drop "
@@ -300,24 +300,25 @@ LANGUAGES = {
         "keywords": ["kikuyu", "gikuyu", "gĩkũyũ"],
         "faq": [
             ("Can Kauli transcribe Kikuyu audio and video?",
-             "Yes. Kikuyu is transcribed by a person who listens to your recording, because no speech-recognition "
-             "model supports Kikuyu today. That is why there is no Instant AI for Kikuyu."),
+             "Yes. Our speech model writes a first draft and a Kikuyu speaker checks every line against your "
+             "recording. Because a person checks every file, there is no Instant AI for Kikuyu."),
             ("How much does Kikuyu transcription cost?",
              "Kikuyu uses the human-reviewed rates: transcription ${hu_tr} a minute, translation ${hu_tl} a minute "
              "and dubbing ${hu_dub} a minute."),
             ("Do you keep the ĩ and ũ vowels?",
              "Yes. Editors type the full Kikuyu alphabet, so a word such as Gĩkũyũ is not flattened to Gikuyu."),
             ("Can you translate Kikuyu into English?",
-             "Yes. A person translates your Kikuyu recording into English. Tell us the direction you need when you "
-             "order, and for work into Kikuyu we confirm what is possible before you pay."),
+             "Yes. A person checks the Kikuyu transcript and the English or Swahili translation. A checked Kikuyu "
+             "transcript can also be translated by AI into 74 other languages, such as French, Spanish or Chinese. "
+             "For work into Kikuyu we confirm what is possible before you pay."),
             ("Can you dub a Kikuyu video?",
              "We can voice a Kikuyu video in English or Swahili. There is no synthetic Kikuyu voice, so we do not "
              "offer dubbing into Kikuyu."),
             ("Can I try Kikuyu transcription for free?",
-             "The free try box cannot run Kikuyu because it needs a person. Create a free account and send a short "
-             "clip to see the quality before you commit."),
+             "The free try box cannot run Kikuyu because a person checks every file. Create a free account and send "
+             "a short clip to see the quality before you commit."),
             ("How long does it take?",
-             "A person does every Kikuyu file, so the time depends on the length of the recording and the "
+             "A person checks every Kikuyu file, so the time depends on the length of the recording and the "
              "queue. Tell us your deadline when you order."),
             ("Can I work with you from outside Nairobi?",
              "Yes. You can upload from anywhere, and customers in Nairobi, across Kenya and abroad use the same "
@@ -329,13 +330,13 @@ LANGUAGES = {
                 "description": "Kikuyu (Gĩkũyũ) audio and video transcription by native speakers in Nairobi, with "
                                "correct ĩ and ũ spelling, Word and SRT files and prices up front.",
                 "h1": "Kikuyu transcription services",
-                "lede": "Send Kikuyu audio or video and get an accurate transcript typed by a Kikuyu speaker, with "
-                        "the full spelling and files you can download.",
+                "lede": "Send Kikuyu audio or video and get an accurate transcript checked by a Kikuyu speaker, "
+                        "with the full spelling and files you can download.",
                 "sections": [
-                    ("Why Kikuyu is transcribed by a person",
-                     ["No speech-recognition model supports Kikuyu well today.",
-                      "So a Kikuyu speaker listens to your recording and types what is said, then the text is "
-                      "checked before it reaches you."]),
+                    ("A first draft, then a Kikuyu speaker",
+                     ["Our speech model writes a first draft of your recording.",
+                      "A Kikuyu speaker then checks every line against the audio and corrects it before it "
+                      "reaches you."]),
                     ("Spelling and dialect",
                      ["Kikuyu has four mutually intelligible dialects: Kirinyaga, Murang'a, Nyeri and Kiambu.",
                       "Tell us where your speakers are from and we match the editor and keep the spelling "
@@ -347,8 +348,8 @@ LANGUAGES = {
                 "keywords": ["kikuyu", "transcrib"],
                 "faq": [
                     ("Why is there no instant Kikuyu transcript?",
-                     "No speech-recognition model supports Kikuyu well enough to rely on. A person transcribes by "
-                     "ear, so the result is slower than AI but you can trust it."),
+                     "Machine drafts of Kikuyu still make too many mistakes to deliver on their own. A Kikuyu "
+                     "speaker checks every line, so it takes longer than AI but you can trust it."),
                     ("Which dialects do you cover?",
                      "Tell us where the speakers are from, such as Kirinyaga, Murang'a, Nyeri or Kiambu, and we "
                      "match the editor to it."),
@@ -367,17 +368,18 @@ LANGUAGES = {
                 "description": "Translate Kikuyu (Gĩkũyũ) audio and video into English with a Kikuyu speaker. "
                                "Meaning-first translation, SRT files and prices shown up front.",
                 "h1": "Kikuyu to English translation",
-                "lede": "Understand and share Kikuyu recordings in English. A Kikuyu speaker transcribes the audio, "
-                        "then the translation is written to read naturally.",
+                "lede": "Understand and share Kikuyu recordings in English and other languages. A Kikuyu speaker "
+                        "checks the transcript, then the translation is written to read naturally.",
                 "sections": [
                     ("Transcribe first, then translate",
-                     ["A Kikuyu speaker types what is said, and that text becomes the source for the English.",
-                      "You receive the Kikuyu transcript and the English translation together."]),
+                     ["A Kikuyu speaker checks the transcript, and that text becomes the source for the translation.",
+                      "You receive the Kikuyu transcript and the translation together. English and Swahili are "
+                      "checked by a person; other languages are translated by AI from the checked transcript."]),
                     ("Meaning over word-for-word",
                      ["Proverbs, greetings and respectful forms carry meaning that a literal translation loses.",
                       "Editors explain them in English instead of copying the words one by one."]),
                 ],
-                "points": ["Kikuyu to English", "Transcript and translation together",
+                "points": ["Kikuyu to English, Swahili and 74 more languages", "Transcript and translation together",
                            "English subtitle files", "Notes for proverbs and cultural terms"],
                 "price_line": "Human-reviewed translation ${hu_tl} a minute.",
                 "keywords": ["kikuyu", "translat"],
@@ -386,7 +388,8 @@ LANGUAGES = {
                      "Tell us the direction you need when you order. We confirm what is possible for work into "
                      "Kikuyu before you pay, so you are never charged for something we cannot do well."),
                     ("Is there machine translation for Kikuyu?",
-                     "Kikuyu work is done with a person, because the source has to be transcribed by ear first."),
+                     "Yes, from a checked transcript. A Kikuyu speaker checks the transcript first, then it can be "
+                     "translated by AI into 74 languages, such as French, Spanish or Chinese."),
                     ("How do you handle proverbs?",
                      "Editors translate the meaning and, where it helps, add a short note with the literal "
                      "wording."),
@@ -401,15 +404,15 @@ LANGUAGES = {
                 "description": "Dub a Kikuyu video into English or Swahili with a checked translation and a natural "
                                "synthetic voice. Honest about what is possible, with prices up front.",
                 "h1": "Kikuyu video dubbing and voice-over",
-                "lede": "Take a Kikuyu video to a wider audience. A Kikuyu speaker transcribes and translates it, "
-                        "then it is voiced in English or Swahili.",
+                "lede": "Take a Kikuyu video to a wider audience. A Kikuyu speaker checks the transcript and "
+                        "translation, then it is voiced in English or Swahili.",
                 "sections": [
                     ("What dubbing means for Kikuyu",
                      ["Synthetic voices exist for English and Swahili, not yet for Kikuyu.",
                       "So we dub a Kikuyu video into English or Swahili, and we say so plainly instead of promising "
                       "a Kikuyu voice."]),
                     ("A checked script before any voice",
-                     ["A person transcribes the Kikuyu and writes the translation.",
+                     ["A person checks the Kikuyu transcript and the translation.",
                       "Only then is the script voiced, so the dub says what the speaker meant."]),
                 ],
                 "points": ["Kikuyu video voiced in English or Swahili", "Script checked by a Kikuyu speaker",
@@ -441,7 +444,7 @@ LANGUAGES = {
                         "VTT files or publish captions straight to YouTube.",
                 "sections": [
                     ("Subtitles written by Kikuyu speakers",
-                     ["The subtitles come from a transcript typed by ear by a Kikuyu speaker.",
+                     ["The subtitles come from a transcript checked line by line by a Kikuyu speaker.",
                       "Timing is set from the audio and lines are split so they are easy to read."]),
                     ("Reach more viewers",
                      ["Captions help deaf and hard-of-hearing viewers and anyone watching without sound.",
@@ -458,7 +461,7 @@ LANGUAGES = {
                      "Yes. Connect your channel and send the captions to a video, or download the file and upload "
                      "it yourself."),
                     ("Can you make English subtitles for a Kikuyu video?",
-                     "Yes. A Kikuyu speaker transcribes the audio, it is translated, and the English subtitles are "
+                     "Yes. A Kikuyu speaker checks the transcript, it is translated, and the English subtitles are "
                      "built from the translation."),
                     ("Do the subtitles keep ĩ and ũ?",
                      "Yes. Make sure the player font supports them; YouTube and most browsers do."),

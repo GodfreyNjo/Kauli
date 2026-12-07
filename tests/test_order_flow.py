@@ -166,6 +166,14 @@ def test_kikuyu_is_forced_to_human_review_with_the_manual_surcharge(env, wav_byt
     assert "manual_transcription" in order["addons"]
 
 
+def test_a_checked_kikuyu_transcript_can_be_translated_into_any_wider_language(env, wav_bytes):
+    _set_lara(env)
+    order = env.order_from(env.place(wav_bytes, source_lang="ki", target_lang="fr", service_level="translate"))
+    assert order["target_lang"] == "fr" and order["review_tier"] == "human"
+    assert "manual_transcription" in order["addons"]
+    assert env.place(wav_bytes, source_lang="ki", target_lang="fr", service_level="dub").status_code != 303   # no French dub
+
+
 def test_without_lara_swahili_to_english_keeps_the_original_path(env, wav_bytes):
     order = env.order_from(env.place(wav_bytes, source_lang="sw", service_level="translate", review_tier="human"))
     assert order["mt"] in ("local", "azure-translate", "claude")
@@ -287,7 +295,7 @@ def test_client_pages_render_with_both_tiers_and_the_upsell_buttons(env, wav_byt
     dash = env.client.get("/account")
     assert dash.status_code == 200
     assert 'name="review_tier"' in dash.text and 'value="ai"' in dash.text
-    assert "Instant AI translation only" in dash.text          # the wider-language target group (Lara on)
+    assert "AI translation only" in dash.text          # the wider-language target group (Lara on)
     billing_page = env.client.get("/account/billing")
     assert billing_page.status_code == 200 and "Instant AI" in billing_page.text
 
