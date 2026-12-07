@@ -16,7 +16,7 @@ nothing deploys until it is merged).
    queued or processing (up to 30 minutes), backs up the database (`backup_pre_ci_<commit>.db`, the last 10 kept),
    switches over and checks the home page. If any step fails it puts the previous version back by itself.
 5. Watch it under **Actions** on GitHub; the deploy step prints each stage. The server keeps the full log in
-   `/root/kauli-ci/deploys.log`.
+   `/root/kauli-ci/deploys.log`, and `git -C /root/kauli log --oneline -1` on the server shows the commit that is live.
 
 To re-run a deploy that waited too long for running orders, open the run on GitHub and choose **Re-run jobs**.
 A pushed commit that only changes documentation still deploys; that is harmless.
