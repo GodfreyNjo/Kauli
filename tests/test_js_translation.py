@@ -18,7 +18,7 @@ def _fake_translate(strings, lang, budget=8.0):
 
 def test_every_string_the_scripts_show_is_found_by_itself():
     found = js_strings.english_strings()
-    for text in ("Checking your audio", "Working out your price", "Starting your order", "Upload complete", "Setting up your order",
+    for text in ("Checking your audio", "Calculating cost", "Starting your order", "Upload complete", "Setting up your order",
                  "Hi {name}, how can we help?", "{n} min ago", "{n} h ago", "{n} d ago", "just now", "Uploading {n} files", "Sending file {i} of {n}",
                  "Instant AI", "Human-reviewed", "Transcription only", "Where is my latest order?", "Dismiss message", "Live demo"):
         assert text in found, text
@@ -26,7 +26,7 @@ def test_every_string_the_scripts_show_is_found_by_itself():
 
 def test_the_scripts_never_write_those_words_without_asking_for_a_translation():
     wizard = (STATIC / "client_wizard.js").read_text(encoding="utf-8")
-    for text in ("Checking your audio", "Working out your price", "Upload complete", "Setting up your order"):
+    for text in ("Checking your audio", "Calculating cost", "Upload complete", "Setting up your order"):
         assert all(f'kT("{text}"' in line or text not in line for line in wizard.splitlines()), text
     assert 'kT("Instant AI")' in wizard and 'kT(svc.dataset.name)' in wizard                 # the order summary names the service in the reader's language
     assistant = (STATIC / "assistant.js").read_text(encoding="utf-8")

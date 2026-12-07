@@ -54,8 +54,10 @@
     }
 
     function render(state) {
-      var priceStep = window.kauliPriceStepLabel ? window.kauliPriceStepLabel() : kT("Working out your price");
-      var base = [kT("Upload complete"), kT("Checking your audio"), priceStep].map(function (t) { return { label: t, state: "done" }; });
+      var priceStep = window.kauliPriceStepLabel ? window.kauliPriceStepLabel() : kT("Calculating cost");   // null: a plan covers it
+      if (state.status === "pending_payment" && priceStep === null) priceStep = kT("Calculating cost");      // it is being paid for after all
+      var base = [kT("Upload complete"), kT("Checking your audio"), priceStep].filter(function (t) { return t !== null; })
+        .map(function (t) { return { label: t, state: "done" }; });
       if (state.status === "pending_payment") {
         paint(base.concat([{ label: kT("Waiting for your payment"), state: "current" }, { label: kT("Starting your order"), state: "" }]), 75,
               kT("One payment, then we start"), kT("Taking you to the payment page now."));

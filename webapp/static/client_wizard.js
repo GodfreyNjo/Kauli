@@ -895,7 +895,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     // After the bytes are up, the server still has real work to do before the order page can open. Show it as steps so
     // nobody thinks the page has frozen. For a file the steps move on a timer; for a YouTube link the first step (the
     // download) can take minutes, so it stays on that step until the server answers.
-    let stepTimer = null, stepSetter = null;
+    let stepTimer = null, stepSetter = null, hasPriceStep = true;
     // What the last step honestly says. An order that has to be paid for first is not "started" yet: it goes to payment. One that is free or
     // covered by the plan does start. With a link whose length is not known yet there is no price to go by, so the step stays neutral.
     function finalStepLabel() {
@@ -905,13 +905,20 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       const amount = parseFloat(text.replace(/[^0-9.]/g, ""));
       return amount > 0.004 ? kT("Preparing your payment") : kT("Starting your order");
     }
-    // An Instant AI order that the free minutes can cover has no price to work out: it is the free minutes that get checked.
-    // (Mirrors freeMinutesEligible in updatePricing; order_follow.js asks for the same wording.)
+    // The step that works out the cost. An order a paid plan already covers has nothing to work out, so there is no step (null).
+    // An Instant AI order the free minutes can cover checks the free minutes instead. (Mirrors freeMinutesEligible and
+    // humanIncludedEligible in updatePricing; order_follow.js asks for the same step.)
     function priceStepLabel() {
       const data = $("#pricing-data"), tier = $('input[name="review_tier"]:checked'), svc = $('input[name="service_level"]:checked');
-      const covered = !!data && !!tier && tier.value === "ai" && !!svc && (Number(data.dataset.freeMinutes) || 0) > 0
+      const aiCovered = !!data && !!tier && tier.value === "ai" && !!svc && (Number(data.dataset.freeMinutes) || 0) > 0
         && (svc.value === "transcribe" || (data.dataset.allowanceTranslate === "1" && svc.value === "translate"));
-      return covered ? kT("Checking your free minutes") : kT("Working out your price");
+      const humanCovered = !!data && !!tier && tier.value === "human" && !!svc && svc.value === "transcribe"
+        && (Number(data.dataset.humanMinutes) || 0) > 0;
+      const el = $("#price-total"), text = el ? el.textContent : "";
+      const known = !!text && !/\/\s*min/i.test(text) ? parseFloat(text.replace(/[^0-9.]/g, "")) : NaN;
+      const free = Number.isNaN(known) ? (aiCovered || humanCovered) : known <= 0.004;
+      if (data && data.dataset.planPaid === "1" && free) return null;
+      return aiCovered && free ? kT("Checking your free minutes") : kT("Calculating cost");
     }
     window.kauliPriceStepLabel = priceStepLabel;
     function startFinalizeSteps(first, auto) {
@@ -921,7 +928,9 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         list.id = "wizard-finalize-steps"; list.className = "wizard-steps";
         (progressWrap.querySelector(".wup-window") || progressWrap).appendChild(list);
       }
-      const labels = [first, kT("Checking your audio"), priceStepLabel(), finalStepLabel()];
+      const priceStep = priceStepLabel();
+      hasPriceStep = priceStep !== null;
+      const labels = [first, kT("Checking your audio"), priceStep, finalStepLabel()].filter((t) => t !== null);
       let i = auto ? 1 : 0;
       function paint() {
         list.textContent = "";
@@ -1004,6 +1013,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       kpUp({ active: true, label: kT("Setting up your order"), pct: 0, url: null, error: null });
       const win = progressWrap.querySelector(".wup-window") || progressWrap;
       const at = { waiting: isFile ? 1 : 0, fetch: isFile ? 1 : 0, check: 1, price: 2, finish: 3 };
+      const stepAt = (name) => (hasPriceStep || at[name] < 2 ? at[name] : at[name] - 1);   // no cost step: the last one moves up
       let timer = null, failures = 0, cancel = null;
       const dropCancel = () => { if (cancel) { cancel.remove(); cancel = null; } };
       const stop = () => { clearTimeout(timer); dropCancel(); forgetIntake(); };
@@ -1039,7 +1049,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
           .then((r) => (r.status === 404 ? { state: "lost" } : r.ok ? r.json() : Promise.reject(new Error("status"))))
           .then((d) => {
             failures = 0;
-            if (d.state === "working") { if (stepSetter && d.step in at) stepSetter(at[d.step]); timer = setTimeout(tick, 1500); return; }
+            if (d.state === "working") { if (stepSetter && d.step in at) stepSetter(stepAt(d.step)); timer = setTimeout(tick, 1500); return; }
             if (d.state === "done") { arrived(d.url); return; }
             if (d.state === "cancelled") { stop(); stopFinalizeSteps(); progressWrap.hidden = true; kpUp({ active: false }); if (submitBtn) submitBtn.disabled = false; return; }
             problem(d.state === "lost" ? kT("We lost track of this one. Look in Your orders, or send the file again.") : d.message);

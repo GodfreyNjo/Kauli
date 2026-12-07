@@ -9104,6 +9104,9 @@ html[data-theme="dark"] .pl-ribbon { background: #2a2354; color: #cfc4ff; }
 /* The order's progress opens in its own window (not squeezed into the form): waveform, title, percent, bar and the steps. */
 .wup { position: fixed; inset: 0; z-index: 1300; display: grid; place-items: center; margin: 0 !important; padding: 20px !important; background: rgba(8, 18, 38, .62); backdrop-filter: blur(3px); }
 .wup[hidden] { display: none; }
+/* While the upload window is open, the order window behind it is hidden: one window over the page, not two. */
+.ow-panel:has(.wup:not([hidden])) { visibility: hidden; }
+.ow-panel .wup { visibility: visible; }
 .wup-window { position: relative; width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 38px 40px 32px; border-radius: 22px; text-align: center; background: var(--surface, #fff); color: var(--heading-ink, #0b2a55); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, .55); }
 .wup-wave { color: var(--brand-blue, #1769d3); margin: 0 auto 12px; }
 .wup-window h2 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: -.01em; }

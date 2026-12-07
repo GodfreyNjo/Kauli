@@ -28,7 +28,7 @@ def test_each_file_becomes_its_own_order_and_failures_are_kept_for_a_retry():
 
 
 def test_after_the_upload_the_client_sees_what_is_happening():
-    for step in ("Checking your audio", "Working out your price", "Starting your order", "Fetching your video from YouTube"):
+    for step in ("Checking your audio", "Calculating cost", "Starting your order", "Fetching your video from YouTube"):
         assert step in JS, step
     assert "Upload complete - processing your order" not in JS
     assert "startFinalizeSteps" in JS and "stopFinalizeSteps" in JS
