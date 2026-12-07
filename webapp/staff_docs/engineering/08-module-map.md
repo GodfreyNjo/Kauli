@@ -11,7 +11,7 @@ docstring instead, then run the script.
 | `access_audit.py` | 81 | Who looked at a customer's recording, and who confirmed consent to clone a voice: both go to security_events |
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
-| `account_security.py` | 113 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
+| `account_security.py` | 120 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
 | `app.py` | 12409 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
@@ -49,7 +49,7 @@ docstring instead, then run the script.
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
 | `demo_media.py` | 56 | The sound and picture of a demo: cutting the short clip from the prospect's file, and making the watermarked sample of each version that they watch |
 | `demo_orders.py` | 51 | A version of a demo is an ordinary dubbing job on the short clip, owned by the staff member who made it: it goes through the same steps and editors as paid work, costs the prospect nothing and sends t... |
-| `demos.py` | 345 | Demos for prospects who ask for one: a short piece of their own file, dubbed in several versions, so they can judge before ordering the full work |
+| `demos.py` | 347 | Demos for prospects who ask for one: a short piece of their own file, dubbed in several versions, so they can judge before ordering the full work |
 | `demos_db.py` | 93 | Storage for client demos: the prospect, their short clip, the versions made of it and what they thought |
 | `devto_publish.py` | 67 | Cross-post a Kauli blog post to DEV.to (dev.to, the Forem platform), with canonical_url pointing back to the real Kauli URL - same backlink mechanism as medium_publish.py, on a platform that's actuall... |
 | `diagnostics.py` | 177 | Diagnostics: find out quickly what went wrong, and where |
@@ -57,13 +57,13 @@ docstring instead, then run the script.
 | `display.py` | 110 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `draft_audio.py` | 148 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
-| `dubbing_pages.py` | 224 | The dubbing page (levels, prices, how a project runs) and the quote request behind its button |
+| `dubbing_pages.py` | 226 | The dubbing page (levels, prices, how a project runs) and the quote request behind its button |
 | `dubbing_services.py` | 118 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
 | `eleven_clones.py` | 48 | ElevenLabs voice clones made for one dub, and their removal |
 | `email_activity.py` | 131 | Staff: did the customer get our emails, and did they open them? |
 | `email_check.py` | 72 | Whether an address someone types is one we can really reach, without making them confirm it first |
-| `email_prefs.py` | 103 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
+| `email_prefs.py` | 109 | Unsubscribing from Kauli's emails, the way the law and the big mailbox providers expect it |
 | `engagement.py` | 270 | Helping every customer, new or long-standing, get more out of Kauli: the account monitoring, pointed at ALL clients |
 | `engineering_docs.py` | 42 | The engineering guide that staff read at /staff/engineering |
 | `friendly_errors.py` | 62 | Bare error messages ("Order not found.") shown to a person as a page with the site around it and a way back |
@@ -106,7 +106,7 @@ docstring instead, then run the script.
 | `locations.py` | 60 | The two offices, each with a page of its own (/locations/nairobi, /locations/dallas) |
 | `locked_preview.py` | 54 | What an order that is not yet unlocked shows: the whole page, with the words after the first 30 minutes hidden |
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
-| `mailer.py` | 332 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
+| `mailer.py` | 369 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
 | `media_library.py` | 272 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
@@ -133,13 +133,13 @@ docstring instead, then run the script.
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
 | `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `project_flow.py` | 38 | Where a project stands, from an accepted quote to a client who has had the work and said how it went |
-| `projects.py` | 328 | A client's project, end to end |
+| `projects.py` | 329 | A client's project, end to end |
 | `projects_db.py` | 109 | Storage for client projects: one for each accepted quote, with what has happened and when |
 | `promote.py` | 42 | Change a user's role after they've already signed up |
 | `provider_apply.py` | 149 | Pointing one order at another dubbing provider and making its voices again, by itself |
 | `provider_health.py` | 571 | Which outside provider an order failed on, what else could do the job, and what each provider has left |
-| `quote_funnel.py` | 129 | The quote request in two steps: the email first, saved as a lead at once, then the project details |
-| `quotes.py` | 242 | Quotes: staff build one from an inquiry or a company, send the client a private link, and see the answer |
+| `quote_funnel.py` | 130 | The quote request in two steps: the email first, saved as a lead at once, then the project details |
+| `quotes.py` | 245 | Quotes: staff build one from an inquiry or a company, send the client a private link, and see the answer |
 | `r2_uploads.py` | 155 | Direct-to-storage client uploads via Cloudflare R2, presigned URLs |
 | `rate_limit.py` | 67 | Rate limiting - the doc calls for a Redis-backed token bucket so limits survive across multiple app instances; this is a single-process app, so an in-memory bucket gives the exact same protection (bou... |
 | `regions.py` | 107 | Regional hubs: /regions and /regions/<region> |
@@ -187,7 +187,7 @@ docstring instead, then run the script.
 | `weekly_kpi.py` | 124 | The Monday email: the numbers that say whether the business is working, for real customers only, next to the day-30 targets from the growth plan |
 | `winback.py` | 285 | Winning back customers who paid and then went quiet: a unique coupon code for one free month of their subscription, offered once |
 | `worker.py` | 309 | Runs the real kauli pipeline in a background thread and syncs order status |
-| `workspace.py` | 213 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
+| `workspace.py` | 215 | The Workspace tab: the tools you connect, the team, the files and notes everyone shares, and what just happened |
 | `youtube_captions.py` | 153 | Push a real, generated caption file straight onto a client's own YouTube video - webapp/app.py's /account/youtube/connect/callback/disconnect and /account/orders/{id}/push-captions-youtube routes |
 | `youtube_poll.py` | 110 | Read-only YouTube channel/playlist polling - the "detect new uploads for you" half of automation, not the "process and bill automatically" half |
 
