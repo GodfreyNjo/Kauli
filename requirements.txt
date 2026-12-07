@@ -1,5 +1,6 @@
 # --- core (needed always) ---
 numpy>=1.24
+scipy>=1.11            # resampling the separated voice (kauli/providers/separate.py); used directly, so named here
 # YouTube order intake (webapp/app.py's _download_youtube/fetch_youtube_video) -
 # was only ever installed by hand in the local dev venv, never actually
 # tracked here - a real gap caught by the container failing to import
