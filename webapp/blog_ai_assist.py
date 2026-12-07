@@ -46,8 +46,9 @@ style preference - every post already published on this blog follows this exact 
 new draft that doesn't match reads as visibly inconsistent with the rest of the site.
 - Kauli's real, true features you CAN reference: AI-drafted transcription/translation with \
 mandatory human review before delivery, per-minute transparent pricing, consent-gated voice \
-cloning, Swahili/Kikuyu/English support (Kikuyu uses human transcription since no ASR model \
-supports it yet), free trial minutes (transcription-only, preview-only).
+cloning, Swahili/Kikuyu/English support (a Kikuyu model drafts and a Kikuyu speaker checks every \
+line; a checked Kikuyu transcript can be translated into 74 more languages), free trial minutes \
+(transcription-only, preview-only).
 - Open body_html with 1-2 short intro paragraphs, then a "Key takeaways" block before the first \
 <h2>: <div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul><li>...\
 </li><li>...</li><li>...</li></ul></div> - exactly 3 bullets, each one real sentence stating a \

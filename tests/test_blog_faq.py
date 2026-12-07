@@ -62,6 +62,7 @@ def test_the_us_guide_is_written_for_us_readers_and_says_what_kauli_does_not_do(
     body = g["body_html"]
     assert "United States" in body and "US dollars" in body and "/locations/dallas" in body
     assert "does not issue certified or sworn translations" in body
-    assert "no automatic speech recognition" in body or "does not, because no speech recognition" in body
+    assert "checked line by line by a Kikuyu speaker" in " ".join(body.split())
+    assert "no automatic speech recognition" not in body
     assert g["category"] == "Localization"
     assert not re.search(r"\bcolour|\bfavourite|\bcentre\b", body)                              # US spelling throughout

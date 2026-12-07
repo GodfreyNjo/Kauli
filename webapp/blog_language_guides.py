@@ -2,10 +2,10 @@
 
 Seeded and published at startup like the other guides (see blog_guides.seed_guides). House style as in blog_seed.py: one
 sentence per paragraph, exactly three key takeaways before the first h2, no invented statistics, no named providers, no
-claim that Kauli itself is certified. Every product statement matches the live product: Kikuyu is always transcribed
-by a person, there is no synthetic Kikuyu voice, and Instant AI is about 90% accurate on clear audio while human review
-reaches up to 99%. Prices are not quoted here, so a guide cannot go stale: each one links to the page that shows
-the rates.
+claim that Kauli itself is certified. Every product statement matches the live product: every Kikuyu transcript
+is checked by a person, there is no synthetic Kikuyu voice, and Instant AI is about 90% accurate on clear audio
+while human review reaches up to 99%. Prices are not quoted here, so a guide cannot go stale: each one links to the
+page that shows the rates.
 """
 from __future__ import annotations
 
@@ -201,17 +201,19 @@ KIKUYU = [
         "kikuyu-transcription-services-what-to-expect",
         "Kikuyu Transcription Services: What to Expect, Cost and Turnaround",
         "Transcription Guides",
-        "What to expect from Kikuyu (Gĩkũyũ) transcription: why a person does the work, how dialects and spelling "
+        "What to expect from Kikuyu (Gĩkũyũ) transcription: why a person checks every line, how dialects and spelling "
         "are handled, what affects the price, and how to prepare your audio.",
         ["Kikuyu is the language of millions of Kenyans, yet few tools can transcribe it.",
          "Here is how Kikuyu transcription really works and what to prepare."],
-        ["A Kikuyu speaker transcribes by ear, because no speech-recognition model supports Kikuyu well today.",
+        ["A speech model writes a first draft and a Kikuyu speaker checks every line, because no model is accurate "
+         "enough alone.",
          "Tell us the dialect and send names, so spelling stays consistent through the file.",
          "Time and price depend on the length and clarity of the audio, so give a deadline when you order."],
-        [("Why a person does the work", [
+        [("Why a person checks every line", [
             "Speech-recognition models need large amounts of recorded and written language to learn from.",
-            "No model we can rely on supports Kikuyu well today, so a Kikuyu speaker listens and types.",
-            "This is slower than AI, and you can trust what you receive."]),
+            "Speech models trained on Kikuyu are new and still get many words wrong.",
+            "A model writes a first draft, and a Kikuyu speaker listens and corrects every line.",
+            "This is slower than AI alone, and you can trust what you receive."]),
          ("Dialects", [
             "Kikuyu has four mutually intelligible dialects, from Kirinyaga, Murang'a, Nyeri and Kiambu.",
             "Tell us where your speakers come from, and we match the editor and keep the spelling consistent."]),
@@ -267,12 +269,11 @@ KIKUYU = [
         "and respectful forms, and what to tell the translator.",
         ["Kikuyu speech is rich in proverbs, greetings and respectful forms that a literal translation flattens.",
          "A good translation carries the meaning, and sometimes explains it."],
-        ["A Kikuyu speaker should transcribe the recording first, because the English can only be as good as the "
-         "source.",
+        ["A Kikuyu speaker should check the transcript first, because the English can only be as good as the source.",
          "Proverbs and respectful forms need meaning-first translation with a short note where it helps.",
          "Tell the translator the audience and the direction you need, so the right register is used."],
-        [("Transcribe by ear first", [
-            "No speech-recognition model supports Kikuyu well today, so a person types what is said.",
+        [("Check the transcript first", [
+            "A speech model drafts the Kikuyu, and a Kikuyu speaker checks every line against the audio.",
             "That transcript becomes the source for the English."]),
          ("Meaning over word for word", [
             "A proverb translated word for word often makes no sense in English.",
@@ -282,7 +283,8 @@ KIKUYU = [
             "Say who will read the English, such as researchers, a congregation or the general public.",
             "Say the direction you need, and tell us if you need work into Kikuyu, so we can confirm what is "
             "possible before you pay.",
-            "Send names and places so they are spelled the same way each time."]),
+            "Send names and places so they are spelled the same way each time.",
+            "A checked Kikuyu transcript can also be translated by AI into 74 other languages."]),
          ("From translation to subtitles", [
             "A checked English translation can become subtitle files for the original video.",
             'See <a href="/kikuyu/translation">Kikuyu to English translation</a> for rates and questions.']),
@@ -294,17 +296,17 @@ KIKUYU = [
         "how-to-add-subtitles-to-a-kikuyu-video",
         "How to Add Subtitles to a Kikuyu Video",
         "Accessibility & Compliance",
-        "Add Kikuyu or English subtitles to a Kikuyu (Gĩkũyũ) video: a transcript by a Kikuyu speaker, an SRT file "
-        "and how to upload it to YouTube.",
+        "Add Kikuyu or English subtitles to a Kikuyu (Gĩkũyũ) video: a transcript checked by a Kikuyu speaker, an SRT "
+        "file and how to upload it to YouTube.",
         ["Subtitles let more people follow a Kikuyu video, including viewers who are deaf, hard of hearing or "
          "watching without sound.",
          "English subtitles also open the video to viewers outside the Kikuyu community."],
-        ["Start from a transcript typed by a Kikuyu speaker, because there is no AI transcript for Kikuyu.",
+        ["Start from a transcript checked by a Kikuyu speaker, because an AI draft alone is not accurate enough.",
          "Choose Kikuyu subtitles, English subtitles or both, and download SRT or VTT files.",
          "Add the file in YouTube Studio, or publish the captions from Kauli."],
         [("Step 1: Get the transcript", [
             "Upload the video or paste its link and choose Kikuyu.",
-            "A Kikuyu speaker transcribes the audio, keeping the full spelling with ĩ and ũ."]),
+            "A speech model drafts the transcript and a Kikuyu speaker checks every line, keeping ĩ and ũ."]),
          ("Step 2: Choose the subtitle language", [
             "Kikuyu subtitles help Kikuyu viewers who cannot hear the audio.",
             "English subtitles are made from a checked translation of the transcript.",
@@ -331,7 +333,7 @@ KIKUYU = [
          "Turning them into text makes them searchable and keeps them for the next generation."],
         ["Digitise old tapes and keep the original files, because a clear copy is easier to transcribe.",
          "Name the speakers and send a list of places and names, so each one is spelled the same way throughout.",
-         "A Kikuyu speaker transcribes by ear and keeps the full spelling, which suits archives and publications."],
+         "A Kikuyu speaker checks every line and keeps the full spelling, which suits archives and publications."],
         [("Prepare the recording", [
             "Convert old tapes to digital audio and keep the original files safe.",
             "A louder, cleaner copy is quicker to transcribe, but do not over-process the audio.",

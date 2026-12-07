@@ -303,7 +303,8 @@ def valid(secret, timestamp, body, header):
 
 <h2>Languages that models do not cover</h2>
 <p>Speech recognition is strong in more than 70 languages, but not every community language is covered.</p>
-<p>For a language no model supports yet, such as Kikuyu, a human transcriber types the source by ear, at a somewhat higher per-minute price.</p>
+<p>For Kikuyu, a speech model writes a first draft and a Kikuyu speaker checks every line, at a somewhat higher
+per-minute price.</p>
 <p>Check the <a href="/languages">languages page</a> for what Instant AI covers, and the <a href="/human-review">human review page</a> for where a person checks the work.</p>
 
 <h2>Privacy, consent and sensitive material</h2>
@@ -521,8 +522,8 @@ recorded on a phone.</p>
 <div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
 <li>Upload the video to Kauli from anywhere in the US, and get an English transcript, subtitles and captions you can
 burn into the video.</li>
-<li>Swahili is transcribed by AI and can be checked by a person, while Kikuyu has no automatic speech recognition,
-so a person types what is said before it is translated.</li>
+<li>Swahili is transcribed by AI and can be checked by a person, while a Kikuyu draft is checked line by line by a
+Kikuyu speaker before it is translated.</li>
 <li>You see the price in US dollars before you pay, and the order page shows when to expect your files.</li>
 </ul></div>
 
@@ -540,8 +541,8 @@ as the target.</p>
 
 <h2>Swahili and Kikuyu are handled differently</h2>
 <p>Swahili has AI speech recognition, so the first draft is ready in minutes, and you can add a person to check it.</p>
-<p>Kikuyu does not, because no speech recognition model understands it well enough yet, so a person transcribes the
-recording by hand first.</p>
+<p>Kikuyu speech models are newer and still make too many errors to use alone, so a Kikuyu speaker checks every
+line of the draft first.</p>
 <p>The English translation is then made and checked, so Kikuyu orders take longer than Swahili ones, and the order
 page shows the expected delivery date.</p>
 <p>You can read why in <a href="/blog/how-to-transcribe-swahili-audio">how to transcribe Swahili audio</a>.</p>
@@ -568,8 +569,9 @@ accept.</p>
 
 <h2>Frequently asked questions</h2>
 <h3>Can you translate Kikuyu to English?</h3>
-<p>Yes, a person transcribes the Kikuyu recording and it is then translated into English and checked, so it takes
+<p>Yes, a Kikuyu speaker checks the transcript, then it is translated into English and checked, so it takes
 longer than a Swahili order.</p>
+<p>The checked Kikuyu transcript can also be translated by AI into 74 other languages.</p>
 <h3>How long does a Kikuyu video take?</h3>
 <p>It depends on the length and the review you choose, and your order page shows the expected delivery date as soon
 as you order.</p>

@@ -258,7 +258,7 @@ POSTS = [
 <div class="m-key-takeaways"><p class="m-key-takeaways-label">Key takeaways</p><ul>
 <li>Real Swahili speech mixes in English, slang and regional phrasing that automatic transcription often handles unevenly.</li>
 <li>A machine draft is a fast starting point, but names, numbers and time expressions need a human check.</li>
-<li>Kikuyu is different again: no speech-recognition model supports it yet, so it needs a person to transcribe it.</li>
+<li>Kikuyu is different again: speech models are only starting to learn it, so a Kikuyu speaker checks every line.</li>
 </ul></div>
 
 <h2>Why Swahili audio is tricky</h2>
@@ -285,8 +285,8 @@ POSTS = [
 </ul>
 
 <h2>What about Kikuyu?</h2>
-<p>Kikuyu has far less training data than Swahili, and no speech-recognition model supports it today.</p>
-<p>At Kauli, Kikuyu orders are transcribed by a real person - read <a href="/blog/why-ai-cant-transcribe-kikuyu">why most AI tools can't transcribe Kikuyu</a>.</p>
+<p>Kikuyu has far less training data than Swahili, and mainstream speech-recognition models don't support it.</p>
+<p>At Kauli, a model trained on Kikuyu writes a first draft and a Kikuyu speaker checks every line - read <a href="/blog/why-ai-cant-transcribe-kikuyu">why most AI tools still can't transcribe Kikuyu</a>.</p>
 
 <h2>Next steps</h2>
 <p>You can transcribe Swahili audio with <a href="/solutions/video-transcription">Kauli's Swahili and Kikuyu transcription</a>, choosing Instant AI for speed or Human-reviewed for accuracy.</p>
