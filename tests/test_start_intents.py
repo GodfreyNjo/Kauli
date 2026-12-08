@@ -113,3 +113,17 @@ def test_the_billing_tab_keeps_the_plans_out_of_the_way_until_they_are_asked_for
     assert "Billing details" in page and "Usage rates" in page and "No payments yet" in page
     asked = env.client.get("/account/billing?choose_plan=1").text
     assert "bl2-plans is-collapsed" not in asked                                   # a plan was asked for: shown
+
+
+def test_dubbing_on_the_pricing_page_opens_the_order_window_with_dubbing_chosen(env):
+    real = env.app.current_user
+    _visitor(env)
+    page = env.client.get("/pricing").text
+    env.monkeypatch.setattr(env.app, "current_user", real)
+    assert 'href="/start/dub"' in page and 'href="/start/dub?tier=human"' in page and 'href="/dubbing/quote"' in page
+    assert "How much does dubbing cost?" in page and "per audio-minute, for each language" in page
+    assert _go(env, "/start/dub").headers["location"] == "/account?new=1&service=dub"
+    assert _go(env, "/start/dub?tier=human").headers["location"] == "/account?new=1&service=dub&start=human"
+    form = env.client.get("/account?new=1&service=dub&start=human").text
+    assert re.search(r'name="service_level" value="dub"[^>]*\bchecked', form)
+    assert re.search(r'name="review_tier" value="human"\s+checked', form)

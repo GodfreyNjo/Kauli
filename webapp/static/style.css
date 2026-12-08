@@ -11680,3 +11680,11 @@ html[data-theme="dark"] .sa-cohort td.heat { color: var(--heading-ink); }
 html[data-theme="dark"] .fa-emails summary { color: #8fd0f5; }
 html[data-theme="dark"] .qp-kpi.is-hot .qp-kpi-body strong { color: var(--err); }
 html[data-theme="dark"] .fa-p-medium .fa-pill { color: #f2c25a; } html[data-theme="dark"] .fa-p-low .fa-pill { color: #8fb4ff; }
+
+/* pricing: dubbing's quoted levels, shown under the two cards when Full dubbing is chosen */
+.pz-quoted { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-top: 16px;
+  padding: 16px 22px; border: 1px solid #e3ebf7; border-radius: var(--radius); background: #fff; }
+.pz-quoted p { margin: 0; color: #33445f; } .pz-quoted strong { color: var(--navy); margin-right: 6px; }
+.pz-quoted .btn { padding: 10px 18px; }
+[data-theme="dark"] .pz-quoted { background: var(--navy-2); border-color: rgba(255, 255, 255, 0.12); }
+[data-theme="dark"] .pz-quoted p { color: #c9d6ea; } [data-theme="dark"] .pz-quoted strong { color: #fff; }

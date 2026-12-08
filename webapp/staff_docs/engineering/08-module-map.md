@@ -131,7 +131,7 @@ docstring instead, then run the script.
 | `plan_rates.py` | 37 | The "from $0.008 a minute" figure, worked out from the plans so the site never quotes a price the plans do not give |
 | `podcast.py` | 522 | The Podcast page (Resources > Podcast): play our shows and read their transcripts, and the staff tools that feed it |
 | `pricing_engine.py` | 150 | The price of Instant AI, worked out from what it costs us to serve the order, never below our bottom line |
-| `pricing_page.py` | 57 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
+| `pricing_page.py` | 68 | /pricing: the full price list on its own page, so a visitor, an ad or a search result can link to it |
 | `project_flow.py` | 38 | Where a project stands, from an accepted quote to a client who has had the work and said how it went |
 | `projects.py` | 329 | A client's project, end to end |
 | `projects_db.py` | 109 | Storage for client projects: one for each accepted quote, with what has happened and when |
@@ -159,7 +159,7 @@ docstring instead, then run the script.
 | `solution_sectors.py` | 221 | The look and words of five sector pages: NGOs, media and broadcast, call centers, courses and training, interviews |
 | `staff_decks.py` | 76 | The slide decks staff can download from Staff > Resources: one each for customers, investors, impact partners and recruiting language experts, as PowerPoint (to edit and present) and PDF (to send and ... |
 | `staff_integrations.py` | 198 | Integrations for staff accounts: each staff member can have their alerts sent to their own Slack channel, Microsoft Teams channel or webhook |
-| `start_intents.py` | 88 | From a button on the pricing page to the account, with the choice already made |
+| `start_intents.py` | 95 | From a button on the pricing page to the account, with the choice already made |
 | `studio_pack.py` | 190 | The studio pack: a dub laid out the way a film or broadcast post-production team takes it |
 | `sudo_mode.py` | 87 | Confirm it is you before something sensitive: re-enter your password, or use a code we email you |
 | `summary_templates.py` | 222 | The summary formats a customer can choose from for a finished transcript |

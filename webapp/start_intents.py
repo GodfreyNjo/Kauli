@@ -2,6 +2,7 @@
 
 A visitor who presses "Order human review" or "Choose Pro" should not have to choose it again once they are in:
   /start/human            sign up or in, then the order window opens with Human review already selected;
+  /start/dub              the same with Full dubbing selected (?tier=human: reviewed dubbing);
   /start/plan/{plan}      sign up or in, then a one-click checkout for that plan: the plan, its price and the way of
                           paying are filled in, one button goes to the payment page, and paying sets the account up
                           (the payment confirmation does that, as it does for any plan payment).
@@ -18,6 +19,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 router = APIRouter()
 A = None
 HUMAN_URL = "/account?new=1&start=human"
+DUB_URL = "/account?new=1&service=dub"
 INTERVALS = ("month", "year")
 
 
@@ -48,6 +50,11 @@ def _go(request: Request, target: str) -> RedirectResponse:
 @router.get("/start/human")
 def start_human(request: Request):
     return _go(request, HUMAN_URL)
+
+
+@router.get("/start/dub")
+def start_dub(request: Request, tier: str = ""):
+    return _go(request, DUB_URL + ("&start=human" if tier == "human" else ""))
 
 
 @router.get("/start/plan/{plan}")

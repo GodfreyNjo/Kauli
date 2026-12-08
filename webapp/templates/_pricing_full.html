@@ -50,31 +50,50 @@
 
         <div class="pz-cards" id="pz-cards" aria-live="polite">
           <article class="pz-card">
-            <header><span class="pz-cic ci-green" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span><div class="pz-ctitle"><h3>Instant AI</h3><span>Fast, accurate results</span></div><span class="pz-free">First {{ free_minutes|int }} min free</span></header>
-            <p class="pz-price"><span class="pz-from">from</span> <b id="pz-rate-ai">$0.00</b><span>/ audio-minute</span></p>
+            <header><span class="pz-cic ci-green" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M13.2 2.5 5 13.2h5.6L9.8 21.5 19 10.2h-5.7z"/></svg></span><div class="pz-ctitle"><h3>Instant AI</h3><span>Fast, accurate results</span></div><span class="pz-free" data-svc="other">First {{ free_minutes|int }} min free</span></header>
+            <p class="pz-price"><span class="pz-from">from</span> <b id="pz-rate-ai">$0.00</b><span>/ audio-minute<span class="pz-per-lang" data-svc="dub" hidden>, per language</span></span></p>
             <p class="pz-est" id="pz-est-ai"></p>
-            <ul class="pz-list">
+            <ul class="pz-list" data-svc="other">
               <li>Ready in minutes</li>
               <li>About 90% accurate on clear audio</li>
               <li>Word, text and SRT downloads</li>
               <li>{{ language_total }} languages</li>
               <li>Accurate AI transcription and translations</li>
             </ul>
-            <a href="/#try-card" data-upload-cta class="btn cta-olive" data-cta="pricing-ai">Upload a file, free</a>
+            <ul class="pz-list" data-svc="dub" hidden>
+              <li>Ready in minutes</li>
+              <li>AI translation and AI voices</li>
+              <li>Subtitles with your dub</li>
+              <li>Music and background kept where we can</li>
+              <li>No human check</li>
+            </ul>
+            <a href="/#try-card" data-upload-cta class="btn cta-olive" data-cta="pricing-ai" data-svc="other">Upload a file, free</a>
+            <a href="/start/dub" class="btn cta-olive" data-cta="pricing-dub-ai" data-svc="dub" hidden>Dub a video</a>
           </article>
           <article class="pz-card featured">
             <header><span class="pz-cic ci-blue" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.6.2 4.5 2.3 4.5 5.1"/></svg></span><div class="pz-ctitle"><h3>Human-reviewed</h3><span>Extra accuracy, professional quality</span></div><span class="pz-flag">Checked by an expert</span></header>
-            <p class="pz-price"><b id="pz-rate-human">$0.00</b><span>/ audio-minute</span></p>
+            <p class="pz-price"><b id="pz-rate-human">$0.00</b><span>/ audio-minute<span class="pz-per-lang" data-svc="dub" hidden>, per language</span></span></p>
             <p class="pz-est" id="pz-est-human"></p>
-            <ul class="pz-list">
+            <ul class="pz-list" data-svc="other">
               <li>A dedicated editor checks it against your audio</li>
               <li>Up to 99% accurate</li>
               <li>Marked ready only after review</li>
               <li>Selected languages &middot; <a href="/human-review">see which</a></li>
               <li>Word, text and SRT downloads</li>
             </ul>
-            <a href="/start/human" class="btn cta-olive" data-cta="pricing-human">Order human review</a>
+            <ul class="pz-list" data-svc="dub" hidden>
+              <li>Everything in Instant AI</li>
+              <li>A person checks the translation against the audio</li>
+              <li>A person checks the timing of the dub</li>
+              <li>Corrections before you receive it</li>
+            </ul>
+            <a href="/start/human" class="btn cta-olive" data-cta="pricing-human" data-svc="other">Order human review</a>
+            <a href="/start/dub?tier=human" class="btn cta-olive" data-cta="pricing-dub-human" data-svc="dub" hidden>Order reviewed dubbing</a>
           </article>
+        </div>
+        <div class="pz-quoted" data-svc="dub" hidden>
+          <p><strong>Professional and Studio</strong> <span>Voices cast and directed, for brands, film and TV. Quoted for your project.</span></p>
+          <a href="/dubbing/quote" class="btn secondary" data-cta="pricing-dub-quote">Get a quote</a>
         </div>
         <p class="pz-fine">All prices are in US dollars per audio-minute. Free minutes apply to Instant AI transcription only, to process and read; to download or edit a result you pay for that order.
           Need an invoice or volume pricing? <a href="/demo">Talk to us</a>.</p>
@@ -185,11 +204,13 @@
             var r = panel.querySelector('input[name="pz-service"]:checked');
             var ai = Number(r.getAttribute('data-ai')), hu = Number(r.getAttribute('data-human'));
             var freeApplied = r.value === 'transcribe' ? Math.min(m, free) : 0;
+            var dub = r.value === 'dub', each = dub ? ' per language' : '';
+            [].forEach.call(panel.querySelectorAll('[data-svc]'), function (el) { el.hidden = (el.getAttribute('data-svc') === 'dub') !== dub; });
             document.getElementById('pz-rate-ai').textContent = rate(ai);
             document.getElementById('pz-rate-human').textContent = money(hu);
             document.getElementById('pz-est-ai').textContent = m + ' min = about ' + money(Math.max(0, m - freeApplied) * ai) +
-              (freeApplied > 0 ? ' (first ' + freeApplied + ' free)' : '');
-            document.getElementById('pz-est-human').textContent = m + ' min = ' + money(m * hu);
+              (freeApplied > 0 ? ' (first ' + freeApplied + ' free)' : '') + each;
+            document.getElementById('pz-est-human').textContent = m + ' min = ' + money(m * hu) + each;
             [].forEach.call(panel.querySelectorAll('.pz-chips button'), function (b) { b.classList.toggle('is-on', Number(b.getAttribute('data-min')) === m); });
           }
           min.addEventListener('input', update);

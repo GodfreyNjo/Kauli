@@ -16,7 +16,18 @@ DESCRIPTION = ("Pay per audio-minute with no subscription: Instant AI from under
                "selected languages, and optional monthly plans. First minutes free every month.")
 
 
-def faq(free_minutes: int) -> list[tuple[str, str]]:
+def faq(free_minutes: int, card: dict | None = None) -> list[tuple[str, str]]:
+    questions = _questions(free_minutes)
+    dub = (card or {}).get("dub")
+    if dub:
+        questions.insert(4, ("How much does dubbing cost?",
+                             f"Instant AI dubbing is ${dub['ai']:.2f} and reviewed dubbing ${dub['human']:.2f} per "
+                             "audio-minute, for each language. Professional and Studio dubbing, with voices cast and "
+                             "directed, are quoted for your project."))
+    return questions
+
+
+def _questions(free_minutes: int) -> list[tuple[str, str]]:
     return [
         ("Is there a free plan?",
          f"Yes. Your first {free_minutes} minutes of Instant AI transcription are free every month, with no card. "
@@ -50,7 +61,7 @@ def pricing(request: Request):
         return redirect
     base = A._site_base(request)
     ctx = A._marketing_context(home="/", market=A._display_market(request))
-    questions = faq(int(ctx["free_minutes"]))
+    questions = faq(int(ctx["free_minutes"]), ctx["price_card"])
     crumbs = A._breadcrumb_jsonld(base, [("Kauli", "/"), ("Pricing", "/pricing")])
     return A.templates.TemplateResponse(request, "pricing.html", {
         **ctx, "title": TITLE, "description": DESCRIPTION, "pricing_faq": questions,
