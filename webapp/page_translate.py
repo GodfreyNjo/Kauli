@@ -144,8 +144,13 @@ def _cache_put(lang: str, pairs: dict[str, str]) -> None:
 
 
 # ---------------------------------------------------------------------------------------------------------------------- Azure
-def configured() -> bool:
+def _azure_ready() -> bool:
     return bool(os.environ.get("AZURE_TRANSLATOR_KEY") and os.environ.get("AZURE_TRANSLATOR_REGION"))
+
+
+def configured() -> bool:
+    """A translator is set up: Azure, or Claude standing in for it."""
+    return _azure_ready() or bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 
 _failure: dict = {"at": 0.0, "detail": "", "auth": False}
@@ -156,8 +161,16 @@ def health() -> tuple[bool, str]:
     """(working, what went wrong last) for the Diagnostics page. A refused key stays red until a call works again."""
     if not configured():
         return False, "no key set"
+    stand_in = _claude_available()
+    if _claude_failure["at"] and (not _azure_ready() or _failure["at"]):
+        when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(_claude_failure["at"]))
+        azure = f"Azure: {_failure['detail']}; " if _failure["at"] else ""
+        claude = f"Claude: {_claude_failure['detail']} (last seen {when})"
+        return False, f"{azure}{claude}; new words stay in English until it works"
     if _failure["at"] and (_failure["auth"] or time.time() - _failure["at"] < 3600):
         when = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(_failure["at"]))
+        if stand_in:
+            return True, f"Azure: {_failure['detail']} (last seen {when}); Claude is translating instead"
         return False, f"{_failure['detail']} (last seen {when}); new words stay in English until it works"
     return True, ""
 
@@ -175,7 +188,7 @@ def _paused() -> bool:
 
 def _azure_batch(texts: list[str], lang: str, timeout: float) -> list[str] | None:
     import httpx
-    if _paused():
+    if _paused() or not _azure_ready():
         return None
     try:
         resp = httpx.post(
@@ -194,6 +207,97 @@ def _azure_batch(texts: list[str], lang: str, timeout: float) -> list[str] | Non
     except Exception as exc:  # noqa: BLE001 - the page is served either way
         _note_failure(f"the translator call failed ({type(exc).__name__})", auth=False)
         return None
+
+
+# ------------------------------------------------------------------------------------------------------------- Claude
+# When Azure is down or refuses its key, Claude translates instead, in the background: the page is served at once
+# with what is already known (and marked noindex), and the missing sentences are ready for the next visitor.
+CLAUDE_MODEL = "claude-haiku-5-5"                    # TRANSLATE_CLAUDE_MODEL overrides it
+LANG_NAMES = {"es": "Spanish (neutral Latin American)", "zh": "Simplified Chinese", "ar": "Modern Standard Arabic",
+              "fr": "French", "pt": "Brazilian Portuguese", "de": "German", "hi": "Hindi", "ja": "Japanese",
+              "ko": "Korean", "sw": "Swahili (Kenyan usage)"}
+CLAUDE_SYSTEM = """You translate the website and app of Kauli, a premium service for transcription, translation,
+subtitles and dubbing.
+You get a JSON array of English strings: page text, buttons, labels, headings, search descriptions.
+Rules:
+- Translate each string into {lang}, in the natural, polished register of a premium software product.
+  Use the polite form where the language has one (usted, vous, Sie, desu/masu).
+- Keep every HTML tag and entity exactly as it is.
+- Text inside <span class="notranslate">...</span> must come out unchanged.
+- Keep numbers, prices, currency codes, file formats, email addresses and links unchanged.
+- Do not add, drop or explain anything. A short label stays a short label.
+- "independent contractors" are the people who check the work: never translate it as "freelancers".
+Answer with only a JSON array of the translated strings, the same length and order as the input."""
+_claude_failure: dict = {"at": 0.0, "detail": "", "auth": False}
+_queue: dict[str, set[str]] = {}
+_worker: dict = {"thread": None}
+_KEEP = re.compile(r'<span class="notranslate">.*?</span>')
+
+
+def _claude_available() -> bool:
+    paused = _claude_failure["auth"] and time.time() - _claude_failure["at"] < AUTH_PAUSE_SECONDS
+    return bool(os.environ.get("ANTHROPIC_API_KEY")) and not paused
+
+
+def _claude_batch(texts: list[str], lang: str, timeout: float) -> list[str] | None:
+    """The batch translated by Claude, "" for any string that lost a brand name; None if Claude could not be used."""
+    if not _claude_available():
+        return None
+    fenced = [_fence(t) for t in texts]
+    try:
+        import anthropic
+        resp = anthropic.Anthropic(timeout=timeout, max_retries=1).messages.create(
+            model=os.environ.get("TRANSLATE_CLAUDE_MODEL", CLAUDE_MODEL), max_tokens=16000,
+            system=CLAUDE_SYSTEM.replace("{lang}", LANG_NAMES[lang]),
+            messages=[{"role": "user", "content": json.dumps(fenced, ensure_ascii=False)}])
+        text = "".join(b.text for b in resp.content if b.type == "text").strip()
+        out = json.loads(re.sub(r"^```(?:json)?\s*|\s*```$", "", text))
+    except Exception as exc:  # noqa: BLE001 - the page is served either way
+        refused = getattr(exc, "status_code", None) in (401, 403) or "credit balance" in str(exc)
+        detail = "the key was refused or has no credit" if refused else f"the call failed ({type(exc).__name__})"
+        if not _claude_failure["at"] or time.time() - _claude_failure["at"] > 600:
+            line = {"level": "error", "service": "page_translate", "message": f"Claude translator failed: {detail}"}
+            print(json.dumps(line), flush=True)
+        _claude_failure.update(at=time.time(), detail=detail, auth=refused)
+        return None
+    if not isinstance(out, list) or len(out) != len(texts):
+        return None
+    _claude_failure.update(at=0.0, detail="", auth=False)
+    return [_unfence(t) if isinstance(t, str) and all(k in t for k in _KEEP.findall(f)) else ""
+            for f, t in zip(fenced, out, strict=False)]
+
+
+def _queue_for_claude(lang: str, texts: list[str]) -> None:
+    """Hand the sentences Azure could not do to the one background Claude worker; each is asked for once."""
+    if not texts or not _claude_available():
+        return
+    with _lock:
+        _queue.setdefault(lang, set()).update(texts)
+        if _worker["thread"] is None or not _worker["thread"].is_alive():
+            _worker["thread"] = threading.Thread(target=_claude_worker, daemon=True, name="page-translate-claude")
+            _worker["thread"].start()
+
+
+def _claude_worker() -> None:
+    while True:
+        with _lock:
+            lang = next((k for k, v in _queue.items() if v), None)
+            if lang is None:
+                return
+            chunk, size = [], 0
+            for s in sorted(_queue[lang]):
+                if chunk and (len(chunk) >= 40 or size + len(s) > 12000):
+                    break
+                chunk.append(s)
+                size += len(s)
+            _queue[lang].difference_update(chunk)
+        result = _claude_batch(chunk, lang, timeout=180.0)
+        if result:
+            _cache_put(lang, {s: r for s, r in zip(chunk, result, strict=False) if r and r.strip()})
+        elif not _claude_available():
+            with _lock:
+                _queue.clear()                       # no credit or a refused key: the next page view queues them again
+            return
 
 
 def translate_many(strings: list[str], lang: str, budget: float = 8.0) -> tuple[dict[str, str], bool]:
@@ -229,6 +333,8 @@ def translate_many(strings: list[str], lang: str, budget: float = 8.0) -> tuple[
                 done.update({s: r for s, r in zip(chunk, result) if r and r.strip()})
     _cache_put(lang, done)
     out.update(done)
+    if _paused() or not _azure_ready():
+        _queue_for_claude(lang, [s for s in todo if s not in out])
     return out, all(s in out for s in wanted)
 
 
@@ -384,6 +490,7 @@ def localize_json(data, lang: str, keys=("error", "message", "notice", "detail",
 
 
 # ---------------------------------------------------------------------------------------------------- getting every page ready
+WARM_HOST = "kauli-warmup.internal"         # the in-process warm-up, which the per-visitor request limit leaves alone
 WARM = {"running": False, "done": 0, "total": 0, "errors": 0, "started": 0.0, "last": ""}
 
 
@@ -410,7 +517,7 @@ def warm(asgi_app, langs: tuple[str, ...] | None = None) -> None:
     WARM.update(running=True, done=0, total=0, errors=0, started=time.time(), last="")
 
     async def run():
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=asgi_app), base_url="http://warm.local", timeout=90.0) as client:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=asgi_app, client=(WARM_HOST, 0)), base_url="http://warm.local", timeout=90.0) as client:
             xml = (await client.get("/sitemap.xml")).text
             paths = []
             for loc in re.findall(r"<loc>([^<]+)</loc>", xml):

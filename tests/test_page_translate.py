@@ -160,3 +160,18 @@ def test_an_email_goes_out_in_the_customers_language(env, fake):
     assert subject == "«fr» Your order is ready" and "«fr» Open your transcript now" in html and "«fr» Open your transcript now" in text
     env.db.set_ui_lang("u1", "en")
     assert mailer._in_recipients_language(email, "Your order is ready", "<p>x</p>", None)[0] == "Your order is ready"
+
+
+def test_the_warm_up_is_not_held_back_by_the_per_visitor_limit(env, monkeypatch):
+    import asyncio
+
+    import httpx
+    from webapp import app as webapp_app, rate_limit
+    monkeypatch.setattr(rate_limit, "check", lambda *a, **k: (False, 30))     # every visitor is over the limit
+
+    async def get(client_host):
+        transport = httpx.ASGITransport(app=webapp_app.app, client=(client_host, 0))
+        async with httpx.AsyncClient(transport=transport, base_url="http://t.local") as c:
+            return (await c.get("/robots.txt")).status_code
+    assert asyncio.run(get("203.0.113.9")) == 429
+    assert asyncio.run(get(page_translate.WARM_HOST)) == 200

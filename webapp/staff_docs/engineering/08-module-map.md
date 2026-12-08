@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 120 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12409 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12410 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -122,7 +122,7 @@ docstring instead, then run the script.
 | `order_emails.py` | 100 | The "your order is ready" email, written the way the leading services write it |
 | `order_instructions.py` | 72 | Change an order's instructions after reaching the payment page, then carry on paying |
 | `order_memory.py` | 81 | The order form remembers what a person chose last time, in a cookie |
-| `page_translate.py` | 434 | Every page in the visitor's own language, not just the screens we translated by hand |
+| `page_translate.py` | 541 | Every page in the visitor's own language, not just the screens we translated by hand |
 | `pay_model.py` | 90 | What a piece of contractor work is worth, per finished minute |
 | `pay_quote.py` | 49 | The pay model applied to a real job: what is known about its level, content and client is filled in from the project, quote and company it belongs to; staff choices come first |
 | `pay_reminder.py` | 162 | The payment reminder: someone placed an order, did not pay, and was never told it is still waiting |

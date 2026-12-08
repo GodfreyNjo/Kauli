@@ -421,7 +421,8 @@ async def add_trace_id(request: Request, call_next):
     # gets near it - static assets excluded (one page load fetches many
     # of those legitimately). Tighter, endpoint-specific limits (login,
     # order submission) layer on top of this, not instead of it.
-    if not request.url.path.startswith("/static/"):
+    warmup = request.client is not None and request.client.host == page_translate.WARM_HOST    # in-process, never from outside
+    if not request.url.path.startswith("/static/") and not warmup:
         allowed, retry_after = rate_limit.check(f"ip:{rate_limit.client_ip(request)}", limit=300, window_s=60)
         if not allowed:
             return JSONResponse({"error": "Too many requests"}, status_code=429,
