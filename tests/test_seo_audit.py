@@ -103,8 +103,16 @@ def test_robots_txt_keeps_crawlers_out_of_private_places_and_welcomes_ai_crawler
     for private in ("/account", "/staff", "/settings", "/lang/", "/actor", "/api/"):
         assert f"Disallow: {private}" in body, private
     for bot in ("GPTBot", "ClaudeBot", "PerplexityBot", "Google-Extended", "OAI-SearchBot", "ChatGPT-User", "Applebot-Extended", "CCBot"):
-        assert f"User-agent: {bot}\nAllow: /" in body, bot
+        assert f"User-agent: {bot}\n" in body, bot
+    # a crawler named in its own group follows only that group: the AI crawlers keep out of the same private places
+    ai_group = body.split("User-agent: GPTBot", 1)[1]
+    assert "Allow: /\n" in ai_group and "Disallow: /account\n" in ai_group and "Disallow: /staff\n" in ai_group
     assert "Sitemap: http://testserver/sitemap.xml" in body
+
+
+def test_the_sign_in_link_address_sends_a_visitor_to_the_sign_in_page(env):
+    reply = env.client.get("/login/magic", follow_redirects=False)
+    assert reply.status_code == 301 and reply.headers["location"] == "/login"
 
 
 def test_llms_txt_describes_the_business_as_it_is_and_hides_what_the_price_card_hides(env):

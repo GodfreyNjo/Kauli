@@ -2965,8 +2965,9 @@ def robots_txt(request: Request):
                "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "Bytespider", "Amazonbot", "Meta-ExternalAgent")
     private = ("/account", "/client", "/staff", "/settings", "/actor", "/lang/", "/api/", "/receipts/", "/avatar/",
               "/status", "/webhooks/", "/billing/", "/notifications/", "/download/", "/s/", "/r/")
-    body = "User-agent: *\nAllow: /\n" + "".join(f"Disallow: {p}\n" for p in private)
-    body += "".join(f"\nUser-agent: {bot}\nAllow: /\n" for bot in ai_bots)
+    rules = "Allow: /\n" + "".join(f"Disallow: {p}\n" for p in private)
+    # a crawler named in its own group follows only that group, so the AI crawlers get the same private list
+    body = "User-agent: *\n" + rules + "\n" + "".join(f"User-agent: {bot}\n" for bot in ai_bots) + rules
     body += f"\nSitemap: {base}/sitemap.xml\n"
     return Response(content=body, media_type="text/plain")
 
@@ -3903,6 +3904,12 @@ GUEST_TRIALS_PER_DAY = int(os.environ.get("KAULI_GUEST_TRIALS_PER_DAY", "60"))
 def _magic_redirect(request: Request, next_url: str) -> str:
     url = _public_base_url(request) + "/auth/google/callback?via=magic"          # the callback already on the sign-in redirect list
     return url + (f"&next={quote(_safe_next(next_url), safe='')}" if next_url else "")
+
+
+@app.get("/login/magic")
+def login_magic_page():
+    """The sign-in-link form posts here; a crawler or a bookmark that opens the address goes to the sign-in page."""
+    return RedirectResponse("/login", status_code=301)
 
 
 @app.post("/login/magic")
