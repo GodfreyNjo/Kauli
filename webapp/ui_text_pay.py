@@ -1,10 +1,10 @@
 """The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue.
 
-Order: pay_go, pay_title, pay_lede, pay_summary_sub, pay_with_sub, pay_redirect.
+Order: pay_go, pay_title, pay_lede, pay_summary_sub, pay_with_sub, pay_redirect, pay_more_langs.
 """
 from __future__ import annotations
 
-KEYS = ("pay_go", "pay_title", "pay_lede", "pay_summary_sub", "pay_with_sub", "pay_redirect")
+KEYS = ("pay_go", "pay_title", "pay_lede", "pay_summary_sub", "pay_with_sub", "pay_redirect", "pay_more_langs")
 TEXT = {
     "en": (
         "Proceed to checkout",
@@ -13,6 +13,7 @@ TEXT = {
         "Check the details of your order.",
         "Choose a payment method to continue.",
         "You'll be redirected to Paystack to complete your payment.",
+        "Also from this file",
     ),
     "es": (
         "Ir al pago",
@@ -21,6 +22,7 @@ TEXT = {
         "Revisa los detalles de tu pedido.",
         "Elige un método de pago para continuar.",
         "Te redirigiremos a Paystack para completar el pago.",
+        "También de este archivo",
     ),
     "zh": (
         "前往结账",
@@ -29,6 +31,7 @@ TEXT = {
         "请核对订单详情。",
         "请选择付款方式以继续。",
         "您将被转到 Paystack 完成付款。",
+        "同一文件的其他语言",
     ),
     "ar": (
         "المتابعة إلى الدفع",
@@ -37,6 +40,7 @@ TEXT = {
         "راجع تفاصيل طلبك.",
         "اختر طريقة الدفع للمتابعة.",
         "ستتم إعادة توجيهك إلى Paystack لإتمام الدفع.",
+        "من الملف نفسه أيضًا",
     ),
     "fr": (
         "Passer au paiement",
@@ -45,6 +49,7 @@ TEXT = {
         "Vérifiez les détails de votre commande.",
         "Choisissez un moyen de paiement pour continuer.",
         "Vous serez redirigé vers Paystack pour finaliser votre paiement.",
+        "Aussi à partir de ce fichier",
     ),
     "pt": (
         "Ir para o pagamento",
@@ -53,6 +58,7 @@ TEXT = {
         "Confira os detalhes do seu pedido.",
         "Escolha uma forma de pagamento para continuar.",
         "Você será redirecionado ao Paystack para concluir o pagamento.",
+        "Também deste arquivo",
     ),
     "de": (
         "Zur Kasse",
@@ -61,6 +67,7 @@ TEXT = {
         "Prüfen Sie die Details Ihres Auftrags.",
         "Wählen Sie eine Zahlungsmethode, um fortzufahren.",
         "Sie werden zu Paystack weitergeleitet, um die Zahlung abzuschließen.",
+        "Auch aus dieser Datei",
     ),
     "hi": (
         "चेकआउट पर जाएँ",
@@ -69,6 +76,7 @@ TEXT = {
         "अपने ऑर्डर का विवरण जाँचें।",
         "जारी रखने के लिए भुगतान का तरीका चुनें।",
         "भुगतान पूरा करने के लिए आपको Paystack पर भेजा जाएगा।",
+        "इसी फ़ाइल से और भी",
     ),
     "ja": (
         "チェックアウトへ進む",
@@ -77,6 +85,7 @@ TEXT = {
         "ご注文内容をご確認ください。",
         "続行するお支払い方法を選んでください。",
         "お支払いを完了するため、Paystackに移動します。",
+        "同じファイルの他の言語",
     ),
     "ko": (
         "결제 진행",
@@ -85,6 +94,7 @@ TEXT = {
         "주문 내용을 확인하세요.",
         "계속하려면 결제 수단을 선택하세요.",
         "결제를 완료하기 위해 Paystack으로 이동합니다.",
+        "같은 파일의 다른 언어",
     ),
     "sw": (
         "Endelea kulipa",
@@ -93,6 +103,7 @@ TEXT = {
         "Kagua maelezo ya oda yako.",
         "Chagua njia ya kulipa ili kuendelea.",
         "Utaelekezwa kwenye Paystack ili kukamilisha malipo.",
+        "Pia kutoka faili hii",
     ),
 }
 

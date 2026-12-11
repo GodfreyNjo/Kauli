@@ -377,6 +377,7 @@
 
           <details class="ow-sec" name="ow-acc" id="sec-lang">
             <summary><span class="ow-sec-t">Languages</span><span class="ow-sec-v" id="sec-lang-v"></span></summary>
+            <div class="ow-sec-body">
       {% if languages_learned %}<p class="lang-learned" id="lang-learned"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>Your choices from last time are filled in. Change them any time, <button type="button" class="lang-reset" id="prefs-reset">reset to the defaults</button>, or clear your cookies.</p>{% endif %}
       <h3 class="mk-sub"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg> Languages</h3>
       <div class="row mk-lang">
@@ -416,10 +417,20 @@
           </select>
         </label>
       </div>
+      {% set more_langs = form_values.get('more_target_langs') or [] %}
+      <fieldset class="more-langs" id="more-langs" hidden>
+        <legend>Also dub into</legend>
+        <div class="more-langs-row">
+          {% for code in ['en', 'sw'] + extra_review_languages() %}{% set label = {'en': 'English', 'sw': 'Swahili'}.get(code) or ai_only_languages[code] %}
+          <label class="more-lang{% if code not in ('en', 'sw') %} more-lang-human{% endif %}"><input type="checkbox" name="more_target_langs" value="{{ code }}" {% if code in more_langs %}checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
       <p class="muted" id="translation-switch-note" role="status" hidden style="margin-top:8px; font-size:0.86rem; color:var(--brand-blue-deep);">You chose a different language to translate into, so this order is Transcription + translation.</p>
       <p class="muted" id="manual-transcription-note" hidden style="margin-top:8px; font-size:0.82rem;">
          A Kikuyu speaker checks every line of the transcript before it is translated.
          +${{ "%.2f"|format(addons['manual_transcription']['rate_per_min']) }}/audio-minute for Kikuyu transcription.</p>
+            </div>
           </details>
 
           <details class="od-more extras-box" name="ow-acc" id="extras" {% if form_values.get('addon_video_deliverables') or form_values.get('addon_human_voice_over') or form_values.get('addon_audio_cleanup') or form_values.get('addon_premium_voice') or form_values.get('voice_clone_consent') or form_values.get('rush') %}open{% endif %}>
@@ -489,6 +500,7 @@
           <div class="pricing-row" id="price-studio-row" hidden><span>Studio recognition + speaker labels</span><span id="price-studio">—</span></div>
           <div class="pricing-row" id="price-free-row"><span>Free minutes</span><span id="price-free">—</span></div>
           <div class="pricing-row" id="price-wallet-row" hidden><span>Prepaid credits applied</span><span id="price-wallet">—</span></div>
+          <div class="pricing-row" id="price-langs-row" hidden><span>Languages</span><span id="price-langs">—</span></div>
           <div class="pricing-row" id="price-rush-row" hidden><span>Rush surcharge</span><span id="price-rush">—</span></div>
           {# on a paid plan the included minutes left are shown instead of an estimated price (client_wizard.js paintPlanMinutes);
              the price comes back, as "Charged beyond your plan", only when something would really be charged #}

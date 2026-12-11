@@ -17,6 +17,19 @@
   <p class="pay-pending" data-persist>You started paying a moment ago. Press Pay to pick up where you left off: you will only be charged once for this order.</p>
   {% endif %}
 
+  {% if siblings %}
+  <div class="pay-langs pay-card">
+    <strong>{{ t('pay_more_langs') }}</strong>
+    <ul>
+      {% for s in siblings %}
+      <li><span>{{ language_names.get(s['target_lang'], s['target_lang']) }}</span>
+        {% if s['status'] == 'pending_payment' %}<a href="/account/orders/{{ s['id'] }}/pay">{{ t('pay_title') }}</a>
+        {% else %}<a href="/account/orders/{{ s['id'] }}">{{ t('view') }}</a>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
   {% if order['status'] != 'pending_payment' %}
     <div class="pay-card"><p data-persist class="ok" style="margin:0;">{{ t('pay_paid') }} <a href="/account/orders/{{ order['id'] }}">{{ t('view') }}</a></p></div>
   {% else %}

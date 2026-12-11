@@ -718,6 +718,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const rushBox = $("#rush-checkbox");
     const rushChecked = rushBox && rushBox.checked;
     $("#price-rush-row").hidden = !rushChecked;
+    const moreLangs = syncMoreLanguages(!!(selected && selected.value === "dub"), !isAiTier && (isStudio || !!premiumVoiceChecked));
 
     if (fileDurationMinutes == null || usingYoutube) {
       // No real duration yet - show the rate itself so the page isn't
@@ -731,7 +732,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
         + (humanVoiceChecked ? humanVoiceRate : 0) + (premiumVoiceChecked ? premiumVoiceRate : 0)
         + (cleanupChecked ? cleanupUnit : 0) + (isStudio ? premiumAsrRate : 0);
       if (rushChecked) perMinExtras += rate * rushPct;
-      $("#price-total").textContent = formatRate(rate + perMinExtras) + "/min";
+      $("#price-total").textContent = formatRate((rate + perMinExtras) * (1 + moreLangs)) + "/min";
       if (addonChecked) $("#price-addon").textContent = formatMoney(addonRate) + "/min";
       if (isManual) $("#price-manual").textContent = formatMoney(manualRate) + "/min";
       if (humanVoiceChecked) $("#price-human-voice").textContent = formatMoney(humanVoiceRate) + "/min";
@@ -781,7 +782,34 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     if (cleanupChecked) $("#price-audio-cleanup").textContent = formatMoney(cleanupCost);
     if (isStudio) $("#price-studio").textContent = formatMoney(studioAsrCost);
     if (rushChecked) $("#price-rush").textContent = formatMoney(rushSurcharge);
-    $("#price-total").textContent = formatMoney(Math.max(0, total));
+    // Each language ticked under "Also dub into" is its own order at the full price (free minutes and credits go to the first).
+    const perLanguage = fileDurationMinutes * rate * (1 - discount) + addonCost + manualCost + humanVoiceCost + premiumVoiceCost
+      + cleanupCost + studioAsrCost + rushSurcharge;
+    $("#price-total").textContent = formatMoney(Math.max(0, total) + moreLangs * perLanguage);
+  }
+
+  // "Also dub into": shown on a dub only. A language is offered when it is not the file's own or the one chosen under
+  // To; Chinese, German and Spanish only with human review and a premium voice, the only voices that speak them
+  // (create_order says the same). Returns how many are ticked.
+  function syncMoreLanguages(isDub, premiumOnlyOk) {
+    const box = $("#more-langs");
+    if (!box) return 0;
+    box.hidden = !isDub;
+    const to = document.querySelector('select[name="target_lang"]'), from = $("#source-lang-select");
+    let ticked = 0, offered = 0;
+    $all("#more-langs .more-lang").forEach((label) => {
+      const input = label.querySelector("input");
+      const off = !isDub || input.value === (to && to.value) || input.value === (from && from.value)
+        || (!premiumOnlyOk && label.classList.contains("more-lang-human"));
+      label.hidden = off;
+      input.disabled = off;                            // a hidden choice is never sent
+      if (!off && input.checked) ticked += 1;
+      if (!off) offered += 1;
+    });
+    box.hidden = offered === 0;                        // nothing more to add: no empty heading
+    const row = $("#price-langs-row");
+    if (row) { row.hidden = ticked === 0; $("#price-langs").textContent = String(1 + ticked); }
+    return ticked;
   }
 
   // The premium voice list comes from the server (ElevenLabs' ready-made voices); fetched once, on first use.
@@ -839,6 +867,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     if (targetSelEl) targetSelEl.addEventListener("change", updatePricing);
     const rushBox = $("#rush-checkbox");
     if (rushBox) rushBox.addEventListener("change", updatePricing);
+    $all("#more-langs input").forEach((b) => b.addEventListener("change", updatePricing));
     const langSelect = $("#source-lang-select");
     if (langSelect) langSelect.addEventListener("change", updatePricing);
   }

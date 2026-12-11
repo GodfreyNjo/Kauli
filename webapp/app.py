@@ -59,7 +59,7 @@ from kauli.providers.asr_cloud import cheap_providers_configured  # noqa: E402
 from kauli.providers import own_quality  # noqa: E402
 from kauli import screen_text  # noqa: E402
 from . import js_strings, staff_integrations, locales as site_locales, seo_languages, demo_content, human_review_content, meeting_bot, ui_text, locations, solution_pages, blog_guides, account_hub, blog_audio, cloud_import, calendar_feed, calendar_auto, meeting_notes, podcast, lifecycle, provider_health, connections, summary_templates, account_closure, winback, dunning, site_analytics, funnel_audit, engagement, onboarding, repurpose, model_stats, transcript_reuse, page_translate, brand, seo_pages, usage_prompts, savings, weekly_kpi, late_routes, sessions, sudo_mode, intake, legacy_orders, typed_language, cell_words, client_view, email_activity, caption_render, blog_faq, regions, language_profiles, us_market, auth_messages, pricing_page, order_delete, display, job_recovery, pay_retry, order_instructions, visitor_flags, guest_try, start_intents, workspace, email_prefs, content_reports, access_audit, staff_decks, live_progress, language_hubs, kedapp, kedapp_jobs, kedapp_render, kedapp_voices, dub_flow, provider_apply, draft_audio, sidebar_plan, user_names, resource_videos, media_library  # noqa: E402
-from . import companies, contractor_pay, contractors, delivery_pack, dubbing_pages, projects, quotes  # noqa: E402
+from . import companies, contractor_pay, contractors, delivery_pack, dub_languages, dubbing_pages, projects, quotes  # noqa: E402
 from . import blog_images, demos, friendly_errors, sales_documents, transcripts  # noqa: E402
 from jinja2 import pass_context  # noqa: E402
 from markupsafe import Markup, escape as _escape  # noqa: E402
@@ -6090,6 +6090,7 @@ def create_order(
     rush: str = Form(""),
     review_tier: str = Form(""),
     reuse_order_id: str = Form(""),
+    more_target_langs: list[str] = Form([]),
 ):
     fields = dict(locals())                  # every form field: kept for a background set-up (see intake.py)
     user = current_user(request)
@@ -6111,7 +6112,7 @@ def create_order(
         "instr_wrong_language": instr_wrong_language, "instr_instrumental_only": instr_instrumental_only,
         "instr_notes": instr_notes, "folder_name": folder_name,
         "voice_clone_consent": voice_clone_consent, "rush": rush, "review_tier": review_tier,
-    }
+        "more_target_langs": more_target_langs if isinstance(more_target_langs, list) else []}
     # Real ASR/MT/TTS work behind every accepted submission - a much
     # tighter budget than the global per-IP limit above, keyed on the
     # account rather than IP (a legitimate client could switch networks
@@ -6141,8 +6142,7 @@ def create_order(
         return _client_dashboard_error(request, user, "Unknown source language.", form_values=form_values)
     # "Same language" (or nothing chosen) means a plain transcript. Any OTHER language means the client wants the words in that language,
     # so a Transcription order with different languages is taken as a Transcription + translation order, and priced as one.
-    if target_lang in ("", "same"):
-        target_lang = source_lang
+    target_lang = source_lang if target_lang in ("", "same") else target_lang
     if service_level == "transcribe" and target_lang != source_lang:
         service_level = "translate"
         form_values["service_level"] = "translate"
@@ -6650,13 +6650,13 @@ def create_order(
                                     deadlines["deadline_at"])
         worker.submit_job(order_id)
         _free_minutes_notice()
-        return RedirectResponse(f"/account/orders/{order_id}", status_code=303)
+        return dub_languages.order_the_rest(fields, order_id, target_lang, f"/account/orders/{order_id}")
 
     # Real cost beyond the free allowance - hold the order for payment.
     # worker.submit_job() is only ever called once a payment webhook
     # confirms it (see billing_checkout / the webhook handlers below).
     db.update_order_status(order_id, "pending_payment")
-    return RedirectResponse(f"/account/orders/{order_id}/pay", status_code=303)
+    return dub_languages.order_the_rest(fields, order_id, target_lang, f"/account/orders/{order_id}/pay")
 
 
 _PROGRESS_STEPS = [
@@ -8073,6 +8073,7 @@ def order_pay_page(request: Request, order_id: str, notice: str | None = None, e
         "mpesa_configured": billing.mpesa_configured(),
         "mpesa_live": billing.mpesa_live(),
         "has_video_addon": db.order_has_addon(order, "video_deliverables"),
+        "siblings": db.get_language_siblings(order), "language_names": LANGUAGE_NAMES,
     })
 
 

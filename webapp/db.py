@@ -3252,6 +3252,20 @@ def set_order_folder(order_id: str, client_id: str, folder_name: str | None) -> 
     conn.close()
 
 
+def get_language_siblings(order) -> list:
+    """The other orders made from the same upload in other languages ("Also dub into" in the order window): their
+    idempotency keys are this order's own key, or it with "+<language>" added (see app._order_more_languages)."""
+    key = (order["idempotency_key"] or "").split("+")[0]
+    if not key:
+        return []
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM orders WHERE client_id = ? AND id != ? AND (idempotency_key = ? OR idempotency_key LIKE ?) "
+        "ORDER BY created_at", (order["client_id"], order["id"], key, key.replace("%", "") + "+%")).fetchall()
+    conn.close()
+    return rows
+
+
 def get_order_by_idempotency_key(client_id: str, idempotency_key: str):
     """A resubmit with the same key (slow connection, double-click, a
     retried request) returns the order that already exists instead of

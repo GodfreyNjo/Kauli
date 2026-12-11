@@ -12,7 +12,7 @@ docstring instead, then run the script.
 | `account_closure.py` | 144 | Closing an account, done respectfully: one self-serve page (no call or email needed), a one-question survey that is optional, an honest alternative for whatever the reason is, a plain "what happens ne... |
 | `account_hub.py` | 1367 | The customer-account tools beyond orders: AI Notes, Analytics, the team Workspace, Custom vocabulary, Plans, Rewards (referrals), Integrations, the help Assistant with hand-off to the team, and the st... |
 | `account_security.py` | 120 | The account-security pages: where you are signed in, and confirming it is you before something sensitive |
-| `app.py` | 12419 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
+| `app.py` | 12420 | The Kauli website and portals: every page and API route, and the wiring of all the other modules |
 | `assistant_core.py` | 225 | The Kauli assistant's brain: what it knows, what it will not talk about, when a person has to step in, and the one inbox it feeds |
 | `auth_messages.py` | 26 | What the sign-in page says when a password sign-in fails, in words that tell the person what to do next |
 | `billing.py` | 1036 | Pricing, currency conversion, and payment provider integrations |
@@ -43,7 +43,7 @@ docstring instead, then run the script.
 | `contractor_pay.py` | 143 | Paying independent contractors: per finished minute, once a month, with a statement |
 | `contractors.py` | 239 | Independent contractors: the freelancers Kauli gives work to |
 | `contractors_db.py` | 163 | Storage for independent contractors: what each offers, the agreement they signed and the work assigned to them |
-| `db.py` | 5735 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
+| `db.py` | 5749 | The database: every table, its migrations, and every read and write the site makes (SQLite) |
 | `delivery_pack.py` | 83 | The delivery pack of a dub: the files a production company asks for, in one download |
 | `delivery_push.py` | 52 | Pushing a delivery to the client, so nobody has to come and fetch it |
 | `demo_content.py` | 300 | Content for the interactive "Hear Kauli" demo (/try) |
@@ -57,6 +57,7 @@ docstring instead, then run the script.
 | `display.py` | 143 | Small wording helpers for what customers read: a recogniser's speaker label becomes a name a person would write |
 | `draft_audio.py` | 148 | Throwing away the draft audio of a dub once the customer has it and has not asked for changes |
 | `dub_flow.py` | 125 | The route a dubbing order takes, from upload to delivery: automatic where possible, a person where needed |
+| `dub_languages.py` | 54 | One dub into several languages: the languages ticked under "Also dub into" in the order window |
 | `dubbing_pages.py` | 226 | The dubbing page (levels, prices, how a project runs) and the quote request behind its button |
 | `dubbing_services.py` | 118 | The dubbing levels Kauli sells, what each includes, what a quote charges and what the work is estimated to cost |
 | `dunning.py` | 189 | When a subscription payment fails (low funds, expired card, a bank hiccup) the customer has not chosen to leave, so we do not treat them as if they had |
@@ -82,14 +83,14 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 65 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 521 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 556 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 79 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
 | `kedapp_mixcache.py` | 243 | Keeps the dubbing editor's mix up to date without making the whole of it again after every edit |
 | `kedapp_preview.py` | 96 | Hearing a voice before it is given to a speaker |
-| `kedapp_render.py` | 234 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 279 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 212 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |
@@ -174,7 +175,7 @@ docstring instead, then run the script.
 | `ui_text.py` | 1821 | The words of the screens a client lives in, in the ten languages Kauli's translated site speaks |
 | `ui_text_cards.py` | 15 | Words for account home cards added after the main catalog (which may not grow): (title, hint) by language |
 | `ui_text_live.py` | 166 | The words of the order progress panel (the circle, Uploaded, what is happening, Ready) in the ten languages, merged into ui_text's catalogue along with the payment page's words (see ui_text_pay) |
-| `ui_text_pay.py` | 105 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
+| `ui_text_pay.py` | 116 | The words of the order payment page ("Review and pay") in the ten languages, merged into ui_text's catalogue |
 | `ui_text_plan.py` | 20 | The menu's plan card and upgrade button, and the Upload & Process card's hint, in the eleven languages |
 | `unlock_payments.py` | 22 | Paying to open one transcript |
 | `upload_security.py` | 538 | File upload security: everything a raw client upload has to pass before Kauli treats it as legitimate media |
@@ -202,10 +203,10 @@ docstring instead, then run the script.
 | `dub_markup.py` | 152 | The small markup a dubbing editor types into a translated line to steer the voice |
 | `dub_mix.py` | 181 | Mixing for the dubbing workstation: put each dubbed line where its window says, level the original sound under it,     and draw a waveform for the editor |
 | `dub_mix_window.py` | 167 | One stretch of the dub, mixed exactly as dub_mix.build_stems mixes the whole of it, so an edit in a long job only remakes the seconds it touched instead of every minute of the recording |
-| `dub_ops.py` | 410 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
+| `dub_ops.py` | 412 | What a dubbing editor can do to the lines of a job, as plain functions on the Job (no files, no web, no audio) |
 | `mixer.py` | 152 | Lay rendered segments onto a single timeline |
 | `models.py` | 444 | Core data model |
-| `pipeline.py` | 906 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
+| `pipeline.py` | 894 | End-to-end orchestration: audio in, dubbed audio + subtitles + manifest out |
 | `provider_audio.py` | 64 | Keeping each voice provider's audio when an order moves to another provider, and bringing it back on the way back |
 | `providers/asr.py` | 571 | ASR providers |
 | `providers/asr_cloud.py` | 224 | Low-cost cloud transcription: Groq (hosted Whisper) and AssemblyAI, plus the chain that tries providers in order |
@@ -218,7 +219,7 @@ docstring instead, then run the script.
 | `screen_text.py` | 181 | Keeping captions clear of text that is already on the screen (lower-thirds, speaker names, titles, graphics) |
 | `speaker_gender.py` | 147 | A real, if coarse, default for "who should get which dub voice" - autocorrelation pitch (F0) estimation over a speaker's own audio, classified male/female by a standard crossover threshold, then mappe... |
 | `subtitles.py` | 355 | SRT / WebVTT writers |
-| `timing.py` | 106 | Duration fitting |
+| `timing.py` | 124 | Duration fitting |
 | `voice_match.py` | 98 | Choosing the most fitting ready-made voice for each speaker of a dub |
 | `word_sync.py` | 84 | Where the speech really is, so words are timed to it |
 
