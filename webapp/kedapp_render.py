@@ -66,13 +66,36 @@ def audio_fingerprint(job, seg) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
+_SOUND_TAG = re.compile(r"\[[^\]]*\]")
+
+
+def has_words(text: str) -> bool:
+    """Whether a chunk has anything to read once its sound tags ("[laughs]") are set aside."""
+    return bool(re.search(r"[^\W_]", _SOUND_TAG.sub("", text)))
+
+
+def _say(provider, text: str, part: Path, voice_id) -> bool:
+    """Speaks one chunk. A chunk that is only a sound ("[laughs]") gets a breath after it for the voice to act on,
+    because the voice service refuses a request with no words; if it still refuses, the chunk stays silent."""
+    if has_words(text):
+        provider.synthesize(text, str(part), voice_id=voice_id)
+        return True
+    try:
+        provider.synthesize(f"{text} ...", str(part), voice_id=voice_id)
+        return True
+    except RuntimeError:
+        return False
+
+
 def _speak_chunks(plan: dub_markup.Plan, provider, voice_id, directory: Path, stem: str) -> tuple[Path, int]:
     """Read each chunk, put the planned pauses between them, and write one wav. Returns (path, duration in ms)."""
     rate = provider.sample_rate
     pieces = []
     for n, (text, pause_ms) in enumerate(plan.chunks):
         part = directory / f"{stem}_c{n}.wav"
-        provider.synthesize(text, str(part), voice_id=voice_id)
+        if not _say(provider, text, part, voice_id):
+            pieces.append(np.zeros(int(rate * pause_ms / 1000), dtype=np.float32))
+            continue
         data, sr = read_wav_mono(str(part))
         pieces.append(data)
         pieces.append(np.zeros(int(sr * pause_ms / 1000), dtype=np.float32))

@@ -118,6 +118,16 @@ def _continues_burst(order, label: str, key: str) -> bool:
     return same and history.status(order["outdir"])["undo_label"] == label
 
 
+def _voice_line(order, job, seg) -> list[str]:
+    """Speaks one line again. If the voice service refuses it, the line stays marked and the editor is told which one,
+    so one line never stops the others in the batch from being voiced."""
+    try:
+        return kedapp_render.resynthesize(order, job, seg, kedapp_jobs.level_for(order))
+    except RuntimeError as exc:
+        at = f"{seg.start_ms // 60000}:{seg.start_ms // 1000 % 60:02d}"
+        return [f"The line at {at} could not be voiced: {exc}"]
+
+
 def _apply(request: Request, order_id: str, label: str, operate, remake: bool = False, remix: bool = True,
            burst: str | None = None):
     """The one path for a change: operate on the job, remake audio that needs it, remember it for undo, save, remix."""
@@ -131,7 +141,7 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
             for sid in ids if remake else []:
                 seg = next((s for s in job.segments if s.segment_id == sid), None)
                 if seg and seg.audio_stale and not seg.retain_original and seg.segment_type != "gap":
-                    notices += kedapp_render.resynthesize(order, job, seg, kedapp_jobs.level_for(order))
+                    notices += _voice_line(order, job, seg)
         except dub_ops.OpError as exc:
             return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
         if not (burst and _continues_burst(order, label, burst)):

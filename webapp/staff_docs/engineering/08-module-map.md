@@ -82,14 +82,14 @@ docstring instead, then run the script.
 | `job_recovery.py` | 61 | Orders that were being worked on when the server restarted are picked up again, so nothing waits on staff |
 | `js_strings.py` | 68 | The words the page's scripts show, in the reader's language |
 | `kedapp.py` | 65 | KeDApp: the editor staff use for dubbing jobs, the way they use Ereri for transcript jobs |
-| `kedapp_api.py` | 511 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
+| `kedapp_api.py` | 521 | KeDApp's editing API: every change a dubbing editor makes, saved the moment it is made |
 | `kedapp_copy.py` | 80 | Our own copy of the video a YouTube order came from |
 | `kedapp_history.py` | 86 | Undo and redo for KeDApp: the training says undo works for any action, including waveform changes, splits and merges |
 | `kedapp_jobs.py` | 47 | The one thing KeDApp remembers about a dub that the order itself does not: how much care the customer asked for |
 | `kedapp_media.py` | 79 | The pictures and sound KeDApp plays: the customer's video, the dub's mix and stems, and the waveforms drawn on the timeline |
 | `kedapp_mixcache.py` | 243 | Keeps the dubbing editor's mix up to date without making the whole of it again after every edit |
 | `kedapp_preview.py` | 96 | Hearing a voice before it is given to a speaker |
-| `kedapp_render.py` | 211 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
+| `kedapp_render.py` | 234 | Making the audio for KeDApp: speak one line, fit it to its window, and rebuild the mixed dub |
 | `kedapp_separate.py` | 94 | The voices and the background (music, applause, street noise) of a dubbing job's original, made apart |
 | `kedapp_state.py` | 212 | What KeDApp's page needs to know about a job, as plain data: the lines, the speakers and their voices, the review     level, the customer's notes and glossary, and what undo can do |
 | `kedapp_voices.py` | 339 | Which voice speaks a line in KeDApp, and when ElevenLabs is used |

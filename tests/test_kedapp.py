@@ -305,6 +305,34 @@ def test_a_premium_job_has_emotion_lines_acted_by_elevenlabs_with_audio_tags(env
     assert "[soft]" in body["text"] and "{e:" not in body["text"]
 
 
+def test_a_line_that_is_only_a_laugh_is_acted_not_refused(env, dub, eleven):
+    _staff(env)
+    _api(env, dub, "level", {"level": "premium"})
+    _api(env, dub, "segment/s0/text", {"text": "{e:laughs}", "resynth": False})
+    r = _api(env, dub, "segment/s0/resynth").json()
+    assert r["ok"] and not r["segments"][0]["stale"]
+    assert eleven[-1][1]["text"].startswith("[laughs]") and kedapp_render.has_words(eleven[-1][1]["text"]) is False
+
+
+def test_one_line_the_voice_refuses_never_stops_the_rest_of_the_batch(env, dub, monkeypatch):
+    _staff(env)
+    env.monkeypatch.setitem(env.app.PIPER_VOICES, "tmp", {"label": "Test voice", "path": "pyproject.toml"})
+    _api(env, dub, "speaker/A/voice", {"kind": "piper", "key": "tmp"})
+    real = kedapp_render.resynthesize
+
+    def refuse_s0(order, job, seg, level):
+        if seg.segment_id == "s0":
+            raise RuntimeError("ElevenLabs 400: request refused")
+        return real(order, job, seg, level)
+    monkeypatch.setattr(kedapp_render, "resynthesize", refuse_s0)
+    done = _api(env, dub, "resynth-stale", {"speaker_id": "A"}).json()
+    by_id = {s["id"]: s for s in done["segments"]}
+    assert done["ok"] and by_id["s0"]["stale"] and not by_id["s1"]["stale"] and done["remaining"] == 0
+    assert any("could not be voiced" in n and "request refused" in n for n in done["notices"])
+    js = (Path(__file__).parent.parent / "webapp/static/kedapp/main.js").read_text(encoding="utf-8")
+    assert "reply.remaining < before" in js                                     # the page stops asking when stuck
+
+
 def test_a_standard_job_never_calls_elevenlabs_and_says_why_the_emotion_was_ignored(env, dub, eleven):
     _staff(env)
     _api(env, dub, "segment/s0/text", {"text": "Hola {e:soft} a todos.", "resynth": False})

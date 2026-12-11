@@ -85,8 +85,9 @@ const load = (name) => import(`./${name}.js${V}`);
     tune: (speaker, values) => act(`speaker/${speaker}/tune`, values),
     clone: (speaker) => act(`speaker/${speaker}/clone`, undefined, { audio: true }),
     async resynthStale(speaker) {                       // a batch at a time, until none are left
-      let reply;
-      do { reply = await act('resynth-stale', { speaker_id: speaker }, { audio: true }); } while (reply && reply.remaining > 0);
+      let reply, before = Infinity;                     // stops when a batch gets nowhere (a line the voice keeps refusing)
+      do { if (reply) before = reply.remaining; reply = await act('resynth-stale', { speaker_id: speaker }, { audio: true }); }
+      while (reply && reply.remaining > 0 && reply.remaining < before);
       return reply;
     },
     level: async (level) => { await core.request('level', { level }); state = await core.request('state', undefined, 'GET'); core.load(state); },
