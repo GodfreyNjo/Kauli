@@ -54,8 +54,9 @@ def test_the_pay_first_page_checkout_and_the_way_back(env, monkeypatch):
     assert env.client.get("/account/pay-first").status_code == 303                          # nothing to pay first: back to the order form
     _quote(env, 191.7532)
     page = env.client.get("/account/pay-first")
-    assert page.status_code == 200 and "Pay first, then we upload" in page.text and "$19.41" in page.text
-    assert "191.8 min - 30.0 free = 161.8 min x $0.12 = $19.41" in page.text and "not uploaded until your payment goes through" in page.text
+    assert page.status_code == 200 and "Pay as you go" in page.text and "$19.41" in page.text
+    assert "191.8 min - 30.0 free = 161.8 min x $0.12 = $19.41" in page.text and "goes up as soon as your payment goes through" in page.text
+    assert "Price details" in page.text and "Total due" in page.text and "Pay first, then we upload" not in page.text
     monkeypatch.setattr(env.app.billing, "paystack_configured", lambda: True)
     monkeypatch.setattr(env.app.billing, "paystack_initialize", lambda *a, **k: {"authorization_url": "https://paystack.test/pay/abc"})
     go = env.client.post("/account/pay-first", data={"provider": "paystack"})

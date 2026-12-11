@@ -282,6 +282,7 @@ def _load_dotenv() -> None:
 _load_dotenv()
 db.init_db()
 db.flag_internal_by_rule()          # team, staff and test addresses are left out of the business numbers
+display.tidy_order_file_names(db.get_conn())      # "clip-mp4.mp4" saved before names were cleaned: "clip.mp4"
 legacy_orders.release_unpriced_awaiting_review()      # old orders nobody asked a person to check stop waiting for staff
 blog_guides.seed_guides_at_startup()
 db.replace_blog_text("first 5 minutes", f"first {billing.FREE_MINUTES_PER_MONTH:.0f} minutes")      # posts written when the allowance was 5
@@ -593,6 +594,7 @@ templates.env.filters["timestamp_to_str"] = lambda ts: datetime.fromtimestamp(ts
 templates.env.filters["date_only"] = lambda ts: datetime.fromtimestamp(ts or 0).strftime("%b %d, %Y")
 templates.env.filters["speaker_name"] = display.speaker_name   # SPK_1 -> Speaker 1
 templates.env.filters["short_name"] = display.short_name   # long file names cut to their first part
+templates.env.filters["clean_file_name"] = display.clean_file_name   # "clip-mp4.mp4" shown as "clip.mp4"
 templates.env.globals["delivery_estimate"] = display.delivery_estimate   # "Ready within about 6 hours after you pay"
 # Unambiguous long form for formal documents (receipts, invoices) - "Aug 22,
 # 15:48" is fine for an activity feed, not for something someone might file
@@ -6553,7 +6555,7 @@ def create_order(
 
     db.create_order(
         order_id=order_id,
-        client_id=user["client_scope_id"], original_filename=original_filename,
+        client_id=user["client_scope_id"], original_filename=display.clean_file_name(original_filename),
         audio_path=str(audio_path), source_lang=source_lang, target_lang=target_lang,
         tier=plan, asr=asr, mt=mt, tts=tts, outdir=str(outdir),
         source_youtube_id=youtube_video_id,
@@ -7172,7 +7174,7 @@ def client_resume_order(request: Request, order_id: str, audio: UploadFile | Non
                 f"/account/orders/{order_id}?error=Couldn%27t+read+that+file%27s+duration+-+it+may+not+be+a+valid+audio%2Fvideo+file.",
                 status_code=303)
 
-    db.resume_returned_order(order_id, new_audio_path, new_original_filename, new_duration)
+    db.resume_returned_order(order_id, new_audio_path, display.clean_file_name(new_original_filename), new_duration)
     db.create_message(
         order_id, user["id"], "client",
         "Resumed this order" + (" with a replacement file." if new_audio_path else "."),

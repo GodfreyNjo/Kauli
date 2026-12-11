@@ -11,6 +11,13 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $all(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
+  // "clip-mp4.mp4" -> "clip.mp4": the format is not shown twice (the same rule as display.clean_file_name)
+  function cleanName(n) {
+    const m = /^(.+)\.([A-Za-z0-9]{1,5})$/.exec(n || "");
+    if (!m) return n || "";
+    const stem = m[1].replace(/[-_. ](?:mp4|m4a|m4v|mp3|wav|mov|webm|ogg|oga|opus|aac|flac|mkv|avi|3gp|amr|wma)$/i, "").replace(/[ \-_.]+$/, "");
+    return stem ? stem + "." + m[2] : n;
+  }
 
   // ------------------------------------------------------------ wizard ----
   let currentStep = 1;
@@ -161,7 +168,7 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
     const usingYoutube = $('#source-switch [data-source="youtube"]').classList.contains("active");
     const file = fileQueue[0];
     set("rv-file", usingYoutube ? ($("#youtube-url-input").value.trim() || "-")
-                                : (fileQueue.length > 1 ? fileQueue.length + " files" : file ? file.name : (resumedUploadKey ? "Your uploaded file" : "-")));
+                                : (fileQueue.length > 1 ? fileQueue.length + " files" : file ? cleanName(file.name) : (resumedUploadKey ? "Your uploaded file" : "-")));
     const src = $("#source-lang-select");
     const tgtField = $("#target-lang-field");
     const tgt = tgtField ? tgtField.querySelector("select") : null;
@@ -407,12 +414,12 @@ var kT = window.kauliT || function (s, v) { return s; };   // the words the scri
       const li = document.createElement("li");
       const st = fileState.get(f);
       if (st && st.tone) li.className = "is-" + st.tone;
-      const name = document.createElement("span"); name.className = "fq-name"; name.textContent = f.name; name.title = f.name;
+      const name = document.createElement("span"); name.className = "fq-name"; name.textContent = cleanName(f.name); name.title = cleanName(f.name);
       const meta = document.createElement("span"); meta.className = "fq-meta"; meta.textContent = st ? st.text : sizeLabel(f.size);
       li.appendChild(name); li.appendChild(meta);
       if (!st || st.tone === "bad") {
         const x = document.createElement("button");
-        x.type = "button"; x.className = "fq-remove"; x.setAttribute("aria-label", "Remove " + f.name); x.textContent = "\u00d7";
+        x.type = "button"; x.className = "fq-remove"; x.setAttribute("aria-label", "Remove " + cleanName(f.name)); x.textContent = "\u00d7";
         x.addEventListener("click", () => { fileState.delete(f); fileQueue = fileQueue.filter((q) => q !== f); if (window.kpFiles) window.kpFiles.remove("order", f); syncQueue(); });
         li.appendChild(x);
       }

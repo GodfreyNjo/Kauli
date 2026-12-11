@@ -17,14 +17,47 @@ def speaker_name(label) -> str:
     return f"Speaker {n + 1 if zero_based else n}"
 
 
+# a format word some apps put before the real extension: "clip-mp4.mp4", "talk_mp3.mp3", "call-mp4.m4a"
+_FORMAT_WORD = re.compile(r"[-_. ](?:mp4|m4a|m4v|mp3|wav|mov|webm|ogg|oga|opus|aac|flac|mkv|avi|3gp|amr|wma)$", re.I)
+
+
+def clean_file_name(name) -> str:
+    """The file name without the format repeated: "3080fB2EUS4r-mp4.mp4" -> "3080fB2EUS4r.mp4". No name stays None."""
+    if name is None:
+        return None
+    text = str(name).strip()
+    stem, dot, ext = text.rpartition(".")
+    if not dot or not stem or not ext.isalnum() or len(ext) > 5:
+        return text
+    cleaned = _FORMAT_WORD.sub("", stem).rstrip(" -_.")
+    return f"{cleaned}.{ext}" if cleaned else text
+
+
+def tidy_order_file_names(conn) -> int:
+    """Orders saved before names were cleaned: the same rule, once, at start-up. How many were changed."""
+    try:
+        return _tidy(conn)
+    finally:
+        conn.close()
+
+
+def _tidy(conn) -> int:
+    rows = conn.execute("SELECT id, original_filename FROM orders WHERE original_filename LIKE '%.%.%' "
+                        "OR original_filename LIKE '%-%.%' OR original_filename LIKE '%\\_%.%' ESCAPE '\\'").fetchall()
+    changed = [(clean_file_name(name), oid) for oid, name in rows if name and clean_file_name(name) != name]
+    conn.executemany("UPDATE orders SET original_filename = ? WHERE id = ?", changed)
+    conn.commit()
+    return len(changed)
+
+
 def short_name(name, limit: int = 28) -> str:
-    """A long file name cut to its first part, keeping the extension.
+    """A long file name cut to its first part, keeping the extension (and without the format repeated).
 
     "1f3a8a4eb90b…B8HDwq-mp4.m4a" -> "1f3a8a4eb90b5c7e53dcbcc….m4a".
 
     Lists show this; the full name stays in the title attribute and on the order page.
     """
-    text = str(name or "").strip()
+    text = clean_file_name(str(name or ""))
     if len(text) <= limit:
         return text
     stem, dot, ext = text.rpartition(".")
