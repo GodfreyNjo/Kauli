@@ -8,6 +8,8 @@ sixty changes.
 """
 from __future__ import annotations
 
+import logging
+import threading
 import time
 from pathlib import Path
 from typing import Annotated
@@ -72,6 +74,9 @@ def separation(request: Request, order_id: str):
     """Where the separation of voices and background has got to (the page asks while it is working)."""
     _user, order = open_job(request, order_id)
     return {"state": kedapp_separate.state(order), "note": kedapp_separate.note(order)}
+
+
+log = logging.getLogger(__name__)
 
 
 def _manifest(order) -> str:
@@ -151,6 +156,35 @@ def _apply(request: Request, order_id: str, label: str, operate, remake: bool = 
         return _reply(order, job, before, ids, notices, mix)
 
 
+PACE_MARK = "kedapp_pace_v1"
+_PACING: set[str] = set()
+
+
+def _match_pace_once(order) -> None:
+    """A dub voiced before every line kept the original speaker's pace is fitted again once, in the background, from
+    its unstretched audio: nothing is spoken again, so it costs no voice charges. Undo takes it back."""
+    mark = Path(order["outdir"]) / PACE_MARK
+    if mark.exists() or order["id"] in _PACING:
+        return
+    _PACING.add(order["id"])
+
+    def work():
+        try:
+            with history.lock_for(order["id"]):
+                job = _load(order)
+                changed = kedapp_render.match_pace(order, job)
+                if changed:
+                    history.checkpoint(order["outdir"], "Keep the original speakers' pace")
+                    job.save(_manifest(order))
+                    kedapp_render.rebuild_mix(order, job)
+                mark.write_text(f"{changed}\n", encoding="utf-8")
+        except Exception:                           # noqa: BLE001 - the editor works as before; the next open tries again
+            log.exception("kedapp: matching the speakers' pace failed for %s", order["id"])
+        finally:
+            _PACING.discard(order["id"])
+    threading.Thread(target=work, daemon=True).start()
+
+
 @router.get("/state")
 def state(request: Request, order_id: str):
     """Everything the editor needs. A job still being checked gets its mixed dub and stems made on first open."""
@@ -158,6 +192,7 @@ def state(request: Request, order_id: str):
     if order["status"] in WAITING:                  # only while the job is being worked on, not once it is finished
         kedapp_copy.ensure(order)                   # a YouTube video is copied onto our storage in the background
         kedapp_separate.ensure(order)               # and the original's voices and background are told apart
+        _match_pace_once(order)                     # and a dub voiced before the pace rule keeps the speakers' pace
     with history.lock_for(order_id):
         job = _load(order)
         missing = not kedapp_render.stem_paths(order)["voices"].exists()

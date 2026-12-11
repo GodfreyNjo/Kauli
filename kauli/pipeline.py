@@ -261,53 +261,40 @@ def strip_bracket_tags_for_tts(text: str) -> str:
     return re.sub(r"\s+", " ", stripped).strip()
 
 
+def _flag(seg, reason: str) -> None:
+    seg.review_flag = True
+    if reason not in seg.review_reasons:
+        seg.review_reasons.append(reason)
+
+
 def apply_stretch_fit(seg, raw_path: Path, rendered_ms: int, segments_dir: Path,
-                       warnings: list | None = None) -> tuple[Path, int]:
-    """Fits one segment's freshly-synthesized audio to its budget_ms slot,
-    mutating seg's timing/review fields in place and returning the
-    (possibly stretched) path and final rendered duration to use. Shared
-    by kauli.pipeline.run's own TTS loop and webapp/app.py's
-    _render_segment_audio (single-segment/editor-triggered resynthesis) -
-    these used to be two separately-drifting copies of the same logic.
+                      warnings: list | None = None) -> tuple[Path, int]:
+    """Fits one line's freshly spoken audio to the original speaker's pace, mutating seg's timing and review fields
+    in place, and returns the (possibly stretched) path and its length. Shared by the first dubbing pass
+    (kauli.pipeline.run), webapp/app.py's single-line resynthesis and KeDApp, so every dub follows one rule.
 
-    Two tiers, both using ffmpeg's pitch-preserving atempo filter (see
-    mixer.time_stretch) - never a pitch-shifting resample:
-      1. Up to timing.MAX_STRETCH_PCT: applied silently. This is the
-         "sounds completely natural" range - no flag, nothing for a human
-         to look at.
-      2. Up to timing.EMERGENCY_STRETCH_PCT: applied as a last resort
-         instead of leaving the segment unfittable, but flagged
-         "emergency_stretch_applied" so an editor knows the pace was
-         pushed and should give it a listen.
-    Beyond that, the audio is left as rendered (no stretch applied) and
-    flagged "stretch_cap_exceeded" - mixer.build_timeline's own
-    non-overlap guarantee is what keeps this from ever audibly overlapping
-    the next segment; the flag plus Ereri's 100%-edited shipping gate is
-    what keeps a silently-clipped segment from ever reaching a client
-    without a human having looked at it first."""
-    need = timing.required_stretch_pct(rendered_ms, seg.budget_ms)
-    raw, rendered = raw_path, rendered_ms
-    if abs(need) <= 1.0:
-        return raw, rendered
-    if abs(need) <= timing.MAX_STRETCH_PCT or abs(need) <= timing.EMERGENCY_STRETCH_PCT:
-        factor = rendered / seg.budget_ms
-        fixed = segments_dir / f"{seg.segment_id}_fit.wav"
-        if time_stretch(str(raw), str(fixed), factor):
-            raw = fixed
-            rendered = seg.budget_ms
-            seg.time_stretch_pct = round(need, 2)
-            if abs(need) > timing.MAX_STRETCH_PCT:
-                seg.review_flag = True
-                if "emergency_stretch_applied" not in seg.review_reasons:
-                    seg.review_reasons.append("emergency_stretch_applied")
-        elif warnings is not None:
+    The goal is timing.pace_target_ms: as long as the original speaker took to say the line (or the window an editor
+    set). A voice that came out shorter is slowed to it and one that came out longer is sped up to it, with ffmpeg's
+    pitch-preserving atempo (mixer.time_stretch), never a pitch-shifting resample. Up to timing.MAX_STRETCH_PCT it is
+    silent; past it, up to timing.EMERGENCY_STRETCH_PCT (the most a voice is ever pushed), the line is flagged
+    "emergency_stretch_applied" for an editor to hear. A voice that still runs past all the room the line has (its
+    slot, with any silence after it) is also flagged "stretch_cap_exceeded"; mixer.build_timeline keeps it from
+    overlapping the next line."""
+    target = timing.pace_target_ms(seg)
+    if not target or not rendered_ms or abs(timing.required_stretch_pct(rendered_ms, target)) <= 1.0:
+        return raw_path, rendered_ms
+    goal = timing.paced_goal_ms(rendered_ms, target)
+    if goal > max(seg.slot_ms, target):
+        _flag(seg, "stretch_cap_exceeded")
+    fixed = segments_dir / f"{seg.segment_id}_fit.wav"
+    if not time_stretch(str(raw_path), str(fixed), rendered_ms / goal):
+        if warnings is not None:
             warnings.append("ffmpeg not found - segments not time-fitted")
-    else:
-        seg.review_flag = True
-        if "stretch_cap_exceeded" not in seg.review_reasons:
-            seg.review_reasons.append("stretch_cap_exceeded")
-    return raw, rendered
-
+        return raw_path, rendered_ms
+    seg.time_stretch_pct = timing.required_stretch_pct(rendered_ms, goal)
+    if abs(seg.time_stretch_pct) > timing.MAX_STRETCH_PCT:
+        _flag(seg, "emergency_stretch_applied")
+    return fixed, goal
 
 def spell_out_text(text: str) -> str:
     """Forces a TTS engine to read text letter-by-letter instead of as a
@@ -856,6 +843,7 @@ def run(
             # order's single default - see resolve_voice_for_segment.
             seg_voice_id = resolve_voice_for_segment(job, seg, voice_id, tts)
             rendered = tts_provider.synthesize(text, str(raw), voice_id=seg_voice_id)
+            seg.natural_ms = rendered                       # before the fit: KeDApp shows the pace from it
             raw, rendered = apply_stretch_fit(seg, raw, rendered, out / "segments", job.warnings)
 
             seg.audio_path = str(raw)

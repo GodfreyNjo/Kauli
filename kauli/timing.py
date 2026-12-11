@@ -99,6 +99,24 @@ def choose_candidate(
     return closest, scored
 
 
+def pace_target_ms(seg) -> int:
+    """How long a dubbed line should take: as long as the original speaker took to say it, so the dub keeps their pace
+    (a short translation is not slowed to fill the silence after them). An editor who moved or resized the line's
+    window in KeDApp chose its length on purpose, so that window wins."""
+    if getattr(seg, "dub_start_ms", None) is not None or getattr(seg, "dub_end_ms", None) is not None:
+        return seg.slot_ms
+    return seg.duration_ms
+
+
+def paced_goal_ms(rendered_ms: int, target_ms: int) -> int:
+    """The length to stretch a voice to: the target, or as far towards it as a voice can go (EMERGENCY_STRETCH_PCT)."""
+    need = required_stretch_pct(rendered_ms, target_ms)
+    if abs(need) <= EMERGENCY_STRETCH_PCT:
+        return target_ms
+    step = EMERGENCY_STRETCH_PCT if need > 0 else -EMERGENCY_STRETCH_PCT
+    return round(rendered_ms * (1 + step / 100))
+
+
 def required_stretch_pct(est_ms: int, budget_ms: int) -> float:
     """Signed. Positive = must slow down. Clamped by the caller to MAX_STRETCH_PCT."""
     if not est_ms or not budget_ms:

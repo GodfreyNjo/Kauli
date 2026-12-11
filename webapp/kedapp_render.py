@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from kauli import directions, dub_markup, dub_mix, dub_ops
+from kauli import directions, dub_markup, dub_mix, dub_ops, timing
 from kauli.mixer import extract_audio_window, read_wav_mono, write_wav_mono
 from kauli.models import split_off_name_tag
 from kauli.pipeline import apply_stretch_fit, spell_out_text, strip_bracket_tags_for_tts
@@ -108,8 +108,6 @@ def _speak_chunks(plan: dub_markup.Plan, provider, voice_id, directory: Path, st
 
 def resynthesize(order, job, seg, level: str) -> list[str]:
     """Speak one line again from its current text and window. Returns any markup problems to show the editor."""
-    seg.review_reasons = [r for r in seg.review_reasons if r not in dub_ops.FIT_REASONS]
-    seg.time_stretch_pct = 0.0
     text = _speakable(seg)
     speaker = kedapp_voices.route(order, job, seg, level, text)
     provider, voice = speaker.provider, speaker.voice
@@ -119,15 +117,62 @@ def resynthesize(order, job, seg, level: str) -> list[str]:
         return speaker.notices + plan.problems
     directory = _segments_dir(order)
     raw, natural = _speak_chunks(plan, provider, voice, directory, _new_name(seg, "_raw")[:-4])
+    _fit(seg, raw, natural, directory)
+    seg.voice_id = voice or provider.name
+    seg.audio_stale = False
+    return speaker.notices + plan.problems
+
+
+def _fit(seg, raw: Path, natural: int, directory: Path) -> None:
+    """Fit a line's spoken audio to the original speaker's pace (pipeline.apply_stretch_fit) and keep every version."""
+    seg.review_reasons = [r for r in seg.review_reasons if r not in dub_ops.FIT_REASONS]
+    seg.time_stretch_pct = 0.0
     seg.natural_ms = natural
     fitted, rendered = apply_stretch_fit(seg, raw, natural, directory)
     if fitted != raw:                                   # the fit step reuses one file name per line: keep every version
         versioned = directory / _new_name(seg, "_fit")
         Path(fitted).replace(versioned)
         fitted = versioned
-    seg.audio_path, seg.rendered_duration_ms, seg.voice_id = str(fitted), rendered, voice or provider.name
-    seg.audio_stale = False
-    return speaker.notices + plan.problems
+    seg.audio_path, seg.rendered_duration_ms = str(fitted), rendered
+
+
+def _unstretched(seg, directory: Path) -> Path | None:
+    """The voice as it was spoken, before any fit, for the audio the line has now: a KeDApp voice keeps its
+    "_raw" file beside the fitted one, and the first dubbing pass keeps "<line>.wav" beside "<line>_fit.wav"."""
+    current = Path(seg.audio_path or "")
+    if not current.is_file():
+        return None
+    if current.name.endswith("_raw.wav") or current.name == f"{seg.segment_id}.wav":
+        return current
+    if current.name == f"{seg.segment_id}_fit.wav":
+        first = current.with_name(f"{seg.segment_id}.wav")
+        return first if first.is_file() else None
+    made = current.stat().st_mtime + 2
+    raws = [p for p in directory.glob(f"{seg.segment_id}_v*_raw.wav") if p.stat().st_mtime <= made]
+    return max(raws, key=lambda p: p.stat().st_mtime) if raws else None
+
+
+def match_pace(order, job) -> int:
+    """Fit the lines' existing voices to the original speakers' pace again, from the unstretched audio, without
+    speaking anything again (no voice charges). Returns how many lines changed."""
+    directory = _segments_dir(order)
+    changed = 0
+    for seg in job.segments:
+        if seg.segment_type in dub_ops.NO_AUDIO or seg.retain_original or seg.audio_stale or not seg.audio_path:
+            continue
+        raw = _unstretched(seg, directory)
+        if raw is None:
+            continue
+        data, sr = read_wav_mono(str(raw))
+        natural = int(len(data) / sr * 1000)
+        target = timing.pace_target_ms(seg)
+        near = abs(timing.required_stretch_pct(natural, target)) <= 1.0
+        goal = natural if near else timing.paced_goal_ms(natural, target)
+        if abs(goal - (seg.rendered_duration_ms or 0)) <= max(20, goal // 100):
+            continue                                    # already at the pace: leave the file as it is
+        _fit(seg, raw, natural, directory)
+        changed += 1
+    return changed
 
 
 def _on_disk(paths) -> set[str]:

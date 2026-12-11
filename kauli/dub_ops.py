@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import uuid
 
+from . import timing
 from .dub_markup import spoken_text
 from .models import split_off_name_tag
 
@@ -349,11 +350,12 @@ def set_background(job, start_ms: int, end_ms: int, db: float) -> None:
 
 
 def speech_rate(seg) -> float | None:
-    """The 1.43x beside a line: how much faster than natural the voice must play to fit its window (below 1 is
-    slower)."""
-    if not seg.natural_ms or not seg.slot_ms or seg.retain_original:
+    """The 1.43x beside a line: how much faster than natural the voice must play to keep the original speaker's pace
+    (timing.pace_target_ms; below 1 is slower)."""
+    target = timing.pace_target_ms(seg)
+    if not seg.natural_ms or not target or seg.retain_original:
         return None
-    return round(seg.natural_ms / seg.slot_ms, 2)
+    return round(seg.natural_ms / target, 2)
 
 
 def flags(seg) -> list[dict]:
