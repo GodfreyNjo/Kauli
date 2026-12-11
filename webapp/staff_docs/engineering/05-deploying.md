@@ -31,6 +31,22 @@ A pushed commit that only changes documentation still deploys; that is harmless.
 
 Until all three are set the deploy job only prints a warning.
 
+## Deploying from your own computer (fast)
+
+GitHub runs the whole test suite before it deploys, which takes about ten minutes. To deploy straight away from the
+computer you work on, run this from the project folder on `main`, with everything committed:
+
+    bash ops/deploy_from_here.sh
+
+It pushes `main`, runs the quality gate and the tests for the test files that changed, then asks the server to deploy
+through the same gate the automatic deploy uses (`/root/kauli-ci/gate.sh`): build while the site keeps running, wait for
+running orders, back up the database, switch over, check the home page, and put the last good version back if anything
+fails. Add `--no-tests` to skip the tests. GitHub's checks still run the whole suite on the same commit afterwards; its
+deploy then finds the commit already live and does nothing. The two share one lock on the server, so they never collide.
+
+It needs WSL with the project's environment and a small settings file in your home folder, `~/.kauli-deploy`, with
+`HOST=root@<server address>` and `KEY=<path to the server's ssh key>`. It stays outside the repository, which is public.
+
 ## Deploying by hand
 
 Still possible, and needed if `main` was rewritten or the automatic deploy refuses.
