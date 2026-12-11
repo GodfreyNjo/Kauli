@@ -233,6 +233,17 @@ def overlay(base: pathlib.Path, fx: pathlib.Path, at: float, out: pathlib.Path, 
        "-map", "[m]", "-ar", "44100", "-ac", "2", str(out))
 
 
+def opening_sting(theme: pathlib.Path) -> pathlib.Path:
+    """Kauli's own sound between the cold open and the show (the theme's first bars if the sound is not made yet)."""
+    sting = BUILD / "sting.wav"
+    sonic = ROOT / "marketing" / "brand" / "kauli-sonic-logo.wav"
+    if sonic.exists():
+        slice_audio(sonic, 0, 3.2, sting, 0.02, -3)
+    else:
+        slice_audio(theme, 0, 4, sting, 0.1, -3)
+    return sting
+
+
 def build(key: str, mock: bool) -> None:
     secs = sections()
     voice: dict[str, pathlib.Path] = {}
@@ -249,8 +260,7 @@ def build(key: str, mock: bool) -> None:
     theme, bed, outro = music("theme", key, mock), music("bed", key, mock), music("outro", key, mock)
     fx = {n: effect(n, key, mock) for n in EFFECTS}
 
-    sting = BUILD / "sting.wav"
-    slice_audio(theme, 0, 4, sting, 0.1, -3)
+    sting = opening_sting(theme)
     stinger = BUILD / "stinger.wav"
     slice_audio(theme, 4, 3, stinger, 0.5, -8)
 

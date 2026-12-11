@@ -19,10 +19,7 @@
     <div class="auth-form-inner">
       <div class="auth-brand">
         <a href="/" aria-label="Kauli - back to home">
-          <picture>
-            <source srcset="/static/kauli-logo-nav-sm.webp" type="image/webp">
-            <img src="/static/kauli-logo-nav-sm.png" alt="Kauli" class="auth-brand-logo" width="155" height="42">
-          </picture>
+          {% set lm_class = "auth-brand-logo" %}{% set lm_height = 42 %}{% set lm_on_dark = false %}{% include "_logo_motion.html" %}
         </a>
       </div>
 
@@ -126,10 +123,7 @@
 
   <section class="auth-brand-panel auth-welcome" aria-label="About Kauli">
     <a href="/" class="auth-welcome-logo" aria-label="Kauli - back to home">
-      <picture>
-        <source srcset="/static/kauli-logo-nav-light.webp" type="image/webp">
-        <img src="/static/kauli-logo-nav-light.png" alt="Kauli" width="163" height="44">
-      </picture>
+      {% set lm_class = "" %}{% set lm_height = 44 %}{% set lm_on_dark = true %}{% include "_logo_motion.html" %}
     </a>
     <div class="auth-showcase">
       {% set words = t('lg_panel_h').split(' ') %}{% set cut = (words|length / 2)|round(0, 'ceil')|int %}

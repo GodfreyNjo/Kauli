@@ -14,6 +14,8 @@ HTML_LANG = {"zh": "zh-Hans", "ja": "ja", "ko": "ko", "ar": "ar", "hi": "hi"}
 FONT_FAMILY = {"zh": "Noto+Sans+SC", "ja": "Noto+Sans+JP", "ko": "Noto+Sans+KR", "ar": "Noto+Sans+Arabic", "hi": "Noto+Sans+Devanagari"}
 
 _PICTURE = re.compile(r'<picture>\s*<source[^>]*kauli-logo-nav-(?P<v>light|sm)\.webp[^>]*>\s*<img\b(?P<a>[^>]*)>\s*</picture>', re.S | re.I)
+# the animated logo (_logo_motion.html) spells "KAULI": these readers get the still lockup instead
+_MOTION = re.compile(r'<!--lm:(?P<c>[\w -]*):(?P<h>\d+):(?P<v>light|sm)-->.*?<!--/lm-->', re.S)
 _BARE = re.compile(r'<img\b(?P<a>[^>]*src="/static/kauli-logo-nav-(?P<v>light|sm)\.png"[^>]*)>', re.I)
 
 
@@ -35,10 +37,16 @@ def _lockup(m: re.Match, lang: str) -> str:
             f'style="font-size:{round(int(height) * 0.62) if height.isdigit() else 24}px">{name}</span></span>')
 
 
+def _still_logo(m: re.Match) -> str:
+    v, c, h = m.group("v"), m.group("c"), m.group("h")
+    return f'<img src="/static/kauli-logo-nav-{v}.png" alt="Kauli" class="{c}" height="{h}">'
+
+
 def localize_logos(page: str, lang: str) -> str:
     """Swaps the English logo for the emblem plus the name in the reader's script, and loads the font for it."""
     if lang not in WORDMARKS:
         return page
+    page = _MOTION.sub(_still_logo, page)
     page = _PICTURE.sub(lambda m: _lockup(m, lang), page)
     page = _BARE.sub(lambda m: _lockup(m, lang), page)
     if "fonts.googleapis.com/css2?family=Noto" not in page:

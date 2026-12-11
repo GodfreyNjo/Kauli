@@ -26,7 +26,7 @@ docstring instead, then run the script.
 | `blog_links.py` | 51 | Never link a visitor, or Google, to an article that is not published |
 | `blog_repurposing.py` | 130 | A guide to content repurposing: what to make from one recording and how Kauli's services do each step |
 | `blog_seed.py` | 870 | Blog posts written for US/global search intent (transcription, subtitles, translation) - the counterpart to the existing Kenya/Swahili-focused posts |
-| `brand.py` | 48 | The Kauli name and logo as each reader sees them |
+| `brand.py` | 56 | The Kauli name and logo as each reader sees them |
 | `calendar_auto.py` | 160 | Kauli joins your meetings on its own: connect Google Calendar or Outlook with one click, and the notetaker is sent to every upcoming Zoom, Google Meet or Microsoft Teams call on that calendar, the way... |
 | `calendar_feed.py` | 258 | Connect a Google or Outlook calendar with its private calendar link, see the next meetings that have a video link, and send Kauli to one |
 | `caption_render.py` | 91 | The captioned video for a look chosen with a size and a colour (see kauli/caption_formats.py): which caption file to write and what size the finished video is, so the render in app.py stays a short li... |
@@ -108,7 +108,7 @@ docstring instead, then run the script.
 | `logging_setup.py` | 53 | Structured (JSON-lines) logging - the doc this was built against asks for a centralized aggregator (Datadog/New Relic/CloudWatch), which needs a real account/subscription this local prototype doesn't ... |
 | `mailer.py` | 369 | Real outbound transactional email via Brevo's HTTP API - no SDK needed, just httpx (already a dependency, same one billing.py uses for Paystack) |
 | `mcp_server.py` | 146 | Kauli's remote MCP server (Streamable HTTP, JSON responses only) |
-| `media_library.py` | 272 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
+| `media_library.py` | 288 | Staff > Resources > Media library: every video and audio piece Kauli has made, in one place, each with all of its separate audio (the full mix, the voice on its own, the music, the effects, music and ... |
 | `medium_publish.py` | 81 | Cross-post a Kauli blog post to Medium, with a canonical link back to the real Kauli URL - that backlink is the actual SEO/referral point of doing this at all (a reader on Medium who clicks through, a... |
 | `meeting_bot.py` | 174 | Kauli in your meetings: a bot joins a Zoom, Google Meet or Microsoft Teams call, records it, and the recording becomes an ordinary Instant AI order (transcript, preview player, downloads) when the mee... |
 | `meeting_notes.py` | 86 | When a meeting Kauli attended has become a transcript, write its notes (summary, decisions, action items) without anyone asking, and, if the customer switched it on for their calendar, email those not... |
@@ -233,10 +233,11 @@ docstring instead, then run the script.
 | `export_model_quality.py` | 35 | Turn the language evaluation (scripts/eval_languages.py -> results.jsonl) into kauli/providers/own_model_quality.json, the file that decides where our own models go first |
 | `generate_module_map.py` | 73 | Writes the module map page of the engineering guide from the modules' own docstrings |
 | `kikuyu_draft_eval.py` | 40 | Measure the Kikuyu draft model on a real recording: how many characters and words does a person have to fix? |
+| `make_brand_sting.py` | 474 | Kauli's sonic logo and animated logo, made here from the real logo so there is nothing to license |
 | `make_demo_audio.py` | 119 | Render the audio for the /try demo with ElevenLabs and save it under webapp/static/demo/ |
 | `make_demo_music.py` | 95 | Background music for the demo videos, composed by ElevenLabs Music (instrumental, no vocals), so it sounds like a real track rather than a synthesizer loop |
 | `make_demo_videos.py` | 440 | Render the demo videos shown on /try: people on screen who speak with the pre-rendered ElevenLabs voices, with the captions burned into the picture |
-| `make_podcast_episode.py` | 345 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
+| `make_podcast_episode.py` | 355 | Turn a podcast script (marketing/podcast/episode-NN-script.md, pick it with --episode NN) into a finished episode, all on ElevenLabs: |
 | `make_podcast_film_episode.py` | 361 | Kauli Guides episode 3, "Dubbing a Film": the two hosts, plus short film scenes written and produced for the episode ("Rain", a family drama, and "Third Floor", a night stakeout) played in English and... |
 | `make_podcast_youtube.py` | 393 | The YouTube version of a podcast episode: a 1080p video, a thumbnail, channel art and captions |
 | `make_promo_music.py` | 173 | Original music for the Kauli promo video, synthesized here so there is nothing to license |

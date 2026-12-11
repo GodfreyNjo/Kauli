@@ -9,6 +9,7 @@
 (function () {
   "use strict";
   var kT = window.kauliT || function (s, v) { return s; };
+  var READY = ["ready", "delivered", "completed"];                // finished, not sent for review or stopped
 
   window.kauliFollowOrder = function (opts) {
     var match = /^\/account\/orders\/([0-9a-f]+)(?:\/pay)?\/?$/.exec(String(opts.url || "").split("?")[0]);
@@ -21,6 +22,14 @@
     if (opts.stop) opts.stop();                                   // the "setting up" steps that were counting on a timer are done
 
     function finish() { clearTimeout(timer); window.location.replace(orderUrl); }
+    function chime() {                                            // Kauli's sound when the result is ready; they clicked Submit, so it may play
+      try {
+        if (localStorage.getItem("kauli-sound") === "off") return false;
+        var a = new Audio("/static/brand/kauli-chime.mp3"); a.volume = 0.6;
+        var p = a.play(); if (p && p.catch) p.catch(function () {});
+        return true;
+      } catch (e) { return false; }
+    }
     function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
 
     function paint(steps, pct, heading, line) {
@@ -75,7 +84,7 @@
           failures = 0;
           if (state.status !== "pending_payment" && state.status !== "queued" && state.status !== "processing") {
             paint([{ label: kT("Your order is ready"), state: "done" }], 100, kT("Done"), kT("Opening your order."));
-            setTimeout(finish, 600);
+            setTimeout(finish, READY.indexOf(state.status) >= 0 && chime() ? 1900 : 600);   // let the chime finish first
             return;
           }
           render(state);

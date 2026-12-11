@@ -23,6 +23,20 @@
   <p><a class="btn" href="/staff/resources/media">Open the media library{% if media_library_count is defined %} ({{ media_library_count() }} items){% endif %}</a></p>
 </div>
 
+<div class="card">
+  <h2>Brand kit</h2>
+  <div class="bk-stage">{% set lm_class = "bk-logo" %}{% set lm_height = 72 %}{% set lm_sound = true %}{% include "_logo_motion.html" %}</div>
+  <p class="muted">Open and close every video, podcast and ad with the sting or the sound. Use them as they are.</p>
+  <div class="sd-dl bk-dl">
+    <a class="btn" href="/static/brand/kauli-logo-sting-16x9.mp4" download>Sting, wide 16:9</a>
+    <a class="btn secondary" href="/static/brand/kauli-logo-sting-9x16.mp4" download>Sting, vertical 9:16</a>
+    <a class="btn secondary" href="/static/brand/kauli-logo-sting-1x1.mp4" download>Sting, square</a>
+    <a class="btn secondary" href="/static/brand/kauli-sonic-logo.mp3" download>Sound, 3 s</a>
+    <a class="btn secondary" href="/static/brand/kauli-chime.mp3" download>Chime, 2 s</a>
+    <a class="btn secondary" href="/static/brand/kauli-logo-poster.png" download>Still</a>
+  </div>
+</div>
+
 {% set decks = staff_decks() if staff_decks is defined else [] %}
 <div class="card">
   <h2>Slide decks</h2>

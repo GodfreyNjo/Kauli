@@ -31,6 +31,7 @@ from . import blog_audio, db, demo_orders, upload_security, worker
 router = APIRouter(prefix="/staff/resources/media")
 A = None
 DEMO_DIR = Path(__file__).parent / "static" / "demo"
+BRAND_DIR = Path(__file__).parent / "static" / "brand"          # made by scripts/make_brand_sting.py
 TYPES = {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".mp3": "audio/mpeg",
          ".wav": "audio/wav", ".m4a": "audio/mp4", ".aac": "audio/aac", ".flac": "audio/flac", ".ogg": "audio/ogg",
          ".srt": "text/plain", ".vtt": "text/vtt", ".jpg": "image/jpeg", ".png": "image/png", ".zip": "application/zip"}
@@ -106,6 +107,21 @@ def _site_demos() -> list[dict]:
     return out
 
 
+def _brand() -> list[dict]:
+    """The animated logo with Kauli's sound, to put at the end of every video, in each shape the platforms want."""
+    files = [_file(BRAND_DIR / "kauli-logo-sting-16x9.mp4", "Wide 16:9 (YouTube, website)", "video"),
+             _file(BRAND_DIR / "kauli-logo-sting-9x16.mp4", "Vertical 9:16 (Reels, TikTok, Shorts)", "video-vertical"),
+             _file(BRAND_DIR / "kauli-logo-sting-1x1.mp4", "Square 1:1 (feeds)", "video-square"),
+             _file(BRAND_DIR / "kauli-sonic-logo.mp3", "Sound only, 3 s (podcasts, audio)", "mix"),
+             _file(BRAND_DIR / "kauli-chime.mp3", "Short chime, 2 s", "mix"),
+             _file(BRAND_DIR / "kauli-logo-poster.png", "Still", "thumbnail")]
+    files = [f for f in files if f]
+    if not files:
+        return []
+    return [{"slug": "brand-end-card", "title": "Logo end card", "group": "Brand", "kind": "video",
+             "about": "Add it to the end of every video. 4 seconds, with the Kauli sound.", "files": files}]
+
+
 def _guide_audio() -> list[dict]:
     files = [_file(p, p.stem.replace("-", " ").capitalize(), "mix") for p in sorted(blog_audio.audio_dir().glob("*"))]
     files = [f for f in files if f]
@@ -116,7 +132,7 @@ def _guide_audio() -> list[dict]:
 def items() -> list[dict]:
     """Every item, with the files staff added to it last."""
     data = _manifest()
-    out = _made_by_us(data) + _site_demos() + _guide_audio()
+    out = _brand() + _made_by_us(data) + _site_demos() + _guide_audio()      # the end card first: every video uses it
     added, jobs = data.get("added", {}), data.get("jobs", {})
     for it in out:
         for e in added.get(it["slug"], []):
