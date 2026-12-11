@@ -182,6 +182,7 @@ export function createPlayer(core, video, voices, bed, vocals, hooks) {
     playFrom(from) { seek(from); stopAt = null; return play(); },
     setRate(r) { rate = Math.max(0.5, Math.min(2, Math.round(r * 4) / 4)); applyRate(); return rate; },
     rate: () => rate,
+    timeMs: () => now() * 1000,                                   // where the sound is right now, not where it was last drawn
     isPlaying: () => playing,
     current: () => kind,
     // The dub's files changed: load the new ones and carry on from the same moment.

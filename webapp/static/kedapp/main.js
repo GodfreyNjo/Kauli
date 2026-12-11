@@ -174,6 +174,8 @@ const load = (name) => import(`./${name}.js${V}`);
   }
 
   $('kd-play').addEventListener('click', () => player.toggle());
+  const back5 = () => player.playFrom(Math.max(0, player.timeMs() - 5000));   // hear the last few seconds again
+  $('kd-back5').addEventListener('click', back5);
   $('kd-progress').addEventListener('click', (e) => { const r = e.currentTarget.getBoundingClientRect(); player.seek((e.clientX - r.left) / r.width * store.order.duration_ms); });
   $('kd-undo').addEventListener('click', () => history('undo'));
   $('kd-redo').addEventListener('click', () => history('redo'));
@@ -320,7 +322,7 @@ const load = (name) => import(`./${name}.js${V}`);
     toStart: withSel((s) => player.seek(s.start)), toEnd: withSel((s) => player.seek(s.end)),
     nudgeFwd: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: 100 })), nudgeBack: withSel((s) => act(`segment/${s.id}/nudge`, { delta_ms: -100 })),
     trimFwd: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: 100 })), trimBack: withSel((s) => act(`segment/${s.id}/trim`, { delta_ms: -100 })),
-    seekBack: () => player.seek(Math.max(0, store.playheadMs - 2000)),
+    seekBack: () => player.seek(Math.max(0, store.playheadMs - 2000)), back5,
     seekFwd: () => player.seek(Math.min(store.order.duration_ms || store.playheadMs + 2000, store.playheadMs + 2000)),
     slower: () => setRate(player.rate() - 0.25), faster: () => setRate(player.rate() + 0.25),
     playFrom: withSel((s) => player.playFrom(s.start)),

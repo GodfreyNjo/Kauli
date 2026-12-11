@@ -19,6 +19,7 @@ export const SHORTCUTS = [
   // ---- the same keys as Ereri, where KeDApp does not already use them for something else
   { scope: 'global', id: 'seekBack', label: 'Back 2 seconds', combo: { code: 'ArrowLeft' } },
   { scope: 'global', id: 'seekFwd', label: 'Forward 2 seconds', combo: { code: 'ArrowRight' } },
+  { scope: 'global', id: 'back5', label: 'Back 5 seconds and play', combo: { code: 'ArrowLeft', shift: true } },
   { scope: 'global', id: 'slower', label: 'Play slower', combo: { code: 'BracketLeft' } },
   { scope: 'global', id: 'faster', label: 'Play faster', combo: { code: 'BracketRight' } },
   { scope: 'global', id: 'find', label: 'Find and replace', combo: { code: 'KeyF', mod: true, shift: true }, typing: true, hidden: true },

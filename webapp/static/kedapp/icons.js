@@ -3,6 +3,7 @@
 
 const P = {
   play: '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+  back5: '<path d="M3.5 4.5v5h5"/><path d="M4 9.5a8.5 8.5 0 1 1 1.5 7"/><text x="12.6" y="15.6" text-anchor="middle" font-size="8.5" font-weight="700" font-family="Inter, system-ui, sans-serif" fill="currentColor" stroke="none">5</text>',
   pause: '<path d="M8 5v14M16 5v14"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
   redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',

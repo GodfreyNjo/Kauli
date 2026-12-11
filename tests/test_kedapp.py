@@ -86,6 +86,10 @@ def test_the_editor_page_has_the_same_return_finish_and_message_actions_as_ereri
     assert f"/staff/orders/{dub['id']}/editor?app=ereri" in page
     for name in ("main", "core", "timeline", "player", "cards", "popovers", "shortcuts"):
         assert env.client.get(f"/static/kedapp/{name}.js").status_code == 200, name
+    assert 'id="kd-back5"' in page and 'aria-label="Back 5 seconds and play"' in page            # hear it again
+    js = env.client.get("/static/kedapp/main.js").text
+    assert "player.playFrom(Math.max(0, player.timeMs() - 5000))" in js
+    assert "id: 'back5'" in env.client.get("/static/kedapp/shortcuts.js").text
     conn = env.db.get_conn()
     conn.execute("UPDATE orders SET status = 'ready_for_delivery' WHERE id = ?", (dub["id"],))
     conn.commit()
